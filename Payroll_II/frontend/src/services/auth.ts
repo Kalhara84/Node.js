@@ -77,6 +77,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.sysenter?.view) {
         return '/sysenter';
     }
+    if (user.access?.p_sysenterall?.view) {
+        return '/p_sysenterall';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }

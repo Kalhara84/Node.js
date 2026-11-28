@@ -37,7 +37,8 @@ BEGIN
         ('depm', 'Department Master', 'M'),
         ('noptrn', 'Direct Transactions', 'M'),
         ('disppays', 'Display Pay Slip', 'S'),
-        ('sysenter', 'System Master', 'M')
+        ('sysenter', 'System Master', 'M'),
+        ('p_sysenterall', 'All Parameters', 'M')
     ) AS pages(name, description, level)
     LOOP
         IF NOT EXISTS (SELECT 1 FROM prgmast WHERE prgapp='payroll-web' AND prgnam=page.name) THEN

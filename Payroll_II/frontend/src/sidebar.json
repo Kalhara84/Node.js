@@ -147,6 +147,15 @@
                         "title": "System Master",
                         "sub": "Manage payroll system parameters",
                         "screen": "sysenter"
+                    },
+                    {
+                        "id": "admin-all-parameters",
+                        "label": "All Parameters",
+                        "icon": "bi-sliders",
+                        "href": "/p_sysenterall",
+                        "title": "All Parameters",
+                        "sub": "Bulk manage payroll system parameters",
+                        "screen": "p_sysenterall"
                     }
                 ]
             },

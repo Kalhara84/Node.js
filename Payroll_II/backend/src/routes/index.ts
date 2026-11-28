@@ -6,6 +6,7 @@ import depm from './depm';
 import noptrn from './noptrn';
 import disppays from './disppays';
 import sysenter from './p_sysenter';
+import pSysenterall from './p_sysenterall';
 import { requireActiveAccount, requireEmployee, requireScreen } from '../lib/permissions';
 import { requireAuth, wrap } from '../middleware';
 import { AuthController } from '../controllers/auth.controller';
@@ -35,6 +36,7 @@ router.use('/depm', depm);
 router.use('/noptrn', noptrn);
 router.use('/disppays', disppays);
 router.use('/sysenter', sysenter);
+router.use('/p_sysenterall', pSysenterall);
 
 // --- 5. Dashboard & Master Lookups ---
 router.get('/dashboard', requireScreen('dashboard'), wrap(DashboardController.summary));
