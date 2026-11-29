@@ -156,6 +156,15 @@
                         "title": "All Parameters",
                         "sub": "Bulk manage payroll system parameters",
                         "screen": "p_sysenterall"
+                    },
+                    {
+                        "id": "admin-parameter-master",
+                        "label": "Parameter Master",
+                        "icon": "bi-list-check",
+                        "href": "/a_sysm",
+                        "title": "Parameter Master Maintenance",
+                        "sub": "Manage attendance and general parameters",
+                        "screen": "a_sysm"
                     }
                 ]
             },

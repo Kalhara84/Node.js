@@ -24,6 +24,7 @@ import Noptrn from './pages/noptrn.tsx';
 import Disppays from './pages/disppays.tsx';
 import Sysenter from './pages/p_sysenter.tsx';
 import PSysenterall from './pages/p_sysenterall.tsx';
+import ASysm from './pages/a_sysm.tsx';
 import sidebarMenuData from './sidebar.json';
 
 // Same idea as the old ctx.alive(): false once the page was left (ignore late API answers)
@@ -146,6 +147,7 @@ const ROUTES: Route[] = [
     { path: '/disppays', page: Disppays, screen: 'disppays' },
     { path: '/sysenter', page: Sysenter, screen: 'sysenter' },
     { path: '/p_sysenterall', page: PSysenterall, screen: 'p_sysenterall' },
+    { path: '/a_sysm', page: ASysm, screen: 'a_sysm' },
 
     { path: '/program/rights', page: Usrenter, screen: 'rights' },
     { path: '/usrenter', page: Usrenter, screen: 'rights' },

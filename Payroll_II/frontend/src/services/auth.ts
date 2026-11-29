@@ -80,6 +80,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.p_sysenterall?.view) {
         return '/p_sysenterall';
     }
+    if (user.access?.a_sysm?.view) {
+        return '/a_sysm';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }
