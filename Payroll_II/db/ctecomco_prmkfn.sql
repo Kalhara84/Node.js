@@ -582,7 +582,8 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('disppays', 'Display Pay Slip', '010', 'S'),
     ('sysenter', 'System Master', '011', 'M'),
     ('p_sysenterall', 'All Parameters', '012', 'M'),
-    ('a_sysm', 'Parameter Master', '013', 'M')
+    ('a_sysm', 'Parameter Master', '013', 'M'),
+    ('p_lonm', 'Loan Master', '014', 'M')
 ) AS page(name, description, display_order, level)
 WHERE m.sysrtp=32 AND m.sysrno='WEBAPP' AND s.sysrtp=33 AND s.sysrno='WEBPAGES'
 ON CONFLICT DO NOTHING;

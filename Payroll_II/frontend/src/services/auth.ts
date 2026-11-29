@@ -83,6 +83,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_sysm?.view) {
         return '/a_sysm';
     }
+    if (user.access?.p_lonm?.view) {
+        return '/p_lonm';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }
