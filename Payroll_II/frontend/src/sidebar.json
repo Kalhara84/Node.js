@@ -160,6 +160,15 @@
                         "title": "Transfer Fixed Amount",
                         "sub": "Apply fixed amounts to monthly payroll",
                         "screen": "p_trfenter"
+                    },
+                    {
+                        "id": "payroll-upload-excel",
+                        "label": "Upload Transactions Given Type",
+                        "icon": "bi-file-earmark-excel",
+                        "href": "/updtrn_excel",
+                        "title": "Upload Transactions Given Type",
+                        "sub": "Import transactions from Excel",
+                        "screen": "updtrn_excel"
                     }
                 ]
             },

@@ -16,6 +16,7 @@ import pLonenter from './p_lonenter';
 import pPtrenter1 from './p_ptrenter1';
 import pTrfenter from './p_trfenter';
 import aUploadatts from './a_uploadatts';
+import updtrnExcel from './updtrn_excel';
 import { requireActiveAccount, requireEmployee, requireScreen } from '../lib/permissions';
 import { requireAuth, wrap } from '../middleware';
 import { AuthController } from '../controllers/auth.controller';
@@ -55,6 +56,7 @@ router.use('/p_lonenter', pLonenter);
 router.use('/p_ptrenter1', pPtrenter1);
 router.use('/p_trfenter', pTrfenter);
 router.use('/a_uploadatts', aUploadatts);
+router.use('/updtrn_excel', updtrnExcel);
 
 // --- 5. Dashboard & Master Lookups ---
 router.get('/dashboard', requireScreen('dashboard'), wrap(DashboardController.summary));

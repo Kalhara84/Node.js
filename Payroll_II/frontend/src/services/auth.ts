@@ -107,6 +107,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_uploadatts?.view) {
         return '/a_uploadatts';
     }
+    if (user.access?.updtrn_excel?.view) {
+        return '/updtrn_excel';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }
