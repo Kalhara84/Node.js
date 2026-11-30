@@ -41,7 +41,8 @@ BEGIN
         ('p_sysenterall', 'All Parameters', 'M'),
         ('a_sysm', 'Parameter Master', 'M'),
         ('p_lonm', 'Loan Master', 'M'),
-        ('p_ptrenter', 'Permanent Transactions', 'M')
+        ('p_ptrenter', 'Permanent Transactions', 'M'),
+        ('a_correctatt', 'Correct Capture In/Out', 'M')
     ) AS pages(name, description, level)
     LOOP
         IF NOT EXISTS (SELECT 1 FROM prgmast WHERE prgapp='payroll-web' AND prgnam=page.name) THEN
