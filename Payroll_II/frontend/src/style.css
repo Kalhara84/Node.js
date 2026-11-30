@@ -563,9 +563,22 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border-bottom: 2px solid #2e2260;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 2px 6px rgba(34, 24, 68, 0.14);
   white-space: nowrap;
   padding: 12px 16px;
+}
+.table thead th:last-child,
+.table-clean thead th:last-child {
+  border-right: 0;
+}
+.table tbody td,
+.table-clean tbody td {
+  border-right: 1px solid var(--line);
+}
+.table tbody td:last-child,
+.table-clean tbody td:last-child {
+  border-right: 0;
 }
 .table-clean {
   margin: 0;
