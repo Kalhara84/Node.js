@@ -26,6 +26,7 @@ import Sysenter from './pages/p_sysenter.tsx';
 import PSysenterall from './pages/p_sysenterall.tsx';
 import ASysm from './pages/a_sysm.tsx';
 import PLonm from './pages/p_lonm.tsx';
+import PPtrenter from './pages/p_ptrenter.tsx';
 import sidebarMenuData from './sidebar.json';
 
 // Same idea as the old ctx.alive(): false once the page was left (ignore late API answers)
@@ -150,6 +151,7 @@ const ROUTES: Route[] = [
     { path: '/p_sysenterall', page: PSysenterall, screen: 'p_sysenterall' },
     { path: '/a_sysm', page: ASysm, screen: 'a_sysm' },
     { path: '/p_lonm', page: PLonm, screen: 'p_lonm' },
+    { path: '/p_ptrenter', page: PPtrenter, screen: 'p_ptrenter' },
 
     { path: '/program/rights', page: Usrenter, screen: 'rights' },
     { path: '/usrenter', page: Usrenter, screen: 'rights' },

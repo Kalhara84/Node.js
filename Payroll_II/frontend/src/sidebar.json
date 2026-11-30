@@ -92,6 +92,15 @@
                         "title": "Enter Direct Transaction",
                         "sub": "Enter direct payroll transactions",
                         "screen": "noptrn"
+                    },
+                    {
+                        "id": "payroll-permanent-transactions",
+                        "label": "Permanent Transactions",
+                        "icon": "bi-journal-check",
+                        "href": "/p_ptrenter",
+                        "title": "Permanent Transactions",
+                        "sub": "Enter permanent payroll transactions",
+                        "screen": "p_ptrenter"
                     }
                 ]
             },
