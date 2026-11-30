@@ -1,7 +1,7 @@
 import type { AuthUser, DashboardData, Employee, EmployeeBody, Lookups, Paged } from '../types.ts';
 
-// Base API endpoint URL
-const BASE: string = import.meta.env.VITE_API_URL ;
+// Base API endpoint URL (defaults to /api so Vite proxy works for local & network/public URLs)
+const BASE: string = import.meta.env.VITE_API_URL || '/api';
 export const TOKEN_KEY = 'payroll_token';
 export const USER_KEY = 'payroll_user';
 
