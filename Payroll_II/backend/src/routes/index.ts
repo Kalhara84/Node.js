@@ -10,6 +10,7 @@ import pSysenterall from './p_sysenterall';
 import aSysm from './a_sysm';
 import pLonm from './p_lonm';
 import pPtrenter from './p_ptrenter';
+import aCorrectatt from './a_correctatt';
 import { requireActiveAccount, requireEmployee, requireScreen } from '../lib/permissions';
 import { requireAuth, wrap } from '../middleware';
 import { AuthController } from '../controllers/auth.controller';
@@ -43,6 +44,7 @@ router.use('/p_sysenterall', pSysenterall);
 router.use('/a_sysm', aSysm);
 router.use('/p_lonm', pLonm);
 router.use('/p_ptrenter', pPtrenter);
+router.use('/a_correctatt', aCorrectatt);
 
 // --- 5. Dashboard & Master Lookups ---
 router.get('/dashboard', requireScreen('dashboard'), wrap(DashboardController.summary));
