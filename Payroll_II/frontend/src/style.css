@@ -316,7 +316,8 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   flex-direction: column;
   padding: 14px 12px 12px;
   background: #fff;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid #dcd5f0;
+  box-shadow: 2px 0 14px rgba(34, 24, 68, 0.05);
 }
 .brand {
   padding: 2px 6px 14px;
@@ -342,7 +343,7 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   padding: 8px 11px;
   margin-bottom: 2px;
   border-radius: 10px;
-  color: var(--text);
+  color: #241c3d;
   text-decoration: none;
   font-weight: 500;
   line-height: 1.25;
@@ -351,28 +352,17 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   position: relative;
 }
 .side-link i {
-  font-size: 1rem;
-  color: #4f35c2;
-  transition: all 0.15s ease;
+  font-size: 1.05rem;
+  color: #5030d8;
+  transition: color 0.15s ease;
   flex-shrink: 0;
 }
-.side-link i:not(.side-chevron) {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: #f0ecff;
-  color: #4f35c2;
-}
 .side-link:hover {
-  background: #f7f5ff;
-  color: var(--ink);
+  background: #f2eeff;
+  color: #161029;
 }
-.side-link:hover i:not(.side-chevron) {
-  background: #e4dcff;
-  color: #3d22b3;
+.side-link:hover i {
+  color: #3a1dc2;
 }
 .side-link.active {
   background: linear-gradient(135deg, #6846e8, #5030d8);
@@ -380,8 +370,7 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   font-weight: 600;
   box-shadow: 0 10px 20px -10px rgba(91, 61, 245, 0.8);
 }
-.side-link.active i:not(.side-chevron) {
-  background: rgba(255, 255, 255, 0.22);
+.side-link.active i {
   color: #fff;
 }
 .side-nav {
@@ -418,9 +407,8 @@ fieldset:disabled .select2-container--bootstrap-5 .select2-selection {
   color: var(--brand-700);
   font-weight: 600;
 }
-.side-group-btn.has-active i:not(.side-chevron) {
-  background: #e4dcff;
-  color: #3d22b3;
+.side-group-btn.has-active i {
+  color: #3a1dc2;
 }
 .side-children {
   margin: 2px 0 4px 10px;
