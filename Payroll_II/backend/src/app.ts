@@ -37,6 +37,9 @@ app.use(cors({
     },
 }));
 
+// Allow up to 10MB for attendance text file uploads on /api/a_uploadatts
+app.use('/api/a_uploadatts', express.json({ limit: '10mb' }));
+
 // Parse incoming JSON payloads
 app.use(express.json({ limit: '1mb' }));
 

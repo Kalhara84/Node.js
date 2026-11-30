@@ -589,7 +589,8 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('p_payslipnew', 'Pay Slip', '017', 'S'),
     ('p_lonenter', 'Transfer Loan', '018', 'M'),
     ('p_ptrenter1', 'Transfer Permanent Transactions', '019', 'M'),
-    ('p_trfenter', 'Transfer Fixed Amount', '020', 'M')
+    ('p_trfenter', 'Transfer Fixed Amount', '020', 'M'),
+    ('a_uploadatts', 'Upload Attendance Data To Cloud', '021', 'M')
 ) AS page(name, description, display_order, level)
 WHERE m.sysrtp=32 AND m.sysrno='WEBAPP' AND s.sysrtp=33 AND s.sysrno='WEBPAGES'
 ON CONFLICT DO NOTHING;

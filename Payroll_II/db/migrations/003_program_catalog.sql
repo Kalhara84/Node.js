@@ -46,7 +46,8 @@ BEGIN
         ('p_payslipnew', 'Pay Slip', 'S'),
         ('p_lonenter', 'Transfer Loan', 'M'),
         ('p_ptrenter1', 'Transfer Permanent Transactions', 'M'),
-        ('p_trfenter', 'Transfer Fixed Amount', 'M')
+        ('p_trfenter', 'Transfer Fixed Amount', 'M'),
+        ('a_uploadatts', 'Upload Attendance Data To Cloud', 'M')
     ) AS pages(name, description, level)
     LOOP
         IF NOT EXISTS (SELECT 1 FROM prgmast WHERE prgapp='payroll-web' AND prgnam=page.name) THEN

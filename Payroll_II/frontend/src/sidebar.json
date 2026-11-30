@@ -35,6 +35,15 @@
                         "title": "Holiday Master",
                         "sub": "Holiday dates, types and overtime rates",
                         "screen": "a_holm"
+                    },
+                    {
+                        "id": "attendance-upload-txt",
+                        "label": "Upload Attendance Data To Cloud",
+                        "icon": "bi-cloud-upload",
+                        "href": "/a_uploadatts",
+                        "title": "Capture Attendance",
+                        "sub": "Validate and upload attendance text file",
+                        "screen": "a_uploadatts"
                     }
                 ]
             },
