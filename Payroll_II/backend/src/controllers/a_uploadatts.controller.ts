@@ -67,8 +67,23 @@ async function parseAndValidate(content: string): Promise<{
         if (!line) continue;
 
         const lineNo = i + 1;
-        const macRaw = line.slice(0, 4).trim();
-        const macCode = /^\d+$/.test(macRaw) ? Number(macRaw) : NaN;
+        let macCode = NaN;
+        let rawDate = '';
+        let rawTime = '';
+
+        // Support whitespace/tab-delimited lines (any length empmapcode) as well as PHP fixed-width format
+        const wsMatch = /^(\d+)\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2}(?::\d{2})?)/.exec(line);
+        if (wsMatch) {
+            macCode = Number(wsMatch[1]);
+            rawDate = wsMatch[2];
+            rawTime = wsMatch[3];
+        } else {
+            const macRaw = line.slice(0, 4).trim();
+            macCode = /^\d+$/.test(macRaw) ? Number(macRaw) : NaN;
+            // Preserve PHP special offset for macCode 42
+            rawDate = (macCode === 42 ? line.slice(3, 14) : line.slice(4, 15)).trim();
+            rawTime = (macCode === 42 ? line.slice(14, 23) : line.slice(15, 24)).trim();
+        }
 
         if (!Number.isFinite(macCode) || macCode <= 0) {
             parsed.push({
@@ -84,10 +99,6 @@ async function parseAndValidate(content: string): Promise<{
             });
             continue;
         }
-
-        // Preserve PHP special offset for macCode 42
-        const rawDate = (macCode === 42 ? line.slice(3, 14) : line.slice(4, 15)).trim();
-        const rawTime = (macCode === 42 ? line.slice(14, 23) : line.slice(15, 24)).trim();
 
         if (!isValidDate(rawDate)) {
             parsed.push({
@@ -136,7 +147,7 @@ async function parseAndValidate(content: string): Promise<{
             continue;
         }
 
-        const dedupKey = `${emp.empeno}|${rawDate}|${normTime}`;
+        const dedupKey = `${macCode}|${rawDate}|${normTime}`;
         if (seenInFile.has(dedupKey)) {
             parsed.push({
                 lineNo,
@@ -167,7 +178,7 @@ async function parseAndValidate(content: string): Promise<{
         });
     }
 
-    // Check existing punches in a_atttran for candidate dates
+    // Check existing punches in a_atttran (attcrdno stores empmapcode in this database)
     if (candidateDates.size > 0) {
         const dbRes = await pool.query(
             `SELECT attcrdno, to_char(attddt, 'YYYY-MM-DD') AS attddt, to_char(atttime, 'HH24:MI:SS') AS atttime
@@ -182,8 +193,8 @@ async function parseAndValidate(content: string): Promise<{
         }
 
         for (const row of parsed) {
-            if (row.status !== 'valid' || row.empeno === null) continue;
-            const key = `${row.empeno}|${row.date}|${row.time}`;
+            if (row.status !== 'valid' || row.macCode === null) continue;
+            const key = `${row.macCode}|${row.date}|${row.time}`;
             if (existingSet.has(key)) {
                 row.status = 'duplicate';
                 row.message = 'Already exists in database';
@@ -254,7 +265,7 @@ export const AUploadattsController = {
         const { fileName, content } = validateFilePayload(req.body);
         const result = await parseAndValidate(content);
 
-        const validRows = result.rows.filter((r) => r.status === 'valid' && r.empeno !== null);
+        const validRows = result.rows.filter((r) => r.status === 'valid' && r.macCode !== null);
         const username = req.user!.usr;
         let insertedCount = 0;
 
@@ -270,7 +281,7 @@ export const AUploadattsController = {
                             attucdnew, attentddt, attenttime
                          )
                          VALUES ('1', $1, $2, $3::interval, $4, CURRENT_DATE, LOCALTIME)`,
-                        [row.empeno, row.date, row.time, username]
+                        [row.macCode, row.date, row.time, username]
                     );
                     insertedCount += 1;
                 }
