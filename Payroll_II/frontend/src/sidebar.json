@@ -46,6 +46,15 @@
                 "title": "Attendance Correction",
                 "sub": "Employee attendance, overtime and late minutes",
                 "screen": "a_inqempatt"
+            },
+            {
+                "id": "attendance-correct-capture",
+                "label": "Correct Capture In/Out",
+                "icon": "bi-clock-history",
+                "href": "/a_correctatt",
+                "title": "Correct Capture In/Out",
+                "sub": "View and correct raw attendance punches",
+                "screen": "a_correctatt"
             }
         ]
     },

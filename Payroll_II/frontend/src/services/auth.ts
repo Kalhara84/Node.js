@@ -89,6 +89,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.p_ptrenter?.view) {
         return '/p_ptrenter';
     }
+    if (user.access?.a_correctatt?.view) {
+        return '/a_correctatt';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }
