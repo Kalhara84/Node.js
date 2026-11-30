@@ -131,6 +131,15 @@
                                 "title": "Display Pay Slip",
                                 "sub": "View and print employee pay slip",
                                 "screen": "disppays"
+                            },
+                            {
+                                "id": "payroll-pay-slip-new",
+                                "label": "Pay Slip",
+                                "icon": "bi-printer",
+                                "href": "/p_payslipnew",
+                                "title": "Pay Slip",
+                                "sub": "Print multi-column employee pay slips",
+                                "screen": "p_payslipnew"
                             }
                         ]
                     }

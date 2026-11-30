@@ -92,6 +92,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_correctatt?.view) {
         return '/a_correctatt';
     }
+    if (user.access?.p_payslipnew?.view) {
+        return '/p_payslipnew';
+    }
     if (user.access?.users?.view) {
         return '/program/users';
     }
