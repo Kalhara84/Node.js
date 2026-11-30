@@ -29,6 +29,7 @@ import PLonm from './pages/p_lonm.tsx';
 import PPtrenter from './pages/p_ptrenter.tsx';
 import ACorrectatt from './pages/a_correctatt.tsx';
 import PPayslipnew from './pages/p_payslipnew.tsx';
+import PLonenter from './pages/p_lonenter.tsx';
 import sidebarMenuData from './sidebar.json';
 
 // Same idea as the old ctx.alive(): false once the page was left (ignore late API answers)
@@ -156,6 +157,7 @@ const ROUTES: Route[] = [
     { path: '/p_ptrenter', page: PPtrenter, screen: 'p_ptrenter' },
     { path: '/a_correctatt', page: ACorrectatt, screen: 'a_correctatt' },
     { path: '/p_payslipnew', page: PPayslipnew, screen: 'p_payslipnew' },
+    { path: '/p_lonenter', page: PLonenter, screen: 'p_lonenter' },
 
     { path: '/program/rights', page: Usrenter, screen: 'rights' },
     { path: '/usrenter', page: Usrenter, screen: 'rights' },

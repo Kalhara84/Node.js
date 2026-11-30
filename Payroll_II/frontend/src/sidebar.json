@@ -85,6 +85,15 @@
                         "title": "Loan Master Maintenance",
                         "sub": "Manage employee loans and instalments",
                         "screen": "p_lonm"
+                    },
+                    {
+                        "id": "payroll-permanent-transactions",
+                        "label": "Permanent Transactions",
+                        "icon": "bi-journal-check",
+                        "href": "/p_ptrenter",
+                        "title": "Permanent Transactions",
+                        "sub": "Enter permanent payroll transactions",
+                        "screen": "p_ptrenter"
                     }
                 ]
             },
@@ -103,13 +112,13 @@
                         "screen": "noptrn"
                     },
                     {
-                        "id": "payroll-permanent-transactions",
-                        "label": "Permanent Transactions",
-                        "icon": "bi-journal-check",
-                        "href": "/p_ptrenter",
-                        "title": "Permanent Transactions",
-                        "sub": "Enter permanent payroll transactions",
-                        "screen": "p_ptrenter"
+                        "id": "payroll-transfer-loan",
+                        "label": "Transfer Loan",
+                        "icon": "bi-arrow-left-right",
+                        "href": "/p_lonenter",
+                        "title": "Transfer Loan",
+                        "sub": "Transfer loan instalments to monthly payroll",
+                        "screen": "p_lonenter"
                     }
                 ]
             },
