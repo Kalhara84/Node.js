@@ -119,6 +119,15 @@
                         "title": "Transfer Loan",
                         "sub": "Transfer loan instalments to monthly payroll",
                         "screen": "p_lonenter"
+                    },
+                    {
+                        "id": "payroll-transfer-permanent",
+                        "label": "Transfer Permanent Transactions",
+                        "icon": "bi-arrow-repeat",
+                        "href": "/p_ptrenter1",
+                        "title": "Transfer Permanent Transactions",
+                        "sub": "Transfer permanent transactions to monthly payroll",
+                        "screen": "p_ptrenter1"
                     }
                 ]
             },

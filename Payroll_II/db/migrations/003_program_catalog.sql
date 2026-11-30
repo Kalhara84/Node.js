@@ -44,7 +44,8 @@ BEGIN
         ('p_ptrenter', 'Permanent Transactions', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('p_payslipnew', 'Pay Slip', 'S'),
-        ('p_lonenter', 'Transfer Loan', 'M')
+        ('p_lonenter', 'Transfer Loan', 'M'),
+        ('p_ptrenter1', 'Transfer Permanent Transactions', 'M')
     ) AS pages(name, description, level)
     LOOP
         IF NOT EXISTS (SELECT 1 FROM prgmast WHERE prgapp='payroll-web' AND prgnam=page.name) THEN
