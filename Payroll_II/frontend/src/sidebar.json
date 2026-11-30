@@ -15,12 +15,12 @@
         "children": [
             {
                 "id": "attendance-master",
-                "label": "Master File",
+                "label": "Master files",
                 "icon": "bi-folder2-open",
                 "children": [
                     {
                         "id": "attendance-employee",
-                        "label": "Employee",
+                        "label": "Employee master file",
                         "icon": "bi-people-fill",
                         "href": "/employees",
                         "title": "Employee Master",
@@ -29,7 +29,7 @@
                     },
                     {
                         "id": "attendance-holidays",
-                        "label": "Holidays",
+                        "label": "Holidays master file",
                         "icon": "bi-calendar-event",
                         "href": "/a_holm",
                         "title": "Holiday Master",
@@ -39,22 +39,36 @@
                 ]
             },
             {
-                "id": "attendance-correction",
-                "label": "Attendance Correction",
-                "icon": "bi-calendar-check",
-                "href": "/a_inqempatt",
-                "title": "Attendance Correction",
-                "sub": "Employee attendance, overtime and late minutes",
-                "screen": "a_inqempatt"
+                "id": "attendance-data-entry",
+                "label": "Data Entry",
+                "icon": "bi-pencil-square",
+                "children": [
+                    {
+                        "id": "attendance-correct-capture",
+                        "label": "Correct Capture In/Out",
+                        "icon": "bi-clock-history",
+                        "href": "/a_correctatt",
+                        "title": "Correct Capture In/Out",
+                        "sub": "View and correct raw attendance punches",
+                        "screen": "a_correctatt"
+                    }
+                ]
             },
             {
-                "id": "attendance-correct-capture",
-                "label": "Correct Capture In/Out",
-                "icon": "bi-clock-history",
-                "href": "/a_correctatt",
-                "title": "Correct Capture In/Out",
-                "sub": "View and correct raw attendance punches",
-                "screen": "a_correctatt"
+                "id": "attendance-reports",
+                "label": "Reports",
+                "icon": "bi-file-earmark-bar-graph",
+                "children": [
+                    {
+                        "id": "attendance-correction",
+                        "label": "Inquiry Row Data Correct Ot/Late",
+                        "icon": "bi-calendar-check",
+                        "href": "/a_inqempatt",
+                        "title": "Attendance Correction",
+                        "sub": "Employee attendance, overtime and late minutes",
+                        "screen": "a_inqempatt"
+                    }
+                ]
             }
         ]
     },
@@ -65,12 +79,12 @@
         "children": [
             {
                 "id": "payroll-master",
-                "label": "Master File",
+                "label": "Master files",
                 "icon": "bi-folder2-open",
                 "children": [
                     {
                         "id": "payroll-department",
-                        "label": "Department",
+                        "label": "Department Master File",
                         "icon": "bi-diagram-3",
                         "href": "/departments",
                         "title": "Department Master",
@@ -79,7 +93,7 @@
                     },
                     {
                         "id": "payroll-loan-master",
-                        "label": "Loan Master",
+                        "label": "Loan Master File",
                         "icon": "bi-bank",
                         "href": "/p_lonm",
                         "title": "Loan Master Maintenance",
@@ -104,21 +118,12 @@
                 "children": [
                     {
                         "id": "payroll-direct-transaction",
-                        "label": "Entry Direct Transaction",
+                        "label": "Enter Direct Transaction",
                         "icon": "bi-cash-coin",
                         "href": "/noptrn",
                         "title": "Enter Direct Transaction",
                         "sub": "Enter direct payroll transactions",
                         "screen": "noptrn"
-                    },
-                    {
-                        "id": "payroll-transfer-loan",
-                        "label": "Transfer Loan",
-                        "icon": "bi-arrow-left-right",
-                        "href": "/p_lonenter",
-                        "title": "Transfer Loan",
-                        "sub": "Transfer loan instalments to monthly payroll",
-                        "screen": "p_lonenter"
                     },
                     {
                         "id": "payroll-transfer-permanent",
@@ -128,6 +133,15 @@
                         "title": "Transfer Permanent Transactions",
                         "sub": "Transfer permanent transactions to monthly payroll",
                         "screen": "p_ptrenter1"
+                    },
+                    {
+                        "id": "payroll-transfer-loan",
+                        "label": "Transfer Loan",
+                        "icon": "bi-arrow-left-right",
+                        "href": "/p_lonenter",
+                        "title": "Transfer Loan",
+                        "sub": "Transfer loan instalments to monthly payroll",
+                        "screen": "p_lonenter"
                     },
                     {
                         "id": "payroll-transfer-fixed",
@@ -142,12 +156,12 @@
             },
             {
                 "id": "payroll-report",
-                "label": "Report",
+                "label": "Reports",
                 "icon": "bi-file-earmark-bar-graph",
                 "children": [
                     {
                         "id": "payroll-current-month-report",
-                        "label": "Current Month Report",
+                        "label": "Current Month Reports",
                         "icon": "bi-calendar3",
                         "children": [
                             {
@@ -181,12 +195,12 @@
         "children": [
             {
                 "id": "admin-master",
-                "label": "Master File",
+                "label": "Master files",
                 "icon": "bi-folder2-open",
                 "children": [
                     {
                         "id": "admin-program",
-                        "label": "Program",
+                        "label": "Programs",
                         "icon": "bi-grid",
                         "href": "/program/programs",
                         "title": "Program Master",
@@ -203,8 +217,17 @@
                         "screen": "users"
                     },
                     {
+                        "id": "admin-parameter-master",
+                        "label": "Attendance All Parameters",
+                        "icon": "bi-list-check",
+                        "href": "/a_sysm",
+                        "title": "Parameter Master Maintenance",
+                        "sub": "Manage attendance and general parameters",
+                        "screen": "a_sysm"
+                    },
+                    {
                         "id": "admin-system-master",
-                        "label": "System Master",
+                        "label": "Payroll Parameters",
                         "icon": "bi-gear",
                         "href": "/sysenter",
                         "title": "System Master",
@@ -213,32 +236,30 @@
                     },
                     {
                         "id": "admin-all-parameters",
-                        "label": "All Parameters",
+                        "label": "Payroll All Parameters",
                         "icon": "bi-sliders",
                         "href": "/p_sysenterall",
                         "title": "All Parameters",
                         "sub": "Bulk manage payroll system parameters",
                         "screen": "p_sysenterall"
-                    },
-                    {
-                        "id": "admin-parameter-master",
-                        "label": "Parameter Master",
-                        "icon": "bi-list-check",
-                        "href": "/a_sysm",
-                        "title": "Parameter Master Maintenance",
-                        "sub": "Manage attendance and general parameters",
-                        "screen": "a_sysm"
                     }
                 ]
             },
             {
-                "id": "admin-rights",
-                "label": "User Rights",
-                "icon": "bi-shield-check",
-                "href": "/usrenter",
-                "title": "User Rights",
-                "sub": "Program access permissions",
-                "screen": "rights"
+                "id": "admin-data-entry",
+                "label": "Data entry",
+                "icon": "bi-pencil-square",
+                "children": [
+                    {
+                        "id": "admin-rights",
+                        "label": "User Rights",
+                        "icon": "bi-shield-check",
+                        "href": "/usrenter",
+                        "title": "User Rights",
+                        "sub": "Program access permissions",
+                        "screen": "rights"
+                    }
+                ]
             },
             {
                 "id": "admin-account",
