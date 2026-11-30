@@ -179,6 +179,7 @@ function SidebarNode({
     ancestorSet,
     onToggle,
     onLogout,
+    onNavigate,
 }: {
     item: MenuItem;
     menuPath: string;
@@ -186,6 +187,7 @@ function SidebarNode({
     ancestorSet: Set<string>;
     onToggle: (id: string) => void;
     onLogout: () => void;
+    onNavigate: () => void;
 }) {
     const icon = item.icon ? <i className={`bi ${item.icon}`}></i> : null;
 
@@ -217,6 +219,7 @@ function SidebarNode({
                                 ancestorSet={ancestorSet}
                                 onToggle={onToggle}
                                 onLogout={onLogout}
+                                onNavigate={onNavigate}
                             />
                         ))}
                     </div>
@@ -239,7 +242,7 @@ function SidebarNode({
     const href = item.href ?? '#';
     const isActive = menuPath.startsWith(href);
     return (
-        <Link to={href} data-menu={href} className={`side-link${isActive ? ' active' : ''}`}>
+        <Link to={href} data-menu={href} className={`side-link${isActive ? ' active' : ''}`} onClick={onNavigate}>
             {icon}
             <span>{item.label}</span>
         </Link>
@@ -285,11 +288,56 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
     }, [navigate]);
 
     const ancestorSet = new Set(ancestorIds);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [sidebarHidden, setSidebarHidden] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem('payroll_sidebar_hidden') === '1';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        setMobileMenuOpen(false);
+    }, [path]);
+
+    const toggleSidebar = useCallback(() => {
+        if (window.innerWidth < 992) {
+            setMobileMenuOpen((prev) => !prev);
+            return;
+        }
+        setSidebarHidden((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem('payroll_sidebar_hidden', next ? '1' : '0');
+            } catch {
+                // ignore storage errors
+            }
+            return next;
+        });
+    }, []);
 
     return (
-        <div className="app-shell">
-            <aside className="sidebar">
-                <div className="brand"><img src={logo} alt="Mike Flora" /></div>
+        <div className={`app-shell${sidebarHidden ? ' sidebar-hidden' : ''}${mobileMenuOpen ? ' mobile-open' : ''}`}>
+            {mobileMenuOpen ? (
+                <div
+                    className="sidebar-backdrop d-lg-none"
+                    aria-hidden="true"
+                    onClick={() => setMobileMenuOpen(false)}
+                />
+            ) : null}
+            <aside className="sidebar" aria-label="Sidebar navigation">
+                <div className="brand d-flex align-items-center justify-content-between gap-2">
+                    <img src={logo} alt="Mike Flora" />
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary icon-btn d-lg-none"
+                        aria-label="Close menu"
+                        onClick={() => setMobileMenuOpen(false)}
+                    >
+                        <i className="bi bi-x-lg"></i>
+                    </button>
+                </div>
                 <div className="nav-label">Menu</div>
                 <nav className="side-nav">
                     {visibleMenu.map((item) => (
@@ -301,6 +349,7 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
                             ancestorSet={ancestorSet}
                             onToggle={toggleGroup}
                             onLogout={handleLogout}
+                            onNavigate={() => setMobileMenuOpen(false)}
                         />
                     ))}
                 </nav>
@@ -308,16 +357,29 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
                     <div className="sidebar-card">
                         <div className="t">Need to add someone?</div>
                         <div className="s">Create a new employee record in a minute.</div>
-                        <Link to="/employees/new" className="btn btn-sm"><i className="bi bi-plus-lg me-1"></i>Add employee</Link>
+                        <Link to="/employees/new" className="btn btn-sm" onClick={() => setMobileMenuOpen(false)}>
+                            <i className="bi bi-plus-lg me-1"></i>Add employee
+                        </Link>
                     </div>
                 ) : null}
                 <div className="sidebar-foot">Attendance &amp; Payroll System</div>
             </aside>
             <div className="main">
                 <header className="topbar">
-                    <div className="crumb">
-                        <span id="crumb-title">{current ? current.title : 'Payroll System'}</span>
-                        <small id="crumb-sub">{current ? current.sub : ''}</small>
+                    <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                        <button
+                            type="button"
+                            className="btn btn-outline-secondary icon-btn sidebar-toggle-btn flex-shrink-0"
+                            title="Toggle sidebar"
+                            aria-label="Toggle sidebar"
+                            onClick={toggleSidebar}
+                        >
+                            <i className="bi bi-list"></i>
+                        </button>
+                        <div className="crumb min-w-0">
+                            <span id="crumb-title">{current ? current.title : 'Payroll System'}</span>
+                            <small id="crumb-sub">{current ? current.sub : ''}</small>
+                        </div>
                     </div>
                     <div className="d-flex align-items-center gap-2">
                         <div className="user-chip">
