@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights };
         next();
     });
     app.use(depm);
@@ -151,7 +151,7 @@ function bulkFixture(t, rights, existing = []) {
         release() { released = true; },
     }));
     return { calls, released: () => released,
-        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights } }, json(value) { this.data = value; } } };
+        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights } }, json(value) { this.data = value; } } };
 }
 const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
 const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
@@ -371,4 +371,43 @@ test('new payslip preserves department-29 budgetary split and temp-department 01
     assert.equal(earnings.items.find(item => item.trntyp === 'budget').trnamt, 920);
     assert.equal(earnings.items.some(item => item.trntyp === '018'), false);
     assert.equal(earnings.total, 21000);
+});
+
+test('multilingual payslip endpoints require their own View permission', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const path of ['options','employees','display?empsno1=1&empsno2=2']) assert.equal((await send('/p_disppayslpAllLangEmpAll/' + path)).status, 403);
+    assert.equal(queries.length, 0);
+});
+
+test('multilingual payslip validates ranges and filters before accessing payroll', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    for (const query of ['empsno1=2&empsno2=1', 'empsno1=1&empsno2=2&depsno=-1', 'empsno1=bad&empsno2=2']) {
+        assert.equal((await send('/p_disppayslpAllLangEmpAll/display?' + query)).status, 400);
+    }
+    assert.equal(queries.length, 0);
+    const response = await send('/p_disppayslpAllLangEmpAll/display?empsno1=1&empsno2=2&depsno=3');
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).slips, []);
+    const sql = queries.find(q => q.sql.includes('SUM(t.trnamt::numeric)'));
+    assert.deepEqual(sql.values, [1,2,3]);
+    assert.match(sql.sql, /e.empactflg = 'Y'/);
+    assert.match(sql.sql, /e.empdepsno = \$3/);
+    assert.match(sql.sql, /s.syssin, s.systam/);
+});
+
+test('multilingual slips preserve stored translations, zero values and compute net pay independently of OTHERS', async t => {
+    const { PDisppayslpAllLangEmpAllController: controller } = require('../dist/p_disppayslpAllLangEmpAll.controller');
+    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('SUM(t.trnamt::numeric)')
+        ? Object.entries({ '001': 1000, '007': 0, '051': 80, '063': 0.1, '092': 99999, '093': 30, '301': 100 }).map(([trntyp,trnamt]) =>
+            ({ empsno: 1, empeno: 42, empnam: 'Employee', empmof: 'F', trntyp, trnamt, sysdes: trntyp, syssin: 'Stored Sinhala', systam: 'Stored Tamil' }))
+        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-11-01' }] : [{ locnam: 'Company' }] }));
+    let data;
+    await controller.display({ query: { empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    const slip = data.slips[0];
+    assert.equal(slip.netPay, 919.9);
+    assert.equal(slip.sections.find(section => section.category === 'OTHERS').total, null);
+    assert.equal(slip.sections.find(section => section.category === 'EARNINGS').items[0].syssin, 'Stored Sinhala');
+    assert.equal(slip.sections.find(section => section.category === 'EARNINGS').items[0].systam, 'Stored Tamil');
+    assert.equal(slip.sections.find(section => section.category === 'EARNINGS').items.find(item => item.trntyp === '007').trnamt, 0);
+    assert.equal(slip.sections.find(section => section.category === 'OTHERS').items.find(item => item.trntyp === '301').trnamt, 100);
 });

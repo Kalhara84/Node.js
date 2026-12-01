@@ -1,12 +1,10 @@
+import PDisppayslpAllLangEmpAll from './p_disppayslpAllLangEmpAll.tsx';
 import NewPayslip from './new_payslip.tsx';
 import PDisppayslp from './p_disppayslp.tsx';
 import PPayrolsht from './p_payrolsht.tsx';
 import PPtrenterall from './p_ptrenterall.tsx';
 import HstnewPayslip from './hstnew_payslip.tsx';
-export interface PageProps {
-    params: string[];
-}
-
+export interface PageProps {params: string[];}
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { logo } from './assets/index.ts';
@@ -133,6 +131,7 @@ interface Route {
 
 // Application routes
 const ROUTES: Route[] = [
+    { path: '/p_disppayslpAllLangEmpAll', page: PDisppayslpAllLangEmpAll, screen: 'p_disppayslp_alllangempall' },
     { path: '/new_payslip', page: NewPayslip, screen: 'new_payslip' },
     { path: '/p_disppayslp', page: PDisppayslp, screen: 'p_disppayslp' },
     { path: '/p_payrolsht', page: PPayrolsht, screen: 'p_payrolsht' },

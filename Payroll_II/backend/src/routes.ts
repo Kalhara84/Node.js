@@ -1,3 +1,4 @@
+import { PDisppayslpAllLangEmpAllController } from './p_disppayslpAllLangEmpAll.controller';
 import { NewPayslipController } from './new_payslip.controller';
 import { PDisppayslpController } from './p_disppayslp.controller';
 import { PPayrolshtController } from './p_payrolsht.controller';
@@ -90,6 +91,11 @@ router.delete('/depm/:id', requireScreen('depm', 'delete'), wrap(DepmController.
 router.get('/noptrn/options', requireScreen('noptrn'), wrap(NoptrnController.options));
 router.get('/noptrn/display', requireScreen('noptrn'), wrap(NoptrnController.display));
 router.post('/noptrn/save', requireScreen('noptrn'), wrap(NoptrnController.save));
+
+// Multilingual pay slips, with separate screen permissions
+router.get('/p_disppayslpAllLangEmpAll/options', requireScreen('p_disppayslp_alllangempall'), wrap(PDisppayslpAllLangEmpAllController.options));
+router.get('/p_disppayslpAllLangEmpAll/employees', requireScreen('p_disppayslp_alllangempall'), wrap(PDisppayslpAllLangEmpAllController.employees));
+router.get('/p_disppayslpAllLangEmpAll/display', requireScreen('p_disppayslp_alllangempall'), wrap(PDisppayslpAllLangEmpAllController.display));
 
 // Individual employee pay slip
 router.get('/p_disppayslp/options', requireScreen('p_disppayslp'), wrap(PDisppayslpController.options));
@@ -237,5 +243,7 @@ router.use('/p_payrolsht', PPayrolshtController.handleError);
 router.use('/p_disppayslp', PDisppayslpController.handleError);
 
 router.use('/new_payslip', NewPayslipController.handleError);
+
+router.use('/p_disppayslpAllLangEmpAll', PDisppayslpAllLangEmpAllController.handleError);
 
 export default router;

@@ -1,5 +1,8 @@
 -- Register missing screens on an existing installation without resetting users or rights.
 BEGIN;
+-- Optional labels for multilingual slips; leave existing labels and translations untouched.
+ALTER TABLE p_sysmast ADD COLUMN IF NOT EXISTS syssin varchar(30);
+ALTER TABLE p_sysmast ADD COLUMN IF NOT EXISTS systam varchar(30);
 SELECT pg_advisory_xact_lock(740219852);
 LOCK TABLE a_sysmast, prgmast IN SHARE ROW EXCLUSIVE MODE;
 
@@ -38,6 +41,7 @@ BEGIN
         ('noptrn', 'Direct Transactions', 'M'),
         ('disppays', 'Display Pay Slip', 'S'),
         ('p_disppayslp', 'Employee Pay Slip', 'S'),
+        ('p_disppayslp_alllangempall', 'Multilingual Pay Slips', 'S'),
         ('sysenter', 'System Master', 'M'),
         ('p_sysenterall', 'All Parameters', 'M'),
         ('a_sysm', 'Parameter Master', 'M'),

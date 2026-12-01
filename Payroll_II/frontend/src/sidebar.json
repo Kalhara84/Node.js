@@ -235,6 +235,15 @@
                                 "title": "New Pay Slip",
                                 "sub": "Print payslips with Basic, B.R.A and Total Basic details",
                                 "screen": "new_payslip"
+                            },
+                            {
+                                "id": "payroll-multilingual-slips",
+                                "label": "Multilingual Pay Slips",
+                                "icon": "bi-translate",
+                                "href": "/p_disppayslpAllLangEmpAll",
+                                "title": "Multilingual Pay Slips",
+                                "sub": "English, Sinhala and Tamil employee pay slips",
+                                "screen": "p_disppayslp_alllangempall"
                             }
                         ]
                     },

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS "a_denmast" (
 );
 
 ALTER TABLE a_denmast ADD COLUMN IF NOT EXISTS denucdame varchar(30);
+
 ALTER TABLE a_denmast ADD COLUMN IF NOT EXISTS denameddt date;
 ALTER TABLE a_denmast ADD COLUMN IF NOT EXISTS denametime time;
 CREATE INDEX IF NOT EXISTS a_denmast_employee_month ON a_denmast(denempmapcode, denddt);

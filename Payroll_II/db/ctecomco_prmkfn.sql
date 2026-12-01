@@ -591,7 +591,8 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('p_ptrenter1', 'Transfer Permanent Transactions', '019', 'M'),
     ('p_trfenter', 'Transfer Fixed Amount', '020', 'M'),
     ('a_uploadatts', 'Upload Attendance Data To Cloud', '021', 'M'),
-    ('updtrn_excel', 'Upload Transactions Given Type', '022', 'M')
+    ('updtrn_excel', 'Upload Transactions Given Type', '022', 'M'),
+    ('p_disppayslp_alllangempall', 'Multilingual Pay Slips', '028', 'S')
 ) AS page(name, description, display_order, level)
 WHERE m.sysrtp=32 AND m.sysrno='WEBAPP' AND s.sysrtp=33 AND s.sysrno='WEBPAGES'
 ON CONFLICT DO NOTHING;
@@ -824,3 +825,7 @@ SELECT setval(pg_get_serial_sequence('p_trnmast', 'trnsno'),
   MAX("trnsno") IS NOT NULL) FROM "p_trnmast";
 
 COMMIT;
+
+
+ALTER TABLE p_sysmast ADD COLUMN IF NOT EXISTS syssin varchar(30);
+ALTER TABLE p_sysmast ADD COLUMN IF NOT EXISTS systam varchar(30);
