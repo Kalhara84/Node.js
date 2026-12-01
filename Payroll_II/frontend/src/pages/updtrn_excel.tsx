@@ -26,6 +26,7 @@ type CheckResponse = {
     sysrno: string;
     sysdes: string;
     totalAmount: number;
+    warning?: string | null;
     rows: CheckedRow[];
 };
 
@@ -52,6 +53,7 @@ export default function UpdtrnExcel() {
     const [checking, setChecking] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [warning, setWarning] = useState('');
     const [notice, setNotice] = useState('');
 
     // Form inputs
@@ -81,6 +83,7 @@ export default function UpdtrnExcel() {
 
     async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
         setError('');
+        setWarning('');
         setNotice('');
         setRows(null);
         setParsedRows(null);
@@ -126,6 +129,7 @@ export default function UpdtrnExcel() {
     async function handleCheck(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
+        setWarning('');
         setNotice('');
         setRows(null);
 
@@ -148,6 +152,7 @@ export default function UpdtrnExcel() {
             if (!alive()) return;
             setCheckedSysrno(res.sysrno);
             setCheckedSysdes(res.sysdes);
+            setWarning(res.warning ?? '');
             setRows(res.rows);
         } catch (err) {
             if (!alive()) return;
@@ -215,6 +220,7 @@ export default function UpdtrnExcel() {
         setCheckedSysrno('');
         setCheckedSysdes('');
         setError('');
+        setWarning('');
         setNotice('');
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
@@ -241,6 +247,7 @@ export default function UpdtrnExcel() {
             </div>
 
             {error ? <AlertBox message={error} /> : null}
+            {warning ? <div className="alert alert-warning py-2">{warning}</div> : null}
             {notice ? <div className="alert alert-success py-2">{notice}</div> : null}
 
             <form className="card-soft mb-4" onSubmit={(e) => void handleCheck(e)}>

@@ -84,9 +84,10 @@ export const UpdtrnExcelController = {
         }
 
         const sysdes = String(typeRes.rows[0].sysdes ?? '').trim();
-        if (sysdes !== headerType) {
-            fail(`Please correct Excel File. Type should be "${sysdes}", Excel File: "${headerType}"`);
-        }
+        const warning =
+            headerType && sysdes !== headerType
+                ? `Excel header (B1) is "${headerType}", which differs from selected type "${sysdes}". Please verify before saving.`
+                : null;
 
         const empRes = await pool.query(
             `SELECT empsno, empeno, empnam
@@ -135,6 +136,7 @@ export const UpdtrnExcelController = {
             sysrno,
             sysdes,
             totalAmount,
+            warning,
             rows: checkedRows,
         });
     },
