@@ -1,3 +1,4 @@
+import { PDisppayslpController } from './p_disppayslp.controller';
 import { PPayrolshtController } from './p_payrolsht.controller';
 import { PPtrenterallController } from './p_ptrenterall.controller';
 import { HstnewPayslipController } from './hstnew_payslip.controller';
@@ -88,6 +89,12 @@ router.delete('/depm/:id', requireScreen('depm', 'delete'), wrap(DepmController.
 router.get('/noptrn/options', requireScreen('noptrn'), wrap(NoptrnController.options));
 router.get('/noptrn/display', requireScreen('noptrn'), wrap(NoptrnController.display));
 router.post('/noptrn/save', requireScreen('noptrn'), wrap(NoptrnController.save));
+
+// Individual employee pay slip
+router.get('/p_disppayslp/options', requireScreen('p_disppayslp'), wrap(PDisppayslpController.options));
+router.get('/p_disppayslp/employees', requireScreen('p_disppayslp'), wrap(PDisppayslpController.employees));
+router.get('/p_disppayslp/display', requireScreen('p_disppayslp'), wrap(PDisppayslpController.display));
+router.get('/p_disppayslp/print', requireScreen('p_disppayslp'), wrap(PDisppayslpController.display));
 
 // Pay slip display
 router.get('/disppays/options', requireScreen('disppays'), wrap(DisppaysController.options));
@@ -220,5 +227,7 @@ router.use('/hstnew_payslip', HstnewPayslipController.handleError);
 router.use('/p_ptrenterall', PPtrenterallController.handleError);
 
 router.use('/p_payrolsht', PPayrolshtController.handleError);
+
+router.use('/p_disppayslp', PDisppayslpController.handleError);
 
 export default router;

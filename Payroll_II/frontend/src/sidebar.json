@@ -217,6 +217,15 @@
                                 "title": "Payroll Sheet",
                                 "sub": "Display and print the current payroll sheet",
                                 "screen": "p_payrolsht"
+                            },
+                            {
+                                "id": "payroll-employee-slip",
+                                "label": "Employee Pay Slip",
+                                "icon": "bi-receipt",
+                                "href": "/p_disppayslp",
+                                "title": "Employee Pay Slip",
+                                "sub": "Display and print an individual employee pay slip",
+                                "screen": "p_disppayslp"
                             }
                         ]
                     },

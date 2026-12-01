@@ -37,6 +37,7 @@ BEGIN
         ('depm', 'Department Master', 'M'),
         ('noptrn', 'Direct Transactions', 'M'),
         ('disppays', 'Display Pay Slip', 'S'),
+        ('p_disppayslp', 'Employee Pay Slip', 'S'),
         ('sysenter', 'System Master', 'M'),
         ('p_sysenterall', 'All Parameters', 'M'),
         ('a_sysm', 'Parameter Master', 'M'),

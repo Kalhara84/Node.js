@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights };
         next();
     });
     app.use(depm);
@@ -151,7 +151,7 @@ function bulkFixture(t, rights, existing = []) {
         release() { released = true; },
     }));
     return { calls, released: () => released,
-        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights } }, json(value) { this.data = value; } } };
+        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights } }, json(value) { this.data = value; } } };
 }
 const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
 const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
@@ -276,4 +276,44 @@ test('payroll sheet retains configured columns, temporary-department rule and st
     assert.equal(report.total.etf, 30);
     assert.equal(report.total.epf, 120);
     assert.equal(report.username, 'VIEWER');
+});
+
+test('individual employee payslip requires its own View permission on every endpoint', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const path of ['options', 'employees', 'display?empsno=1', 'print?empsno=1']) {
+        assert.equal((await send('/p_disppayslp/' + path)).status, 403);
+    }
+    assert.equal(queries.length, 0);
+});
+
+test('individual payslip validates IDs and restricts employee metadata to the selected department', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    for (const query of ['', 'empsno=-1', 'empsno=1&depsno=bad']) {
+        assert.equal((await send('/p_disppayslp/display?' + query)).status, 400);
+    }
+    assert.equal(queries.length, 0);
+    for (const path of ['display', 'print']) {
+        assert.equal((await send('/p_disppayslp/' + path + '?empsno=1&depsno=2')).status, 404);
+    }
+    const metadata = queries.find(q => q.sql.includes('e.empsno = $1'));
+    assert.deepEqual(metadata.values, [1, 2]);
+    assert.match(metadata.sql, /e.empactflg = 'Y'/);
+    assert.match(metadata.sql, /e.empdepsno = \$2/);
+});
+
+test('individual payslip retains zero and negative amounts, category totals and only types 001-092', async t => {
+    const { PDisppayslpController: controller } = require('../dist/p_disppayslp.controller');
+    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('SELECT t.trntyp')
+        ? [['001', 1000], ['016', 0], ['050', -0.1], ['051', 80], ['089', 0.2], ['090', 999], ['091', 80], ['092', 920], ['093', 30], ['112', 2]].map(([trntyp,trnamt]) => ({ trntyp, trnamt, sysdes: trntyp }))
+        : sql.includes('FROM p_empmast e') ? [{ empsno: 1, empeno: 42, empnam: 'Employee' }]
+        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }] : [{ locnam: 'Company' }] }));
+    let data;
+    await controller.display({ query: { empsno: '1' }, user: { usr: 'VIEWER' } }, { json(value) { data = value; } });
+    assert.equal(data.employee.label, '42 - Employee');
+    assert.equal(data.sections.length, 3);
+    assert.equal(data.sections[0].total, 999.9);
+    assert.equal(data.sections[0].items.find(item => item.trntyp === '016').trnamt, 0);
+    assert.equal(data.sections[1].total, 80.2);
+    assert.equal(data.sections[2].total, null);
+    assert.deepEqual(data.sections[2].items.map(item => item.trntyp), ['090', '091', '092']);
 });
