@@ -44,6 +44,7 @@ BEGIN
         ('p_ptrenter', 'Permanent Transactions', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('p_payslipnew', 'Pay Slip', 'S'),
+        ('hstnew_payslip', 'Historical Pay Slip', 'S'),
         ('p_lonenter', 'Transfer Loan', 'M'),
         ('p_ptrenter1', 'Transfer Permanent Transactions', 'M'),
         ('p_trfenter', 'Transfer Fixed Amount', 'M'),

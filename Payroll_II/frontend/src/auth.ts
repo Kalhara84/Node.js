@@ -150,6 +150,7 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_correctatt?.view) {
         return '/a_correctatt';
     }
+    if (user.access?.hstnew_payslip?.view) return '/hstnew_payslip';
     if (user.access?.p_payslipnew?.view) {
         return '/p_payslipnew';
     }

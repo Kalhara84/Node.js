@@ -201,6 +201,22 @@
                                 "screen": "p_payslipnew"
                             }
                         ]
+                    },
+                    {
+                        "id": "payroll-history-report",
+                        "label": "History Reports",
+                        "icon": "bi-clock-history",
+                        "children": [
+                            {
+                                "id": "payroll-history-payslip",
+                                "label": "Historical Pay Slip",
+                                "icon": "bi-receipt",
+                                "href": "/hstnew_payslip",
+                                "title": "Historical Pay Slip",
+                                "sub": "Print pay slips from a previous payroll period",
+                                "screen": "hstnew_payslip"
+                            }
+                        ]
                     }
                 ]
             }

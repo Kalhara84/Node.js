@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights };
         next();
     });
     app.use(depm);
@@ -87,4 +87,51 @@ test('duplicate employee rows cannot turn an Add batch into repeated overwrites'
     const { send, queries } = await setup(t, { ...none, view: true, add: true });
     assert.equal((await send('/noptrn/save', 'POST', { ...body, rows: [body.rows[0], body.rows[0]] })).status, 400);
     assert.equal(queries.length, 0);
+});
+
+// Historical reports require their own View permission, even for a restricted administrator.
+test('history pay slips deny every endpoint without View and allow view-only reports', async t => {
+    const denied = await setup(t, none);
+    for (const path of ['/options', '/employees?year=2025&month=1', '/print?year=2025&month=1&empsno1=1&empsno2=2']) {
+        assert.equal((await denied.send('/hstnew_payslip' + path)).status, 403);
+    }
+    assert.equal(denied.queries.length, 0);
+});
+
+test('view-only historical reports validate input before issuing SQL', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    for (const query of ['year=2025&month=13&empsno1=1&empsno2=2', 'year=2025&month=1&empsno1=3&empsno2=2',
+        'year=2025&month=1&empsno1=1&empsno2=2&status=invalid', 'year=2025&month=1&empsno1=1&empsno2=2&noslp=0']) {
+        assert.equal((await send('/hstnew_payslip/print?' + query)).status, 400);
+    }
+    assert.equal(queries.length, 0);
+    const response = await send('/hstnew_payslip/print?year=2025&month=1&empsno1=1&empsno2=2&status=inactive&locsno=5');
+    assert.equal(response.status, 200);
+    assert.deepEqual(queries[0].values, [2025, 1, 1, 2, 'N', 5]);
+    assert.match(queries[0].sql, /h.hstyer = \$1 AND h.hstmon = \$2/);
+    assert.doesNotMatch(queries[0].sql, /p_trnmast|p_ptrmast/);
+});
+
+test('history calculations retain PHP earnings splits and contribution values', async t => {
+    const { HstnewPayslipController } = require('../dist/hstnew_payslip.controller');
+    const employee = { empsno: 7, empeno: 42, empnam: 'Employee', empdepsno: 29, workdays: 25,
+        empepfno: 9007, empbnkcode: '7056', empbnkacno: '123' };
+    const transactions = { '001': 20000, '002': 1000, '016': 500, '018': 100, '045': 200,
+        '051': 1600, '093': 600, '094': 2400, '110': 90, '112': 2, '301': 800, '444': 10 };
+    t.mock.method(pool, 'query', async () => ({ rows: Object.entries(transactions).map(([trntyp, trnamt]) =>
+        ({ ...employee, trntyp, trnamt, sysdes: trntyp })) }));
+    let data;
+    await HstnewPayslipController.printData({ query: { year: '2025', month: '1', empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    const slip = data.slips[0];
+    assert.equal(data.period, '2025-01-01');
+    assert.equal(slip.empepfno, 7);
+    assert.equal(slip.bank, 'Commercial Bank PLC');
+    assert.equal(slip.epfGross, 20000);
+    assert.equal(slip.companyEtf, 600);
+    const earnings = slip.sections.find(section => section.category === 'EARNINGS');
+    assert.equal(earnings.items.find(item => item.trntyp === '001').trnamt, 20280);
+    assert.equal(earnings.items.find(item => item.trntyp === 'budget').trnamt, 920);
+    assert.equal(earnings.total, 22200);
+    assert.equal(earnings.items.find(item => item.trntyp === '045').hideAmount, true);
+    assert.equal(earnings.items.some(item => ['016', '018'].includes(item.trntyp)), false);
 });

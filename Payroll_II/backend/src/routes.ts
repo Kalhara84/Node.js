@@ -1,3 +1,4 @@
+import { HstnewPayslipController } from './hstnew_payslip.controller';
 import { Router, json } from 'express';
 import { UsrEnterController } from './usrenter.controller';
 import { ProgramController } from './program.controller';
@@ -132,6 +133,11 @@ router.get('/p_payslipnew/options', requireScreen('p_payslipnew'), wrap(PPayslip
 router.get('/p_payslipnew/employees', requireScreen('p_payslipnew'), wrap(PPayslipnewController.employees));
 router.get('/p_payslipnew/print', requireScreen('p_payslipnew'), wrap(PPayslipnewController.printData));
 
+// Historical pay slips
+router.get('/hstnew_payslip/options', requireScreen('hstnew_payslip'), wrap(HstnewPayslipController.options));
+router.get('/hstnew_payslip/employees', requireScreen('hstnew_payslip'), wrap(HstnewPayslipController.employees));
+router.get('/hstnew_payslip/print', requireScreen('hstnew_payslip'), wrap(HstnewPayslipController.printData));
+
 // Loan transfers
 router.get('/p_lonenter/options', requireScreen('p_lonenter'), wrap(PLonenterController.options));
 router.get('/p_lonenter/employees', requireScreen('p_lonenter'), wrap(PLonenterController.employees));
@@ -195,5 +201,7 @@ router.use('/p_ptrenter1', PPtrenter1Controller.handleError);
 router.use('/p_trfenter', PTrfenterController.handleError);
 router.use('/a_uploadatts', AUploadattsController.handleError);
 router.use('/updtrn_excel', UpdtrnExcelController.handleError);
+
+router.use('/hstnew_payslip', HstnewPayslipController.handleError);
 
 export default router;

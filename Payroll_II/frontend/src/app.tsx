@@ -1,3 +1,4 @@
+import HstnewPayslip from './hstnew_payslip.tsx';
 export interface PageProps {
     params: string[];
 }
@@ -128,6 +129,7 @@ interface Route {
 
 // Application routes
 const ROUTES: Route[] = [
+    { path: '/hstnew_payslip', page: HstnewPayslip, screen: 'hstnew_payslip' },
     { path: '/a_holm', page: Holidays, screen: 'a_holm' },
     { path: '/a_holenter', page: Holidays, screen: 'a_holm' },
     { path: '/a_holentergrid', page: Holentergri, screen: 'a_holm', requiredAction: 'add' },
