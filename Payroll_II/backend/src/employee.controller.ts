@@ -112,12 +112,19 @@ export const EmployeeModel = {
     },
 
     /** list with search + paging */
-    async list(search: string, page: number, limit: number): Promise<Paged<Employee>> {
+    async list(search: string, page: number, limit: number, status = ''): Promise<Paged<Employee>> {
         const params: unknown[] = [];
         let where = '';
         if (search) {
             params.push(`%${search}%`);
             where = `WHERE (e.empnam ILIKE $1 OR CAST(e.empeno AS TEXT) LIKE $1 OR e.empidno ILIKE $1 OR e.empdesig ILIKE $1)`;
+        }
+        if (status) {
+            params.push('Y');
+            const condition = status === 'Y'
+                ? `e.empactflg = $${params.length}`
+                : `e.empactflg IS DISTINCT FROM $${params.length}`;
+            where += `${where ? ' AND' : 'WHERE'} ${condition}`;
         }
         const count = await pool.query<{ count: string }>(
             `SELECT COUNT(*) FROM p_empmast e ${where}`,
@@ -126,7 +133,7 @@ export const EmployeeModel = {
 
         const total = Number(count.rows[0].count);
         const rows = await pool.query<Employee>(
-            `${SELECT_JOINED} ${where} ORDER BY e.empeno ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+            `${SELECT_JOINED} ${where} ORDER BY CASE WHEN e.empactflg = 'Y' THEN 0 ELSE 1 END, e.empeno ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
             [...params, limit, (page - 1) * limit]
         );
 
@@ -439,9 +446,13 @@ export const EmployeeController = {
     // List employees with search filter and pagination
     async list(req: Request, res: Response): Promise<void> {
         const search = String(req.query.search || '').trim();
+        const status = String(req.query.status || '').trim();
+        if (status !== '' && status !== 'Y' && status !== 'N') {
+            return fail(res, 'Status must be Y or N', 400);
+        }
         const page = Math.max(1, parseInt(String(req.query.page), 10) || 1);
         const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit), 10) || 10));
-        res.json(await EmployeeModel.list(search, page, limit));
+        res.json(await EmployeeModel.list(search, page, limit, status));
     },
 
     // Fetch all employees without pagination for export/print

@@ -68,6 +68,7 @@ import { request } from './auth.ts';
 import { money, errMsg, CATEGORY } from './ui.ts';
 import { AlertBox, EmptyState, confirmModal } from './ui.tsx';
 import { Link } from 'react-router-dom';
+import Select from './Select.tsx';
 
 
 // Generate single employee table row
@@ -112,6 +113,7 @@ function EmployeeRow({ e, onDelete: _onDelete }: { e: Employee; onDelete: (e: Em
 // Render employee list page with search and pagination
 export default function Employees() {
     const [search, setSearch] = useState('');
+    const [status, setStatus] = useState('Y');
     const [page, setPage] = useState(1);
     const [reload, setReload] = useState(0);
     const [result, setResult] = useState<Paged<Employee> | null>(null);
@@ -124,7 +126,7 @@ export default function Employees() {
         let cancelled = false;
         setLoading(true);
         setErr('');
-        api.list(search, page).then(
+        api.list(search, page, status).then(
             (r) => {
                 if (cancelled) {
                     return;
@@ -143,7 +145,7 @@ export default function Employees() {
         return () => {
             cancelled = true;
         };
-    }, [search, page, reload]);
+    }, [search, page, status, reload]);
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -208,7 +210,7 @@ export default function Employees() {
             </div>
             <div id="err">{err ? <AlertBox message={err} /> : null}</div>
             <div className="card-soft fade-in">
-                <div style={{ borderBottom: '1px solid var(--line)', padding: '16px 22px' }}>
+                <div className="d-flex flex-wrap align-items-end gap-3" style={{ borderBottom: '1px solid var(--line)', padding: '16px 22px' }}>
                     <div className="input-group" style={{ maxWidth: '420px' }}>
                         <span className="input-group-text"><i className="bi bi-search"></i></span>
                         <input
@@ -217,6 +219,14 @@ export default function Employees() {
                             placeholder="Search by name, employee no, NIC, designation"
                             onChange={(e) => onSearch(e.target.value)}
                         />
+                    </div>
+                    <div style={{ minWidth: '180px' }}>
+                        <label className="form-label mb-1" htmlFor="employee-status">Status</label>
+                        <Select id="employee-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+                            <option value="Y">Active</option>
+                            <option value="N">Inactive</option>
+                            <option value="">All employees</option>
+                        </Select>
                     </div>
                 </div>
                 <div className="table-responsive">
@@ -254,8 +264,8 @@ export default function Employees() {
 
 // Requests used by this page.
 const api = {
-    list: (search: string, page: number, limit = 10) => {
-        return request<Paged<Employee>>(`/employees?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}`);
+    list: (search: string, page: number, status: string, limit = 10) => {
+        return request<Paged<Employee>>(`/employees?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}&status=${encodeURIComponent(status)}`);
     },
     remove: (id: number) => {
         return request<{ message: string }>(`/employees/${id}`, {
