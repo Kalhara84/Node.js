@@ -21,7 +21,7 @@ const money = (value: number) => value.toLocaleString('en-US', { minimumFraction
 
 // Native printing preserves complex-script shaping and searchable Unicode text.
 const printCss = `
-@page { size: letter portrait; margin: 10mm; }
+@page { size: A4 portrait; margin: 10mm; }
 .ml-output { color:#000; background:#fff; font-family:Arial,'Nirmala UI',sans-serif; }
 .ml-sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14pt; padding:0; margin:0 0 18pt; }
 .ml-slip { min-width:0; font-size:6pt; line-height:1.35; }
@@ -40,7 +40,13 @@ const printCss = `
 .ml-bank { font-size:8pt; font-weight:700; margin-top:3pt; }
 .ml-si { font-family:'Iskoola Pota','Nirmala UI',sans-serif; }
 .ml-ta { font-family:Latha,'Nirmala UI',sans-serif; }
-@media print { .ml-sheet { break-after:page; margin:0; } .ml-sheet:last-child { break-after:auto; } .ml-slip { break-inside:avoid; } .ml-slip tr { break-inside:avoid; } }
+@media print {
+    .ml-output { width:190mm; }
+    .ml-sheet { width:190mm; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:5mm; break-inside:avoid; break-after:page; margin:0; }
+    .ml-sheet:last-child { break-after:auto; }
+    .ml-slip { break-inside:avoid; }
+    .ml-slip tr { break-inside:avoid; }
+}
 @media screen and (max-width:700px) { .ml-sheet { grid-template-columns:1fr; } .ml-slip { font-size:9px; } }
 `;
 
@@ -142,7 +148,7 @@ export default function PDisppayslpAllLangEmpAll() {
     if (!options && !error) return <Loading />;
     return <div className="fade-in">
         <div className="d-flex justify-content-between align-items-center mb-3"><div>
-            <h4 className="mb-0 fw-semibold">Multilingual Pay Slips</h4><div className="small text-muted">English, Sinhala and Tamil · Two slips per printed page</div>
+            <h4 className="mb-0 fw-semibold">Multilingual Pay Slips</h4><div className="small text-muted">English, Sinhala and Tamil · Two slips per A4 page</div>
         </div><button className="btn btn-outline-secondary btn-sm" disabled={loading} onClick={() => { setSelected(false); setDepartment(''); setReport(null); setError(''); setFrom(String(employees[0]?.empeno ?? '')); setTo(String(employees.at(-1)?.empeno ?? '')); }}>Reload</button></div>
         {error && <AlertBox message={error} />}
         <form className="card-soft mb-3" onSubmit={e => { e.preventDefault(); void display(); }}><div className="card-head"><i className="bi bi-funnel"></i> Pay Slip Filters</div>
