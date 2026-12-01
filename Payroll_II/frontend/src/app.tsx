@@ -101,6 +101,10 @@ function filterMenuByAccess(items: MenuItem[], user: AuthUser): MenuItem[] {
     return result;
 }
 
+function matchesMenuPath(path: string, href: string): boolean {
+    return path === href || (href !== '/' && path.startsWith(`${href}/`));
+}
+
 // Find the active leaf item and all of its ancestor group IDs for a given path
 function findActiveTrail(
     items: MenuItem[],
@@ -108,7 +112,7 @@ function findActiveTrail(
     ancestors: string[] = []
 ): { activeItem: MenuItem | null; ancestorIds: string[] } {
     for (const item of items) {
-        if (item.href && item.action !== 'logout' && menuPath.startsWith(item.href)) {
+        if (item.href && item.action !== 'logout' && matchesMenuPath(menuPath, item.href)) {
             return { activeItem: item, ancestorIds: ancestors };
         }
         if (item.children) {
@@ -269,7 +273,7 @@ function SidebarNode({
     }
 
     const href = item.href ?? '#';
-    const isActive = menuPath.startsWith(href);
+    const isActive = matchesMenuPath(menuPath, href);
     return (
         <Link to={href} data-menu={href} className={`side-link${isActive ? ' active' : ''}`} onClick={onNavigate}>
             {icon}

@@ -202,7 +202,7 @@ export default function Employees() {
                     <div className="page-sub" id="count">{result ? `${result.total} employees in total` : '\u00a0'}</div>
                 </div>
                 <div className="d-flex align-items-center gap-2">
-                    <Link to="/employees/view" className="btn btn-outline-primary" title="View all employees"><i className="bi bi-eye me-1"></i> View</Link>
+                    <Link to="/employees/view" className="btn btn-primary" title="View all employees"><i className="bi bi-eye me-1"></i> View</Link>
                     {canEmployee('add') ? (
                         <Link to="/employees/new" className="btn btn-primary"><i className="bi bi-plus-lg me-1"></i> Add Employee</Link>
                     ) : null}
