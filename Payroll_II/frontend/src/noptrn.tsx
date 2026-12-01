@@ -56,7 +56,7 @@ function formatPeriod(period: string | null): string {
     if (!period) return '';
     const d = new Date(`${period}T00:00:00`);
     if (Number.isNaN(d.getTime())) return period;
-    return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
 // Column header for amount/days/minutes based on selected type

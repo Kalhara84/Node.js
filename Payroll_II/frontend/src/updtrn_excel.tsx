@@ -37,6 +37,13 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+function formatPeriod(period: string | null): string {
+    if (!period) return '';
+    const d = new Date(`${period}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return period;
+    return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
+}
+
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -49,6 +56,7 @@ export default function UpdtrnExcel() {
     const alive = useAlive();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [types, setTypes] = useState<TypeOption[]>([]);
+    const [period, setPeriod] = useState<string | null>(null);
     const [loadingOptions, setLoadingOptions] = useState(true);
     const [checking, setChecking] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -69,9 +77,10 @@ export default function UpdtrnExcel() {
     useEffect(() => {
         void (async () => {
             try {
-                const data = await call<{ types: TypeOption[] }>('/options');
+                const data = await call<{ types: TypeOption[]; period: string | null }>('/options');
                 if (!alive()) return;
                 setTypes(data.types);
+                setPeriod(data.period);
             } catch (e) {
                 if (!alive()) return;
                 setError(errMsg(e));
@@ -236,7 +245,7 @@ export default function UpdtrnExcel() {
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h4 className="mb-0 fw-semibold">Upload Transactions Given Type</h4>
+                    <h4 className="mb-0 fw-semibold">Upload Transactions Given Type{period ? ` - ${formatPeriod(period)}` : ''}</h4>
                     <div className="text-muted small">
                         Import Excel (Column A: EMP #, Column B: Header Type in B1 &amp; Amounts)
                     </div>
@@ -300,7 +309,7 @@ export default function UpdtrnExcel() {
                     <div className="card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <span>
                             <i className="bi bi-table me-1"></i>
-                            {checkedSysdes} ({checkedSysrno}) — {rows.length} row(s)
+                            {checkedSysdes} ({checkedSysrno}) â€” {rows.length} row(s)
                         </span>
                         <div className="d-flex gap-3 small">
                             <button type="button" className="btn btn-link btn-sm p-0" onClick={() => toggleAll(true)}>
