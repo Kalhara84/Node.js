@@ -1,0 +1,199 @@
+import { Router, json } from 'express';
+import { UsrEnterController } from './controllers/usrenter.controller';
+import { ProgramController } from './controllers/program.controller';
+import { AttendanceController } from './controllers/attendance.controller';
+import { HolidayController } from './controllers/holiday.controller';
+import { DepmController } from './controllers/depm.controller';
+import { NoptrnController } from './controllers/noptrn.controller';
+import { DisppaysController } from './controllers/disppays.controller';
+import { SysenterController } from './controllers/p_sysenter.controller';
+import { PSysenterallController } from './controllers/p_sysenterall.controller';
+import { ASysmController } from './controllers/a_sysm.controller';
+import { PLonmController } from './controllers/p_lonm.controller';
+import { PPtrenterController } from './controllers/p_ptrenter.controller';
+import { ACorrectattController } from './controllers/a_correctatt.controller';
+import { PPayslipnewController } from './controllers/p_payslipnew.controller';
+import { PLonenterController } from './controllers/p_lonenter.controller';
+import { PPtrenter1Controller } from './controllers/p_ptrenter1.controller';
+import { PTrfenterController } from './controllers/p_trfenter.controller';
+import { AUploadattsController } from './controllers/a_uploadatts.controller';
+import { UpdtrnExcelController } from './controllers/updtrn_excel.controller';
+import { requireActiveAccount, requireEmployee, requireScreen } from './lib/permissions';
+import { requireAuth, wrap } from './middleware';
+import { AuthController } from './controllers/auth.controller';
+import { DashboardController } from './controllers/dashboard.controller';
+import { EmployeeController, LookupController } from './controllers/employee.controller';
+
+const router = Router();
+
+// Public login
+router.post('/auth/login', wrap(AuthController.login));
+
+// Require an authenticated, active account for all routes below
+router.use(requireAuth);
+router.use(requireActiveAccount);
+
+// Account password and profile
+router.post('/auth/password', wrap(AuthController.changePassword));
+router.get('/auth/me', AuthController.me);
+
+// User rights selection and updates
+router.get('/program/usrenter/users', requireScreen('rights'), wrap(UsrEnterController.users));
+router.get('/program/usrenter', requireScreen('rights'), wrap(UsrEnterController.check));
+router.post('/program/usrenter', requireScreen('rights'), (req, res, next) => {
+    requireScreen('rights', req.body?.delete === true ? 'delete' : 'amend')(req, res, next);
+}, wrap(UsrEnterController.apply));
+
+// Programs, user accounts, and permissions
+router.get('/program/lookups', requireScreen(['programs', 'users', 'rights']), wrap(ProgramController.lookups));
+router.post('/program/lookups', requireScreen('programs', 'add'), wrap(ProgramController.addLookup));
+router.get('/program/programs', requireScreen('programs'), wrap(ProgramController.programs));
+router.post('/program/programs', requireScreen('programs', 'add'), wrap(ProgramController.createProgram));
+router.put('/program/programs/:id', requireScreen('programs', 'amend'), wrap(ProgramController.updateProgram));
+router.delete('/program/programs/:id', requireScreen('programs', 'delete'), wrap(ProgramController.deleteProgram));
+router.get('/program/users', requireScreen('users'), wrap(ProgramController.users));
+router.post('/program/users', requireScreen('users', 'add'), wrap(ProgramController.createUser));
+router.put('/program/users/:id', requireScreen('users', 'amend'), wrap(ProgramController.updateUser));
+router.get('/program/rights/:id', requireScreen('rights'), wrap(ProgramController.rights));
+router.put('/program/rights/:id', (req, res, next) => {
+    requireScreen('rights', req.body?.clear === true ? 'delete' : 'amend')(req, res, next);
+}, wrap(ProgramController.saveRights));
+
+// Employee attendance
+router.get('/attendance/employees', requireScreen('a_inqempatt'), wrap(AttendanceController.employees));
+router.get('/attendance', requireScreen('a_inqempatt'), wrap(AttendanceController.list));
+router.post('/attendance', requireScreen('a_inqempatt', 'add'), wrap(AttendanceController.create));
+router.put('/attendance/:id', requireScreen('a_inqempatt', 'amend'), wrap(AttendanceController.update));
+router.delete('/attendance/:id', requireScreen('a_inqempatt', 'delete'), wrap(AttendanceController.remove));
+
+// Holiday calendar
+router.get('/holidays/types', requireScreen('a_holm'), wrap(HolidayController.types));
+router.get('/holidays/range', requireScreen('a_holm'), wrap(HolidayController.range));
+router.get('/holidays', requireScreen('a_holm'), wrap(HolidayController.list));
+router.post('/holidays/bulk', requireScreen('a_holm', 'add'), wrap(HolidayController.bulkSave));
+router.post('/holidays', requireScreen('a_holm', 'add'), wrap(HolidayController.create));
+router.put('/holidays/:id', requireScreen('a_holm', 'amend'), wrap(HolidayController.update));
+router.delete('/holidays/:id', requireScreen('a_holm', 'delete'), wrap(HolidayController.remove));
+
+// Department master
+router.get('/depm', requireScreen('depm'), wrap(DepmController.list));
+router.post('/depm', requireScreen('depm', 'add'), wrap(DepmController.create));
+router.put('/depm/:id', requireScreen('depm', 'amend'), wrap(DepmController.update));
+router.delete('/depm/:id', requireScreen('depm', 'delete'), wrap(DepmController.remove));
+
+// Direct payroll transactions
+router.get('/noptrn/options', requireScreen('noptrn'), wrap(NoptrnController.options));
+router.get('/noptrn/display', requireScreen('noptrn'), wrap(NoptrnController.display));
+router.post('/noptrn/save', requireScreen('noptrn'), wrap(NoptrnController.save));
+
+// Pay slip display
+router.get('/disppays/options', requireScreen('disppays'), wrap(DisppaysController.options));
+router.get('/disppays/employees', requireScreen('disppays'), wrap(DisppaysController.employees));
+router.get('/disppays/display', requireScreen('disppays'), wrap(DisppaysController.display));
+
+// System master
+router.get('/sysenter', requireScreen('sysenter'), wrap(SysenterController.list));
+router.post('/sysenter', requireScreen('sysenter', 'add'), wrap(SysenterController.create));
+router.put('/sysenter/:id', requireScreen('sysenter', 'amend'), wrap(SysenterController.update));
+router.delete('/sysenter/:id', requireScreen('sysenter', 'delete'), wrap(SysenterController.remove));
+
+// Bulk system master updates
+router.get('/p_sysenterall/options', requireScreen('p_sysenterall'), wrap(PSysenterallController.options));
+router.get('/p_sysenterall/display', requireScreen('p_sysenterall'), wrap(PSysenterallController.display));
+router.post('/p_sysenterall/save', requireScreen('p_sysenterall'), wrap(PSysenterallController.save));
+
+// Attendance parameters
+router.get('/a_sysm', requireScreen('a_sysm'), wrap(ASysmController.list));
+router.post('/a_sysm', requireScreen('a_sysm', 'add'), wrap(ASysmController.create));
+router.put('/a_sysm/:id', requireScreen('a_sysm', 'amend'), wrap(ASysmController.update));
+router.delete('/a_sysm/:id', requireScreen('a_sysm', 'delete'), wrap(ASysmController.remove));
+
+// Loan master
+router.get('/p_lonm/options', requireScreen('p_lonm'), wrap(PLonmController.options));
+router.get('/p_lonm/employees', requireScreen('p_lonm'), wrap(PLonmController.employees));
+router.get('/p_lonm', requireScreen('p_lonm'), wrap(PLonmController.list));
+router.post('/p_lonm', requireScreen('p_lonm', 'add'), wrap(PLonmController.create));
+router.put('/p_lonm/:id', requireScreen('p_lonm', 'amend'), wrap(PLonmController.update));
+router.delete('/p_lonm/:id', requireScreen('p_lonm', 'delete'), wrap(PLonmController.remove));
+
+// Permanent payroll transactions
+router.get('/p_ptrenter/options', requireScreen('p_ptrenter'), wrap(PPtrenterController.options));
+router.get('/p_ptrenter/employees', requireScreen('p_ptrenter'), wrap(PPtrenterController.employees));
+router.get('/p_ptrenter/display', requireScreen('p_ptrenter'), wrap(PPtrenterController.display));
+router.post('/p_ptrenter/save', requireScreen('p_ptrenter'), wrap(PPtrenterController.save));
+
+// Attendance corrections
+router.get('/a_correctatt/options', requireScreen('a_correctatt'), wrap(ACorrectattController.options));
+router.get('/a_correctatt/display', requireScreen('a_correctatt'), wrap(ACorrectattController.display));
+router.post('/a_correctatt/save', requireScreen('a_correctatt', 'amend'), wrap(ACorrectattController.save));
+
+// Pay slip printing
+router.get('/p_payslipnew/options', requireScreen('p_payslipnew'), wrap(PPayslipnewController.options));
+router.get('/p_payslipnew/employees', requireScreen('p_payslipnew'), wrap(PPayslipnewController.employees));
+router.get('/p_payslipnew/print', requireScreen('p_payslipnew'), wrap(PPayslipnewController.printData));
+
+// Loan transfers
+router.get('/p_lonenter/options', requireScreen('p_lonenter'), wrap(PLonenterController.options));
+router.get('/p_lonenter/employees', requireScreen('p_lonenter'), wrap(PLonenterController.employees));
+router.post('/p_lonenter/transfer', requireScreen('p_lonenter'), wrap(PLonenterController.transfer));
+
+// Permanent transaction transfers
+router.get('/p_ptrenter1/options', requireScreen('p_ptrenter1'), wrap(PPtrenter1Controller.options));
+router.get('/p_ptrenter1/employees', requireScreen('p_ptrenter1'), wrap(PPtrenter1Controller.employees));
+router.post('/p_ptrenter1/transfer', requireScreen('p_ptrenter1'), wrap(PPtrenter1Controller.transfer));
+
+// Monthly payroll transfers
+router.get('/p_trfenter/options', requireScreen('p_trfenter'), wrap(PTrfenterController.options));
+router.get('/p_trfenter/employees', requireScreen('p_trfenter'), wrap(PTrfenterController.employees));
+router.post('/p_trfenter/transfer', requireScreen('p_trfenter'), wrap(PTrfenterController.transfer));
+
+// Attendance file validation and upload
+router.use('/a_uploadatts', json({ limit: '10mb' }));
+router.post('/a_uploadatts/validate', requireScreen('a_uploadatts'), wrap(AUploadattsController.validate));
+router.post('/a_uploadatts/upload', requireScreen('a_uploadatts'), wrap(AUploadattsController.upload));
+
+// Excel transaction validation and import
+router.get('/updtrn_excel/options', requireScreen('updtrn_excel'), wrap(UpdtrnExcelController.options));
+router.post('/updtrn_excel/check', requireScreen('updtrn_excel'), wrap(UpdtrnExcelController.check));
+router.post('/updtrn_excel/save', requireScreen('updtrn_excel'), wrap(UpdtrnExcelController.save));
+
+// Dashboard and shared lookups
+router.get('/dashboard', requireScreen('dashboard'), wrap(DashboardController.summary));
+router.get('/lookups', wrap(LookupController.all));
+
+// Employee records
+router.get('/employees', requireEmployee('view'), wrap(EmployeeController.list));
+
+router.get('/employees/all', requireEmployee('view'), wrap(EmployeeController.all));
+
+router.post('/employees', requireEmployee('add'), wrap(EmployeeController.create));
+
+router.get('/employees/next-number', requireEmployee('add'), wrap(EmployeeController.nextNumber));
+
+router.get('/employees/:id', requireEmployee('view'), wrap(EmployeeController.get));
+
+router.put('/employees/:id', requireEmployee('amend'), wrap(EmployeeController.update));
+
+router.delete('/employees/:id', requireEmployee('delete'), wrap(EmployeeController.remove));
+
+// Handle errors with the matching screen controller.
+router.use('/program', ProgramController.handleError);
+router.use('/attendance', AttendanceController.handleError);
+router.use('/holidays', HolidayController.handleError);
+router.use('/depm', DepmController.handleError);
+router.use('/noptrn', NoptrnController.handleError);
+router.use('/disppays', DisppaysController.handleError);
+router.use('/sysenter', SysenterController.handleError);
+router.use('/p_sysenterall', PSysenterallController.handleError);
+router.use('/a_sysm', ASysmController.handleError);
+router.use('/p_lonm', PLonmController.handleError);
+router.use('/p_ptrenter', PPtrenterController.handleError);
+router.use('/a_correctatt', ACorrectattController.handleError);
+router.use('/p_payslipnew', PPayslipnewController.handleError);
+router.use('/p_lonenter', PLonenterController.handleError);
+router.use('/p_ptrenter1', PPtrenter1Controller.handleError);
+router.use('/p_trfenter', PTrfenterController.handleError);
+router.use('/a_uploadatts', AUploadattsController.handleError);
+router.use('/updtrn_excel', UpdtrnExcelController.handleError);
+
+export default router;

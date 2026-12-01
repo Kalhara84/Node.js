@@ -505,7 +505,7 @@ export default function Usrenter() {
                                 {rows.length ? (changed ? `${changed} program(s) with unsaved changes` : 'Saved rights loaded') : ''}
                             </span>
                             <div className="d-flex flex-wrap gap-2">
-                                <button type="button" name="delete" className="btn btn-outline-danger" disabled={!can('rights', 'delete')} onClick={() => void save(true)}><i className="bi bi-trash me-1"></i>DELETE</button>
+                                {/* <button type="button" name="delete" className="btn btn-outline-danger" disabled={!can('rights', 'delete')} onClick={() => void save(true)}><i className="bi bi-trash me-1"></i>DELETE</button> */}
                                 <button
                                     type="button"
                                     name="reset"

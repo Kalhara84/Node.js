@@ -343,7 +343,7 @@ export default function Depm() {
                                                 >
                                                     <i className="bi bi-pencil"></i>
                                                 </button>
-                                                <button
+                                                {/* <button
                                                     type="button"
                                                     className="btn btn-light text-danger"
                                                     title="Delete"
@@ -352,7 +352,8 @@ export default function Depm() {
                                                     onClick={() => void handleDelete(r)}
                                                 >
                                                     <i className="bi bi-trash"></i>
-                                                </button>
+                                                </button> */}
+                                                {void handleDelete}
                                             </div>
                                         </td>
                                     </tr>

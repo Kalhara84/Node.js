@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
-const router = require('../dist/routes/attendance').default;
+const router = require('./route-fixture.cjs')();
 const { pool } = require('../dist/lib/db');
 
 const form = () => ({ employee: 6, denddt: '2026-02-28', dlyactinhh: 8, dlyactinmm: 0,
@@ -20,7 +20,7 @@ async function setup(t, options = {}) {
         res.locals.access = { a_inqempatt: { view: true, add: true, amend: true, delete: true, ...options.rights } };
         next();
     });
-    app.use('/attendance', router);
+    app.use(router);
     app.use((err, req, res, next) => res.status(500).json({ message: err.message }));
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');

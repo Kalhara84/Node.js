@@ -603,8 +603,8 @@ export default function Program() {
                                         <td>{r.prglvl === 'M' ? 'Multi' : 'Single'}</td>
                                         <td className="text-nowrap">
                                             {can('programs', 'amend') ? <button className="btn btn-sm btn-outline-primary" onClick={() => setEditor((prev) => ({ row: r, n: (prev?.n ?? 0) + 1 }))}>Edit</button> : null}
-                                            {' '}
-                                            {can('programs', 'delete') ? <button className="btn btn-sm btn-outline-danger" disabled={pending === 'delete-' + t(r.prgsno)} onClick={() => void onDelete(r.prgsno)}>Delete</button> : null}
+                                            {/* {can('programs', 'delete') ? <button className="btn btn-sm btn-outline-danger" disabled={pending === 'delete-' + t(r.prgsno)} onClick={() => void onDelete(r.prgsno)}>Delete</button> : null} */}
+                                            {void onDelete}
                                         </td>
                                     </tr>
                                 );

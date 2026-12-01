@@ -3,8 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
 const { pool } = require('../dist/lib/db');
-const depm = require('../dist/routes/depm').default;
-const noptrn = require('../dist/routes/noptrn').default;
+const depm = require('./route-fixture.cjs')();
 
 async function setup(t, rights, existing = []) {
     const queries = [];
@@ -21,8 +20,7 @@ async function setup(t, rights, existing = []) {
         res.locals.access = { admin: true, depm: rights, noptrn: rights };
         next();
     });
-    app.use('/depm', depm);
-    app.use('/noptrn', noptrn);
+    app.use(depm);
     app.use((err, req, res, next) => res.status(500).json({ message: err.message }));
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');

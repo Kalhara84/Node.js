@@ -118,9 +118,10 @@ export default function EmployeeView({ params }: PageProps) {
                     {canEmployee('amend') ? (
                         <Link to={`/employees/${emp.empsno}/edit`} className="btn btn-light"><i className="bi bi-pencil me-1"></i>Edit</Link>
                     ) : null}
-                    {canEmployee('delete') ? (
+                    {/* {canEmployee('delete') ? (
                         <button className="btn btn-ghost" id="del" onClick={() => void onDelete()}><i className="bi bi-trash me-1"></i>Delete</button>
-                    ) : null}
+                    ) : null} */}
+                    {void onDelete}
                 </div>
             </div>
             <div id="msg">{msg ? <AlertBox message={msg} /> : null}</div>

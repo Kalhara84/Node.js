@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import type { Employee, Paged } from '../types.ts';
 
 // Generate single employee table row
-function EmployeeRow({ e, onDelete }: { e: Employee; onDelete: (e: Employee) => void }) {
+function EmployeeRow({ e, onDelete: _onDelete }: { e: Employee; onDelete: (e: Employee) => void }) {
     const isActive = e.empactflg === 'Y';
     const statusClass = isActive ? 'badge-soft-green' : 'badge-soft-red';
     const statusText = isActive ? 'Active' : 'Inactive';
@@ -37,9 +37,9 @@ function EmployeeRow({ e, onDelete }: { e: Employee; onDelete: (e: Employee) => 
                 {canEmployee('amend') ? (
                     <Link to={`/employees/${e.empsno}/edit`} className="btn btn-outline-primary btn-sm icon-btn me-1" title="Edit"><i className="bi bi-pencil"></i></Link>
                 ) : null}
-                {canEmployee('delete') ? (
+                {/* {canEmployee('delete') ? (
                     <button className="btn btn-outline-danger btn-sm icon-btn" title="Delete" onClick={() => onDelete(e)}><i className="bi bi-trash"></i></button>
-                ) : null}
+                ) : null} */}
             </td>
         </tr>
     );

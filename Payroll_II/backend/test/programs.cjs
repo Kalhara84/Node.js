@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
-const programRouter = require('../dist/routes/program').default;
+const programRouter = require('./route-fixture.cjs')();
 const { pool } = require('../dist/lib/db');
 
 // Use a valid Program Master form; tests change individual fields as needed.
@@ -43,7 +43,7 @@ async function fixture(context, options = {}) {
         res.locals.access = { admin: false, programs: options.programAccess ?? allowed, users: allowed, rights: denied };
         next();
     });
-    app.use('/api/program', programRouter);
+    app.use('/api', programRouter);
     app.use((error, _req, res, _next) => res.status(error.status ?? 500).json({ message: error.message }));
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
