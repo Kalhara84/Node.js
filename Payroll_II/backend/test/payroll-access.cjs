@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights };
         next();
     });
     app.use(depm);
@@ -134,4 +134,87 @@ test('history calculations retain PHP earnings splits and contribution values', 
     assert.equal(earnings.total, 22200);
     assert.equal(earnings.items.find(item => item.trntyp === '045').hideAmount, true);
     assert.equal(earnings.items.some(item => ['016', '018'].includes(item.trntyp)), false);
+});
+
+// Bulk permanent transactions must enforce rights for each operation in a mixed batch.
+function bulkFixture(t, rights, existing = []) {
+    const calls = [];
+    let released = false;
+    t.mock.method(pool, 'connect', async () => ({
+        async query(sql, values) {
+            calls.push({ sql, values });
+            if (sql.includes('MIN(typ51.sysrno)')) return { rows: [{ sysrno: '001', sysdes: 'Basic' }] };
+            if (sql.startsWith('SELECT e.empsno')) return { rows: [{ empsno: 1 }, { empsno: 2 }] };
+            if (sql.startsWith('SELECT ptrempsno')) return { rows: existing };
+            return { rows: [], rowCount: 1 };
+        },
+        release() { released = true; },
+    }));
+    return { calls, released: () => released,
+        res: { locals: { access: { p_ptrenterall: rights } }, json(value) { this.data = value; } } };
+}
+const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
+const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
+
+test('bulk permanent screen requires its own View permission on all endpoints', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const [path, method] of [['options','GET'], ['display','GET'], ['save','POST']]) {
+        assert.equal((await send('/p_ptrenterall/' + path, method, method === 'POST' ? { cells: [cell('20')] } : undefined)).status, 403);
+    }
+    assert.equal(queries.length, 0);
+});
+
+test('view-only users can CHECK the bulk permanent grid', async t => {
+    const { send } = await setup(t, { ...none, view: true });
+    const response = await send('/p_ptrenterall/display');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { types: [], employees: [], values: [] });
+});
+
+for (const action of ['add','amend','delete']) {
+    test(`bulk permanent ${action} requires its own permission before writes`, async t => {
+        const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
+        const existing = action === 'add' ? [] : [{ ptrempsno: 1, ptrtyp: '001', ptramt: 10 }];
+        const fixture = bulkFixture(t, { ...none, view: true }, existing);
+        const input = cell(action === 'delete' ? '' : '20', action === 'add' ? null : 10);
+        await assert.rejects(controller.save(bulkRequest([input]), fixture.res), error => error.status === 403);
+        assert.equal(fixture.calls.some(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql)), false);
+        assert.equal(fixture.calls.at(-1).sql, 'ROLLBACK');
+        assert.equal(fixture.released(), true);
+    });
+    test(`bulk permanent ${action} succeeds with the matching operation right`, async t => {
+        const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
+        const existing = action === 'add' ? [] : [{ ptrempsno: 1, ptrtyp: '001', ptramt: 10 }];
+        const fixture = bulkFixture(t, { ...none, view: true, [action]: true }, existing);
+        await controller.save(bulkRequest([cell(action === 'delete' ? '0' : '20', action === 'add' ? null : 10)]), fixture.res);
+        assert.equal(fixture.calls.at(-1).sql, 'COMMIT');
+        const write = fixture.calls.find(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql));
+        assert(write);
+        if (action !== 'delete') assert(write.values.includes('EDITOR'));
+        assert.equal(fixture.res.data[{ add: 'inserted', amend: 'updated', delete: 'deleted' }[action]], 1);
+    });
+}
+
+test('bulk stale amounts and invalid scope or type abort before any write', async t => {
+    const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
+    const fixture = bulkFixture(t, { view: true, add: true, amend: true, delete: true }, [{ ptrempsno: 1, ptrtyp: '001', ptramt: 10 }]);
+    for (const [input, status] of [[cell('20', 9), 409], [cell('20', null, 999), 400], [cell('20', null, 1, '999'), 400]]) {
+        await assert.rejects(controller.save(bulkRequest([input]), fixture.res), error => error.status === status);
+    }
+    assert.equal(fixture.calls.some(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql)), false);
+});
+
+test('bulk mixed changes are checked completely before the first write', async t => {
+    const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
+    const fixture = bulkFixture(t, { ...none, view: true, add: true }, [{ ptrempsno: 2, ptrtyp: '001', ptramt: 10 }]);
+    await assert.rejects(controller.save(bulkRequest([cell('20'), cell('30', 10, 2)]), fixture.res), error => error.status === 403);
+    assert.equal(fixture.calls.some(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql)), false);
+});
+
+test('bulk duplicate cells and invalid amounts fail before connecting', async t => {
+    const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
+    t.mock.method(pool, 'connect', () => assert.fail('Must validate before connecting'));
+    for (const cells of [[cell('1'), cell('2')], [cell('-1')], [cell('NaN')], [cell('1.234')], [cell('10000000000')]]) {
+        await assert.rejects(controller.save(bulkRequest(cells), {}), error => error.status === 400);
+    }
 });

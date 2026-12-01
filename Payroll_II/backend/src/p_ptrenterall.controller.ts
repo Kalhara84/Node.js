@@ -55,7 +55,7 @@ export const PPtrenterallController = {
         const filter = scope(body);
         if (!Array.isArray(body.cells) || body.cells.length === 0 || body.cells.length > 10000) fail('Submit between 1 and 10000 changed amounts');
         const seen = new Set<string>();
-        const cells = body.cells.map((cell: Record<string, unknown>) => {
+        const cells: Array<{ empsno: number; ptrtyp: string; ptramt: number; original: number | null }> = body.cells.map((cell: Record<string, unknown>) => {
             if (!cell || typeof cell !== 'object') fail('Invalid transaction cell');
             const empsno = id(cell.empsno);
             const ptrtyp = typeof cell.ptrtyp === 'string' ? cell.ptrtyp.trim() : '';

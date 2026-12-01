@@ -1,3 +1,4 @@
+import { PPtrenterallController } from './p_ptrenterall.controller';
 import { HstnewPayslipController } from './hstnew_payslip.controller';
 import { Router, json } from 'express';
 import { UsrEnterController } from './usrenter.controller';
@@ -117,6 +118,11 @@ router.post('/p_lonm', requireScreen('p_lonm', 'add'), wrap(PLonmController.crea
 router.put('/p_lonm/:id', requireScreen('p_lonm', 'amend'), wrap(PLonmController.update));
 router.delete('/p_lonm/:id', requireScreen('p_lonm', 'delete'), wrap(PLonmController.remove));
 
+// Permanent transaction matrix for all active employees
+router.get('/p_ptrenterall/options', requireScreen('p_ptrenterall'), wrap(PPtrenterallController.options));
+router.get('/p_ptrenterall/display', requireScreen('p_ptrenterall'), wrap(PPtrenterallController.display));
+router.post('/p_ptrenterall/save', requireScreen('p_ptrenterall'), wrap(PPtrenterallController.save));
+
 // Permanent payroll transactions
 router.get('/p_ptrenter/options', requireScreen('p_ptrenter'), wrap(PPtrenterController.options));
 router.get('/p_ptrenter/employees', requireScreen('p_ptrenter'), wrap(PPtrenterController.employees));
@@ -203,5 +209,7 @@ router.use('/a_uploadatts', AUploadattsController.handleError);
 router.use('/updtrn_excel', UpdtrnExcelController.handleError);
 
 router.use('/hstnew_payslip', HstnewPayslipController.handleError);
+
+router.use('/p_ptrenterall', PPtrenterallController.handleError);
 
 export default router;

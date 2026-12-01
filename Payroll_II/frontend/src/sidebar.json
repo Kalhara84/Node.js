@@ -117,6 +117,15 @@
                         "title": "Permanent Transactions",
                         "sub": "Enter permanent payroll transactions",
                         "screen": "p_ptrenter"
+                    },
+                    {
+                        "id": "payroll-permanent-all",
+                        "label": "Permanent Transactions - All",
+                        "icon": "bi-table",
+                        "href": "/p_ptrenterall",
+                        "title": "Permanent Transactions - All",
+                        "sub": "Edit permanent amounts for all active employees",
+                        "screen": "p_ptrenterall"
                     }
                 ]
             },

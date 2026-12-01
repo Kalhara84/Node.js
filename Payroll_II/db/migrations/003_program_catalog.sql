@@ -42,6 +42,7 @@ BEGIN
         ('a_sysm', 'Parameter Master', 'M'),
         ('p_lonm', 'Loan Master', 'M'),
         ('p_ptrenter', 'Permanent Transactions', 'M'),
+        ('p_ptrenterall', 'Permanent Transactions - All', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('p_payslipnew', 'Pay Slip', 'S'),
         ('hstnew_payslip', 'Historical Pay Slip', 'S'),
