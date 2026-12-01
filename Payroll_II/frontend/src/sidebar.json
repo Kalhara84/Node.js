@@ -305,6 +305,15 @@
                         "screen": "a_sysm"
                     },
                     {
+                        "id": "payroll-parameter-maintenance",
+                        "label": "Parameter Master Maintenance",
+                        "icon": "bi-sliders",
+                        "href": "/p_sysm",
+                        "title": "Parameter Master Maintenance",
+                        "sub": "Add, amend, list and delete payroll parameters",
+                        "screen": "p_sysm"
+                    },
+                    {
                         "id": "admin-system-master",
                         "label": "Payroll Parameters",
                         "icon": "bi-gear",

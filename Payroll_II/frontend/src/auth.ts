@@ -134,6 +134,7 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.disppays?.view) {
         return '/disppays';
     }
+    if (user.access?.p_sysm?.view) return '/p_sysm';
     if (user.access?.sysenter?.view) {
         return '/sysenter';
     }

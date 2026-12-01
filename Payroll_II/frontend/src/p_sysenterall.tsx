@@ -30,15 +30,15 @@ type DisplayResponse = {
     }>;
 };
 
-const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
-    return request<T>('/p_sysenterall' + path, {
-        method,
-        ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-};
-
 // Render All Parameters (p_sysenterall) page
-export default function PSysenterall() {
+export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionScreen = 'p_sysenterall' }: { apiPrefix?: string; permissionScreen?: string; params?: string[] } = {}) {
+    const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+        return request<T>(apiPrefix + path, {
+            method,
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+    };
+
     const alive = useAlive();
     const [types, setTypes] = useState<number[]>([]);
     const [loadingOptions, setLoadingOptions] = useState(true);
@@ -174,9 +174,9 @@ export default function PSysenterall() {
         setNotice('');
     }
 
-    const canSave = can('p_sysenterall', 'add')
-        || can('p_sysenterall', 'amend')
-        || can('p_sysenterall', 'delete');
+    const canSave = can(permissionScreen, 'add')
+        || can(permissionScreen, 'amend')
+        || can(permissionScreen, 'delete');
 
     if (loadingOptions) return <Loading />;
 

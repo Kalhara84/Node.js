@@ -1,3 +1,4 @@
+import { PSysmController } from './p_sysm.controller';
 import { PDisppayslpAllLangEmpAllController } from './p_disppayslpAllLangEmpAll.controller';
 import { NewPayslipController } from './new_payslip.controller';
 import { PDisppayslpController } from './p_disppayslp.controller';
@@ -107,6 +108,15 @@ router.get('/p_disppayslp/print', requireScreen('p_disppayslp'), wrap(PDisppaysl
 router.get('/disppays/options', requireScreen('disppays'), wrap(DisppaysController.options));
 router.get('/disppays/employees', requireScreen('disppays'), wrap(DisppaysController.employees));
 router.get('/disppays/display', requireScreen('disppays'), wrap(DisppaysController.display));
+
+// Parameter Master Maintenance: ADD / AMEND / ALL / DELETE
+router.get('/p_sysm/all/options', requireScreen('p_sysm'), wrap(PSysmController.allOptions));
+router.get('/p_sysm/all/display', requireScreen('p_sysm'), wrap(PSysmController.allDisplay));
+router.post('/p_sysm/all/save', requireScreen('p_sysm'), wrap(PSysmController.saveAll));
+router.get('/p_sysm', requireScreen('p_sysm'), wrap(PSysmController.list));
+router.post('/p_sysm', requireScreen('p_sysm', 'add'), wrap(PSysmController.create));
+router.put('/p_sysm/:id', requireScreen('p_sysm', 'amend'), wrap(PSysmController.update));
+router.delete('/p_sysm/:id', requireScreen('p_sysm', 'delete'), wrap(PSysmController.remove));
 
 // System master
 router.get('/sysenter', requireScreen('sysenter'), wrap(SysenterController.list));
@@ -245,5 +255,7 @@ router.use('/p_disppayslp', PDisppayslpController.handleError);
 router.use('/new_payslip', NewPayslipController.handleError);
 
 router.use('/p_disppayslpAllLangEmpAll', PDisppayslpAllLangEmpAllController.handleError);
+
+router.use('/p_sysm', PSysmController.handleError);
 
 export default router;

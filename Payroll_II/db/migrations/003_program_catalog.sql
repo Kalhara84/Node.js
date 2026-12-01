@@ -43,6 +43,7 @@ BEGIN
         ('p_disppayslp', 'Employee Pay Slip', 'S'),
         ('p_disppayslp_alllangempall', 'Multilingual Pay Slips', 'S'),
         ('sysenter', 'System Master', 'M'),
+        ('p_sysm', 'Parameter Master Maintenance', 'M'),
         ('p_sysenterall', 'All Parameters', 'M'),
         ('a_sysm', 'Parameter Master', 'M'),
         ('p_lonm', 'Loan Master', 'M'),

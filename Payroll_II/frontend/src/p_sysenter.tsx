@@ -22,13 +22,6 @@ type SysMasterRow = {
     sysametime: string | null;
 };
 
-const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
-    return request<T>('/sysenter' + path, {
-        method,
-        ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-};
-
 function Editor({
     row,
     view,
@@ -181,7 +174,14 @@ function Editor({
 }
 
 // Render System Master (p_sysmast) page
-export default function Sysenter() {
+export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = 'sysenter', operation }: { apiPrefix?: string; permissionScreen?: string; params?: string[]; operation?: 'add' | 'amend' | 'delete' } = {}) {
+    const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
+        return request<T>(apiPrefix + path, {
+            method,
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+    };
+
     const alive = useAlive();
     const [rows, setRows] = useState<SysMasterRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -189,7 +189,7 @@ export default function Sysenter() {
     const [notice, setNotice] = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [search, setSearch] = useState('');
-    const [mode, setMode] = useState<'add' | 'edit' | 'view' | null>(null);
+    const [mode, setMode] = useState<'add' | 'edit' | 'view' | null>(operation === 'add' && can(permissionScreen, 'add') ? 'add' : null);
     const [activeRow, setActiveRow] = useState<SysMasterRow | null>(null);
     const [busy, setBusy] = useState(false);
 
@@ -213,7 +213,7 @@ export default function Sysenter() {
     }, []);
 
     function openAdd(): void {
-        if (!can('sysenter', 'add')) return;
+        if (!can(permissionScreen, 'add')) return;
         setNotice('');
         setError('');
         setActiveRow(null);
@@ -221,7 +221,7 @@ export default function Sysenter() {
     }
 
     function openRow(row: SysMasterRow, nextMode: 'edit' | 'view'): void {
-        if (!can('sysenter', nextMode === 'edit' ? 'amend' : 'view')) return;
+        if (!can(permissionScreen, nextMode === 'edit' ? 'amend' : 'view')) return;
         setNotice('');
         setError('');
         setActiveRow(row);
@@ -229,7 +229,7 @@ export default function Sysenter() {
     }
 
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
-        if (!can('sysenter', activeRow ? 'amend' : 'add')) return;
+        if (!can(permissionScreen, activeRow ? 'amend' : 'add')) return;
         setBusy(true);
         setNotice('');
         try {
@@ -254,7 +254,7 @@ export default function Sysenter() {
     }
 
     async function handleDelete(row: SysMasterRow): Promise<void> {
-        if (!can('sysenter', 'delete')) return;
+        if (!can(permissionScreen, 'delete')) return;
         const ok = await confirmModal({
             title: 'Delete System Record',
             message: `Delete record Type ${row.sysrtp} / No ${row.sysrno} (${row.sysdes})?`,
@@ -296,9 +296,9 @@ export default function Sysenter() {
         );
     });
 
-    const canAdd = can('sysenter', 'add');
-    const canAmend = can('sysenter', 'amend');
-    const canDelete = can('sysenter', 'delete');
+    const canAdd = can(permissionScreen, 'add') && (!operation || operation === 'add');
+    const canAmend = can(permissionScreen, 'amend') && (!operation || operation === 'amend');
+    const canDelete = can(permissionScreen, 'delete') && (!operation || operation === 'delete');
 
     return (
         <div className="fade-in">

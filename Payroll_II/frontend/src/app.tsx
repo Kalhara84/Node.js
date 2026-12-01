@@ -1,3 +1,4 @@
+import PSysm from './p_sysm.tsx';
 import PDisppayslpAllLangEmpAll from './p_disppayslpAllLangEmpAll.tsx';
 import NewPayslip from './new_payslip.tsx';
 import PDisppayslp from './p_disppayslp.tsx';
@@ -131,6 +132,7 @@ interface Route {
 
 // Application routes
 const ROUTES: Route[] = [
+    { path: '/p_sysm', page: PSysm, screen: 'p_sysm' },
     { path: '/p_disppayslpAllLangEmpAll', page: PDisppayslpAllLangEmpAll, screen: 'p_disppayslp_alllangempall' },
     { path: '/new_payslip', page: NewPayslip, screen: 'new_payslip' },
     { path: '/p_disppayslp', page: PDisppayslp, screen: 'p_disppayslp' },

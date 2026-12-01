@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights };
+        res.locals.access = { admin: true, p_sysm: rights, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights };
         next();
     });
     app.use(depm);
@@ -410,4 +410,37 @@ test('multilingual slips preserve stored translations, zero values and compute n
     assert.equal(slip.sections.find(section => section.category === 'EARNINGS').items[0].systam, 'Stored Tamil');
     assert.equal(slip.sections.find(section => section.category === 'EARNINGS').items.find(item => item.trntyp === '007').trnamt, 0);
     assert.equal(slip.sections.find(section => section.category === 'OTHERS').items.find(item => item.trntyp === '301').trnamt, 100);
+});
+
+test('parameter maintenance requires its own permission on every tab endpoint', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const [path, method] of [['/p_sysm','GET'], ['/p_sysm','POST'], ['/p_sysm/1','PUT'], ['/p_sysm/1','DELETE'],
+        ['/p_sysm/all/options','GET'], ['/p_sysm/all/display?sysrtp=4','GET'], ['/p_sysm/all/save','POST']]) {
+        assert.equal((await send(path, method, method === 'GET' ? undefined : {})).status, 403);
+    }
+    assert.equal(queries.length, 0);
+});
+
+test('parameter maintenance View permits reading but no Add, Amend, Delete or bulk writes', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    assert.equal((await send('/p_sysm')).status, 200);
+    assert.equal((await send('/p_sysm/all/options')).status, 200);
+    assert.equal((await send('/p_sysm/all/display?sysrtp=4')).status, 200);
+    for (const method of ['POST','PUT','DELETE']) {
+        assert.equal((await send('/p_sysm' + (method === 'POST' ? '' : '/1'), method, {})).status, 403);
+    }
+    for (const row of [{ sysflg: 'Y', sysrno: '001' }, { sysflg: 'N', syssno: 1, sysrno: '001' }, { sysflg: 'N', syssno: 1, sysrno: '' }]) {
+        assert.equal((await send('/p_sysm/all/save', 'POST', { sysrtp: 4, rows: [row] })).status, 403);
+    }
+    assert.equal(queries.some(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql)), false);
+});
+
+test('parameter maintenance bulk ADD uses p_sysm rights independently of the old editor permission', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true, add: true });
+    const response = await send('/p_sysm/all/save', 'POST', { sysrtp: 4, rows: [{ sysflg: 'Y', sysrno: 'TEST', sysdes: 'Test' }] });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).inserted, 1);
+    const insert = queries.find(q => q.sql.startsWith('INSERT INTO p_sysmast'));
+    assert(insert.values.includes('tester'));
+    assert.equal(queries.at(-1).sql, 'COMMIT');
 });
