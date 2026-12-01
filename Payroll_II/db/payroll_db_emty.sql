@@ -2453,7 +2453,8 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('hstnew_payslip', 'Historical Pay Slip', '023', 'S'),
     ('p_ptrenterall', 'Permanent Transactions - All', '024', 'M'),
     ('p_payrolsht', 'Payroll Sheet', '025', 'S'),
-    ('p_disppayslp', 'Employee Pay Slip', '026', 'S')
+    ('p_disppayslp', 'Employee Pay Slip', '026', 'S'),
+    ('new_payslip', 'New Pay Slip', '027', 'S')
 ) AS page(name, description, display_order, level)
 WHERE m.sysrtp=32 AND m.sysrno='WEBAPP' AND s.sysrtp=33 AND s.sysrno='WEBPAGES'
 ON CONFLICT DO NOTHING;

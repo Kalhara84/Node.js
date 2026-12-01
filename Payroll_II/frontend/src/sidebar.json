@@ -226,6 +226,15 @@
                                 "title": "Employee Pay Slip",
                                 "sub": "Display and print an individual employee pay slip",
                                 "screen": "p_disppayslp"
+                            },
+                            {
+                                "id": "payroll-new-payslip",
+                                "label": "New Pay Slip",
+                                "icon": "bi-printer",
+                                "href": "/new_payslip",
+                                "title": "New Pay Slip",
+                                "sub": "Print payslips with Basic, B.R.A and Total Basic details",
+                                "screen": "new_payslip"
                             }
                         ]
                     },

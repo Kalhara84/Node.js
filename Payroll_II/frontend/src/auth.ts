@@ -154,6 +154,7 @@ export function homeFor(user: AuthUser | null): string {
     }
     if (user.access?.hstnew_payslip?.view) return '/hstnew_payslip';
     if (user.access?.p_payrolsht?.view) return '/p_payrolsht';
+    if (user.access?.new_payslip?.view) return '/new_payslip';
     if (user.access?.p_payslipnew?.view) {
         return '/p_payslipnew';
     }

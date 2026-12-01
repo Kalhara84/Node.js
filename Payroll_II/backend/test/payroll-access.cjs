@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights };
         next();
     });
     app.use(depm);
@@ -151,7 +151,7 @@ function bulkFixture(t, rights, existing = []) {
         release() { released = true; },
     }));
     return { calls, released: () => released,
-        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights } }, json(value) { this.data = value; } } };
+        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights } }, json(value) { this.data = value; } } };
 }
 const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
 const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
@@ -316,4 +316,59 @@ test('individual payslip retains zero and negative amounts, category totals and 
     assert.equal(data.sections[1].total, 80.2);
     assert.equal(data.sections[2].total, null);
     assert.deepEqual(data.sections[2].items.map(item => item.trntyp), ['090', '091', '092']);
+});
+
+test('new payslip requires its own View permission for options, employees and print', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const path of ['options','employees','print?empsno1=1&empsno2=2']) assert.equal((await send('/new_payslip/' + path)).status, 403);
+    assert.equal(queries.length, 0);
+});
+
+test('new payslip rejects reversed ranges and invalid area IDs before querying', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    for (const query of ['empsno1=2&empsno2=1', 'empsno1=1&empsno2=2&aresno=-1', 'empsno1=1&empsno2=2&noslp=0']) {
+        assert.equal((await send('/new_payslip/print?' + query)).status, 400);
+    }
+    assert.equal(queries.length, 0);
+});
+
+test('new payslip keeps BRA and Total Basic without double-counting the presentation subtotal', async t => {
+    const { NewPayslipController: controller } = require('../dist/new_payslip.controller');
+    let reportQuery;
+    const employee = { empsno: 1, empeno: 42, empnam: 'Employee', empdepsno: 1, empepfno: 9001, empbnkcode: 7056 };
+    t.mock.method(pool, 'query', async (sql, values) => {
+        if (sql.includes('sysrtp = 7')) return { rows: [{ sysdes: '2026-08-01' }] };
+        reportQuery = { sql, values };
+        return { rows: Object.entries({ '001': 20000, '002': 1000, '005': 500, '016': 500, '018': 100, '045': 30, '051': 1600, '092': 20500, '093': 600, '094': 2400, '110': 90, '444': 10 }).map(([trntyp,trnamt]) => ({ ...employee, trntyp, trnamt, sysdes: trntyp })) };
+    });
+    let data;
+    await controller.printData({ query: { empsno1: '42', empsno2: '42', aresno: '3' } }, { json(value) { data = value; } });
+    assert.deepEqual(reportQuery.values, [2026, 8, 42, 42, 3]);
+    assert.match(reportQuery.sql, /e.emparesno = \$5/);
+    assert.match(reportQuery.sql, /FROM p_trnmast/);
+    assert.doesNotMatch(reportQuery.sql, /p_hstmast/);
+    const slip = data.slips[0], earnings = slip.sections[0];
+    assert.equal(slip.empepfno, 1);
+    assert.equal(slip.epfGross, 20000);
+    assert.equal(earnings.items.find(item => item.trntyp === '002').sysdes, 'B.R.A');
+    assert.equal(earnings.items.find(item => item.trntyp === '001').trnamt, 20500);
+    assert.equal(earnings.items.find(item => item.trntyp === 'totalbasic').trnamt, 21500);
+    assert.equal(earnings.items.some(item => item.trntyp === '016'), false);
+    assert.equal(earnings.items.find(item => item.trntyp === '018').trnamt, 100);
+    assert.match(earnings.items.find(item => item.trntyp === '005').sysdes, /1.30 hrs/);
+    assert.equal(earnings.total, 22100);
+});
+
+test('new payslip preserves department-29 budgetary split and temp-department 018 suppression', async t => {
+    const { NewPayslipController: controller } = require('../dist/new_payslip.controller');
+    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }]
+        : Object.entries({ '001': 20000, '016': 500, '018': 100, '112': 2 }).map(([trntyp,trnamt]) =>
+            ({ empsno: 1, empeno: 42, empdepsno: 29, workdays: 25, trntyp, trnamt, sysdes: trntyp })) }));
+    let data;
+    await controller.printData({ query: { empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    const earnings = data.slips[0].sections[0];
+    assert.equal(earnings.items.find(item => item.trntyp === '001').trnamt, 20080);
+    assert.equal(earnings.items.find(item => item.trntyp === 'budget').trnamt, 920);
+    assert.equal(earnings.items.some(item => item.trntyp === '018'), false);
+    assert.equal(earnings.total, 21000);
 });

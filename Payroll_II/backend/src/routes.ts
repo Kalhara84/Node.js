@@ -1,3 +1,4 @@
+import { NewPayslipController } from './new_payslip.controller';
 import { PDisppayslpController } from './p_disppayslp.controller';
 import { PPayrolshtController } from './p_payrolsht.controller';
 import { PPtrenterallController } from './p_ptrenterall.controller';
@@ -148,6 +149,11 @@ router.get('/p_payrolsht/employees', requireScreen('p_payrolsht'), wrap(PPayrols
 router.get('/p_payrolsht/display', requireScreen('p_payrolsht'), wrap(PPayrolshtController.display));
 router.get('/p_payrolsht/print', requireScreen('p_payrolsht'), wrap(PPayrolshtController.display));
 
+// Current payroll slips with Basic / B.R.A breakdown
+router.get('/new_payslip/options', requireScreen('new_payslip'), wrap(NewPayslipController.options));
+router.get('/new_payslip/employees', requireScreen('new_payslip'), wrap(NewPayslipController.employees));
+router.get('/new_payslip/print', requireScreen('new_payslip'), wrap(NewPayslipController.printData));
+
 // Pay slip printing
 router.get('/p_payslipnew/options', requireScreen('p_payslipnew'), wrap(PPayslipnewController.options));
 router.get('/p_payslipnew/employees', requireScreen('p_payslipnew'), wrap(PPayslipnewController.employees));
@@ -229,5 +235,7 @@ router.use('/p_ptrenterall', PPtrenterallController.handleError);
 router.use('/p_payrolsht', PPayrolshtController.handleError);
 
 router.use('/p_disppayslp', PDisppayslpController.handleError);
+
+router.use('/new_payslip', NewPayslipController.handleError);
 
 export default router;
