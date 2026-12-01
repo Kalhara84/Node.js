@@ -17,7 +17,7 @@ async function setup(t, rights, existing = []) {
     app.use(express.json());
     app.use((req, res, next) => {
         req.user = { sub: 7, usr: 'tester' };
-        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights };
+        res.locals.access = { admin: true, depm: rights, noptrn: rights, hstnew_payslip: rights, p_ptrenterall: rights, p_payrolsht: rights };
         next();
     });
     app.use(depm);
@@ -151,7 +151,7 @@ function bulkFixture(t, rights, existing = []) {
         release() { released = true; },
     }));
     return { calls, released: () => released,
-        res: { locals: { access: { p_ptrenterall: rights } }, json(value) { this.data = value; } } };
+        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights } }, json(value) { this.data = value; } } };
 }
 const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
 const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
@@ -217,4 +217,63 @@ test('bulk duplicate cells and invalid amounts fail before connecting', async t 
     for (const cells of [[cell('1'), cell('2')], [cell('-1')], [cell('NaN')], [cell('1.234')], [cell('10000000000')]]) {
         await assert.rejects(controller.save(bulkRequest(cells), {}), error => error.status === 400);
     }
+});
+
+// Payroll Sheet has independent View rights; report endpoints must not inherit payslip access.
+test('payroll sheet denies direct options, employees, display and print URLs without View', async t => {
+    const { send, queries } = await setup(t, none);
+    for (const path of ['options', 'employees', 'display?empsno1=1&empsno2=2', 'print?empsno1=1&empsno2=2']) {
+        assert.equal((await send('/p_payrolsht/' + path)).status, 403);
+    }
+    assert.equal(queries.length, 0);
+});
+
+test('payroll sheet validates employee ranges and filters before querying', async t => {
+    const { send, queries } = await setup(t, { ...none, view: true });
+    for (const query of ['empsno1=3&empsno2=2', 'empsno1=bad&empsno2=2', 'empsno1=1&empsno2=2&locsno=-1']) {
+        assert.equal((await send('/p_payrolsht/display?' + query)).status, 400);
+    }
+    assert.equal(queries.length, 0);
+    for (const path of ['display', 'print']) {
+        const response = await send('/p_payrolsht/' + path + '?empsno1=1&empsno2=2&locsno=3&depsno=4&secsno=5');
+        assert.equal(response.status, 200);
+        assert.deepEqual((await response.json()).rows, []);
+    }
+    const query = queries.find(q => q.sql.includes('SUM(t.trnamt::numeric)'));
+    assert.deepEqual(query.values, [1, 2, 3, 4, 5]);
+    assert.match(query.sql, /empactflg = 'Y'/);
+    assert.match(query.sql, /GROUP BY e.empsno/);
+    assert.equal(queries.some(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql)), false);
+});
+
+test('payroll sheet retains configured columns, temporary-department rule and stored net pay', async t => {
+    const { PPayrolshtController: controller } = require('../dist/p_payrolsht.controller');
+    const types = [{ sysrno: '001', sysdes: 'Basic' }, { sysrno: '016', sysdes: 'Increment' }, { sysrno: '051', sysdes: 'EPF' }];
+    const transactions = [
+        ...Object.entries({ '001': 1000, '016': 100, '002': 50, '051': 80, '092': 900, '093': 30, '094': 120, '114': 10 }).map(([trntyp, trnamt]) =>
+            ({ empsno: 1, empeno: 1, empnam: 'One', empdepsno: 29, trntyp, trnamt })),
+        ...Object.entries({ '001': 2000, '016': 200, '051': 160 }).map(([trntyp, trnamt]) =>
+            ({ empsno: 2, empeno: 2, empnam: 'Two', empdepsno: 1, trntyp, trnamt })),
+        ...Object.entries({ '001': 3000, '016': 300 }).map(([trntyp, trnamt]) =>
+            ({ empsno: 3, empeno: 3, empnam: 'Three', empdepsno: 37, trntyp, trnamt })),
+    ];
+    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('sysrtp = 9') ? types
+        : sql.includes('SUM(t.trnamt::numeric)') ? transactions
+        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-07-01' }] : [{ locnam: 'Company' }] }));
+    let report;
+    await controller.display({ query: { empsno1: '1', empsno2: '3' }, user: { usr: 'VIEWER' } }, { json(value) { report = value; } });
+    assert.equal(report.rows.length, 3);
+    assert.equal(report.rows[0].totalEarnings, 1000);
+    assert.equal(report.rows[0].earnings['002'], undefined);
+    assert.equal(report.rows[1].totalEarnings, 2200);
+    assert.equal(report.rows[2].totalEarnings, 3000);
+    assert.equal(report.rows[0].netPay, 900);
+    assert.equal(report.rows[1].netPay, 0);
+    assert.equal(report.total.totalEarnings, 6200);
+    assert.equal(report.total.totalDeductions, 240);
+    assert.equal(report.total.netPay, 900);
+    assert.equal(report.total.nonCash, 10);
+    assert.equal(report.total.etf, 30);
+    assert.equal(report.total.epf, 120);
+    assert.equal(report.username, 'VIEWER');
 });

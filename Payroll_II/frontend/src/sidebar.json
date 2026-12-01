@@ -208,6 +208,15 @@
                                 "title": "Pay Slip",
                                 "sub": "Print multi-column employee pay slips",
                                 "screen": "p_payslipnew"
+                            },
+                            {
+                                "id": "payroll-sheet",
+                                "label": "Payroll Sheet",
+                                "icon": "bi-table",
+                                "href": "/p_payrolsht",
+                                "title": "Payroll Sheet",
+                                "sub": "Display and print the current payroll sheet",
+                                "screen": "p_payrolsht"
                             }
                         ]
                     },

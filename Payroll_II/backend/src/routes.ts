@@ -1,3 +1,4 @@
+import { PPayrolshtController } from './p_payrolsht.controller';
 import { PPtrenterallController } from './p_ptrenterall.controller';
 import { HstnewPayslipController } from './hstnew_payslip.controller';
 import { Router, json } from 'express';
@@ -134,6 +135,12 @@ router.get('/a_correctatt/options', requireScreen('a_correctatt'), wrap(ACorrect
 router.get('/a_correctatt/display', requireScreen('a_correctatt'), wrap(ACorrectattController.display));
 router.post('/a_correctatt/save', requireScreen('a_correctatt', 'amend'), wrap(ACorrectattController.save));
 
+// Current-month payroll sheet
+router.get('/p_payrolsht/options', requireScreen('p_payrolsht'), wrap(PPayrolshtController.options));
+router.get('/p_payrolsht/employees', requireScreen('p_payrolsht'), wrap(PPayrolshtController.employees));
+router.get('/p_payrolsht/display', requireScreen('p_payrolsht'), wrap(PPayrolshtController.display));
+router.get('/p_payrolsht/print', requireScreen('p_payrolsht'), wrap(PPayrolshtController.display));
+
 // Pay slip printing
 router.get('/p_payslipnew/options', requireScreen('p_payslipnew'), wrap(PPayslipnewController.options));
 router.get('/p_payslipnew/employees', requireScreen('p_payslipnew'), wrap(PPayslipnewController.employees));
@@ -211,5 +218,7 @@ router.use('/updtrn_excel', UpdtrnExcelController.handleError);
 router.use('/hstnew_payslip', HstnewPayslipController.handleError);
 
 router.use('/p_ptrenterall', PPtrenterallController.handleError);
+
+router.use('/p_payrolsht', PPayrolshtController.handleError);
 
 export default router;

@@ -1,3 +1,4 @@
+import PPayrolsht from './p_payrolsht.tsx';
 import PPtrenterall from './p_ptrenterall.tsx';
 import HstnewPayslip from './hstnew_payslip.tsx';
 export interface PageProps {
@@ -130,6 +131,7 @@ interface Route {
 
 // Application routes
 const ROUTES: Route[] = [
+    { path: '/p_payrolsht', page: PPayrolsht, screen: 'p_payrolsht' },
     { path: '/p_ptrenterall', page: PPtrenterall, screen: 'p_ptrenterall' },
     { path: '/hstnew_payslip', page: HstnewPayslip, screen: 'hstnew_payslip' },
     { path: '/a_holm', page: Holidays, screen: 'a_holm' },

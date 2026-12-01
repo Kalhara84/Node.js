@@ -2451,7 +2451,8 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('a_uploadatts', 'Upload Attendance Data To Cloud', '021', 'M'),
     ('updtrn_excel', 'Upload Transactions Given Type', '022', 'M'),
     ('hstnew_payslip', 'Historical Pay Slip', '023', 'S'),
-    ('p_ptrenterall', 'Permanent Transactions - All', '024', 'M')
+    ('p_ptrenterall', 'Permanent Transactions - All', '024', 'M'),
+    ('p_payrolsht', 'Payroll Sheet', '025', 'S')
 ) AS page(name, description, display_order, level)
 WHERE m.sysrtp=32 AND m.sysrno='WEBAPP' AND s.sysrtp=33 AND s.sysrno='WEBPAGES'
 ON CONFLICT DO NOTHING;
