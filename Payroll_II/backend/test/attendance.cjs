@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
 const router = require('./route-fixture.cjs')();
-const { pool } = require('../dist/lib/db');
+const { pool } = require('../dist/db');
 
 const form = () => ({ employee: 6, denddt: '2026-02-28', dlyactinhh: 8, dlyactinmm: 0,
     dlyactouthh: 17, dlyactoutmm: 30, denot1: 1.5, denot2: 0, denlatemin: 5, dennoot: 'N', nolatflg: 'Y' });

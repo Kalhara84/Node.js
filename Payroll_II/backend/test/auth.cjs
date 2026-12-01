@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { requireAuth, wrap } = require('../dist/middleware');
-const { signToken, verifyToken, hashPassword, verifyPassword } = require('../dist/lib/auth');
+const { signToken, verifyToken, hashPassword, verifyPassword } = require('../dist/auth');
 
 test('missing or invalid authorization returns 401 without throwing', () => {
     for (const authorization of [undefined, '', 'Basic abc', 'Bearer invalid']) {

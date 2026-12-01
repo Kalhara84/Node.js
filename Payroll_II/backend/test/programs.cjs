@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
 const programRouter = require('./route-fixture.cjs')();
-const { pool } = require('../dist/lib/db');
+const { pool } = require('../dist/db');
 
 // Use a valid Program Master form; tests change individual fields as needed.
 const form = () => ({ prgmodsno: '32', prgsmdsno: '33', prgorder: ' 01 ', prglvl: 'M', prgnam: ' employees ', prgdes: ' Example program ' });

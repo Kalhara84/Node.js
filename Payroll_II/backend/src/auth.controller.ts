@@ -1,9 +1,33 @@
 import type { Request, Response } from 'express';
-import { signToken, verifyPassword, hashPassword } from '../lib/auth';
-import { pool } from '../lib/db';
-import { accountAccess } from '../lib/permissions';
-import { UserModel } from '../models/user.model';
-import type { AuthUser } from '../types';
+import { signToken, verifyPassword, hashPassword } from './auth';
+import { pool } from './db';
+import { accountAccess } from './permissions';
+
+export interface AuthUser {
+    id: number;
+    username: string;
+    name: string;
+    role: string;
+}
+
+export interface UserRow {
+    usdsno: number;
+    usdusd: string;
+    usdpwd: string;
+    usdnam: string | null;
+    usddes: string | null;
+    usdactive: string;
+}
+
+export const UserModel = {
+    async findByUsername(username: string): Promise<UserRow | null> {
+        const r = await pool.query<UserRow>(
+            `SELECT usdsno, usdusd, usdpwd, usdnam, usddes, usdactive FROM usdmast WHERE usdusd = $1`,
+            [username]
+        );
+        return r.rows[0] ?? null;
+    },
+};
 
 export const AuthController = {
     // Authenticate user credentials and return JWT token

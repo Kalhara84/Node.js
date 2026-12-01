@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
-import { pool } from '../lib/db';
-import { fail } from '../lib/errors';
+import { pool } from './db';
+import { fail } from './errors';
 
 // Validate and parse a positive integer ID
 function id(value: unknown, label: string): number {

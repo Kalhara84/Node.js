@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
 const programRouter = require('./route-fixture.cjs')();
-const { pool } = require('../dist/lib/db');
+const { pool } = require('../dist/db');
 
 const programs = [{ prgsno: 21, prglvl: 'S' }, { prgsno: 22, prglvl: 'M' }];
 const body = () => ({ usrusdsno: '7', modopt: 'S', smodopt: 'S', modsno: '32', submodsno: '33', save: true,

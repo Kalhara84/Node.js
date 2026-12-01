@@ -1,6 +1,75 @@
-import { pool } from '../lib/db';
-import { fail } from '../lib/errors';
-import type { UsrScope } from '../validators/usrenter.validator';
+import type { Request, Response } from 'express';
+import { fail } from './errors';
+import { pool } from './db';
+
+// Check IDs locally so this validator does not depend on a removed program file.
+function integer(v: unknown, label: string, min = 1): number {
+    if ((typeof v !== 'string' && typeof v !== 'number') || String(v).trim() === '') {
+        fail(`${label} is required`);
+    }
+    const n = Number(v);
+    if (!Number.isSafeInteger(n) || n < min || n > 2147483647) {
+        fail(`${label} is invalid`);
+    }
+    return n;
+}
+
+const usrFlags = ['usryn', 'usraddyn', 'usrameyn', 'usrdelyn'] as const;
+type UsrInput = Record<string, unknown>;
+type UsrScope = {
+    usrusdsno: number;
+    modopt: 'A' | 'S';
+    smodopt: 'A' | 'S';
+    modsno: number | null;
+    submodsno: number | null;
+};
+
+// Validate user + module/submodule selection (All / Select)
+function usrScope(input: UsrInput): UsrScope {
+    const { modopt, smodopt } = input;
+    if ((modopt !== 'A' && modopt !== 'S') || (smodopt !== 'A' && smodopt !== 'S')) {
+        fail('Choose All or Select for module and submodule');
+    }
+    return {
+        usrusdsno: integer(input.usrusdsno, 'User'),
+        modopt,
+        smodopt,
+        modsno: modopt === 'S' ? integer(input.modsno, 'Module') : null,
+        submodsno: smodopt === 'S' ? integer(input.submodsno, 'Submodule') : null,
+    };
+}
+
+// Validate the program list and the y/n flags posted from the screen
+function usrRows(input: UsrInput): { prgsno: number; values: string[] }[] {
+    if (!Array.isArray(input.prgsno) || input.prgsno.length > 10000) {
+        fail('Invalid program list');
+    }
+    const ids = input.prgsno.map((value) => integer(value, 'Program'));
+    if (new Set(ids).size !== ids.length) {
+        fail('Duplicate programs');
+    }
+    if (input.hcount !== ids.length) {
+        fail('Program count changed; CHECK again');
+    }
+    for (const flag of usrFlags) {
+        const values = input[flag];
+        if (!Array.isArray(values) || values.length !== ids.length || values.some((v) => v !== 'y' && v !== 'n')) {
+            fail('Rights must be y or n for each program');
+        }
+    }
+    return ids.map((prgsno, index) => ({
+        prgsno,
+        values: usrFlags.map((flag) => (input[flag] as string[])[index])
+    }));
+}
+
+// SAVE or DELETE must be chosen (exactly one)
+function usrAction(input: UsrInput): 'save' | 'delete' {
+    if ((input.save === true) === (input.delete === true)) {
+        fail('Choose SAVE or DELETE');
+    }
+    return input.delete === true ? 'delete' : 'save';
+}
 
 // Programs of the selected module/submodule together with the rights of one user
 const programQuery = `SELECT p.*,m.sysdes AS module,s.sysdes AS submodule,
@@ -14,7 +83,7 @@ const programQuery = `SELECT p.*,m.sysdes AS module,s.sysdes AS submodule,
     WHERE p.prgapp='payroll-web' AND ($2::int IS NULL OR p.prgmodsno=$2) AND ($3::int IS NULL OR p.prgsmdsno=$3)
     ORDER BY m.sysdes,s.sysdes,p.prgorder,p.prgsno`;
 
-export const UsrEnterModel = {
+const UsrEnterModel = {
     async findUser(id: number) {
         const r = await pool.query('SELECT usdsno,usdusd,usdnam,usdadmin FROM usdmast WHERE usdsno=$1', [id]);
         return r.rows[0] ?? null;
@@ -70,5 +139,43 @@ export const UsrEnterModel = {
         } finally {
             client.release();
         }
+    },
+};
+
+export const UsrEnterController = {
+    // The rights screen needs user choices, not access to full User Master profiles.
+    async users(_req: Request, res: Response): Promise<void> {
+        const result = await pool.query(
+            'SELECT usdsno,usdusd,usdnam FROM usdmast ORDER BY usdusd'
+        );
+        res.json(result.rows);
+    },
+
+    // CHECK: show the programs of the selected user / module / submodule with their rights
+    async check(req: Request, res: Response): Promise<void> {
+        const scope = usrScope(req.query);
+
+        const user = await UsrEnterModel.findUser(scope.usrusdsno);
+        if (!user) {
+            fail('User not found');
+        }
+
+        const rows = await UsrEnterModel.programs(scope);
+        res.json(
+            { ...scope, usrusdsnoauto: user.usdusd, usdnam: user.usdnam, usdadmin: user.usdadmin, rows }
+        );
+    },
+
+    // SAVE or DELETE: change the rights of the selected programs
+    async apply(req: Request, res: Response): Promise<void> {
+        const input: Record<string, unknown> = req.body ?? {};
+        const scope = usrScope(input);
+        const action = usrAction(input);
+        const rows = usrRows(input);
+
+        await UsrEnterModel.apply(scope, rows, action, req.user!.usr);
+        res.json(
+            { message: `${rows.length} program rights ${action === 'delete' ? 'deleted' : 'saved'}` }
+        );
     },
 };

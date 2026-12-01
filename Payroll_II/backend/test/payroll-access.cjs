@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
-const { pool } = require('../dist/lib/db');
+const { pool } = require('../dist/db');
 const depm = require('./route-fixture.cjs')();
 
 async function setup(t, rights, existing = []) {

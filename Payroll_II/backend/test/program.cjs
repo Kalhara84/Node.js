@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ProgramController } = require('../dist/controllers/program.controller');
-const { verifyPassword } = require('../dist/lib/auth');
-const { pool } = require('../dist/lib/db');
+const { ProgramController } = require('../dist/program.controller');
+const { verifyPassword } = require('../dist/auth');
+const { pool } = require('../dist/db');
 
 // Capture the status and JSON sent by a controller without starting a server.
 function response(admin = true) {

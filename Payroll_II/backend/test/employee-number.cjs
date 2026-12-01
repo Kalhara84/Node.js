@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { validateEmployee } = require('../dist/validators/employee.validator');
-const { EmployeeModel } = require('../dist/models/employee.model');
-const { pool } = require('../dist/lib/db');
+const { validateEmployee } = require('../dist/employee.controller');
+const { EmployeeModel } = require('../dist/employee.controller');
+const { pool } = require('../dist/db');
 
 test('creation requires a name but no client-provided employee number', () => {
     const result = validateEmployee({ empnam: 'Employee' }, false);

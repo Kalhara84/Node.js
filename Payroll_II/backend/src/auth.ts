@@ -1,6 +1,13 @@
 import crypto from 'crypto';
 import unixCrypt from 'unix-crypt-td-js';
-import type { TokenPayload } from '../types';
+
+/** what we store inside the login token */
+export interface TokenPayload {
+    sub: number;
+    usr: string;
+    name: string;
+    exp: number;
+}
 /** Token + password helpers using only Node's built-in crypto. */
 const TOKEN_HOURS = 8;
 

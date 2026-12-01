@@ -1,10 +1,42 @@
-import { pool } from '../lib/db';
-import type { DashboardData } from '../types';
-export const DashboardModel = {
+import type { Request, Response } from 'express';
+import { pool } from './db';
+
+export interface ChartItem {
+    label: string | number;
+    value: number;
+}
+
+export interface DashboardData {
+    asOf: string;
+    totals: {
+        total: number;
+        active: number;
+        inactive: number;
+        unknownStatus: number;
+        payroll: number;
+        avgSalary: number;
+        joinedThisYear: number;
+    };
+    byCategory: ChartItem[];
+    byGender: ChartItem[];
+    byDepartment: ChartItem[];
+    byLocation: ChartItem[];
+    payrollByDepartment: ChartItem[];
+    joinsByYear: ChartItem[];
+    recent: {
+        empsno: number;
+        empeno: number;
+        empnam: string;
+        empdesig: string;
+        department_name: string | null;
+        empjoin: string | null;
+    }[];
+}
+
+const DashboardModel = {
     async summary(): Promise<DashboardData> {
-       
         const client = await pool.connect();
-        
+
         try {
             await client.query('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
             const [totals, category, gender, department, location, payrollDept, joins, recent] = [
@@ -39,7 +71,7 @@ export const DashboardModel = {
 
                 await client.query(`SELECT EXTRACT(YEAR FROM empjoin)::int AS label, COUNT(*)::int AS value
                       FROM p_empmast WHERE empjoin <= CURRENT_DATE GROUP BY 1 ORDER BY 1`),
-                  
+
                 await client.query(`SELECT e.empsno, e.empeno, e.empnam, e.empdesig, COALESCE(NULLIF(BTRIM(d.depdes), ''), 'Unassigned') AS department_name, e.empjoin
                       FROM p_empmast e LEFT JOIN p_depmast d ON d.depsno = e.empdepsno
                       ORDER BY e.empentddt DESC NULLS LAST, e.empenttime DESC NULLS LAST, e.empsno DESC LIMIT 6`),
@@ -68,12 +100,20 @@ export const DashboardModel = {
                 joinsByYear: joins.rows,
                 recent: recent.rows,
             };
-            
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
         } finally {
             client.release();
         }
+    },
+};
+
+export const DashboardController = {
+    // Return aggregated dashboard summary statistics
+    async summary(_req: Request, res: Response): Promise<void> {
+        const data = await DashboardModel.summary();
+        res.setHeader('Cache-Control', 'no-store');
+        res.json(data);
     },
 };

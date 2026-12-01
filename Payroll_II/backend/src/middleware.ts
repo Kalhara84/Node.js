@@ -1,6 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import { verifyToken } from './lib/auth';
-import type { TokenPayload } from './types';
+import { verifyToken, type TokenPayload } from './auth';
 import { randomUUID } from 'node:crypto';
 
 const methodColors: Record<string, number> = {

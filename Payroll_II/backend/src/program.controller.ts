@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import { hashPassword } from '../lib/auth';
-import { pool } from '../lib/db';
-import { fail } from '../lib/errors';
+import { hashPassword } from './auth';
+import { pool } from './db';
+import { fail } from './errors';
 
 // Return profile fields only; never include password hashes in user responses.
 const publicUserColumns = 'usdsno, usdcomsno, usdusd, usduno, usdnam, usdad1, usdad2, usdad3, usdtel, usdfax, usdmail, usdnic, usddes, usdactive, usdadmin';

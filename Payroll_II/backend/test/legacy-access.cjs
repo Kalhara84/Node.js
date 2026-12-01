@@ -1,10 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {verifyPassword,hashPassword}=require('../dist/lib/auth');
-const {accountAccess,requireEmployee,requireScreen}=require('../dist/lib/permissions');
-const {AuthController}=require('../dist/controllers/auth.controller');
-const {pool}=require('../dist/lib/db');
-const {UserModel}=require('../dist/models/user.model');
+const {verifyPassword,hashPassword}=require('../dist/auth');
+const {accountAccess,requireEmployee,requireScreen}=require('../dist/permissions');
+const {AuthController}=require('../dist/auth.controller');
+const {pool}=require('../dist/db');
+const {UserModel}=require('../dist/auth.controller');
 
 test('imported Unix crypt passwords use published crypt(3) vectors',()=>{
  assert.equal(verifyPassword('foob','arlEKn0OzVJn.'),true);

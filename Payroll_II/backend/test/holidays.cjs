@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
 const router = require('./route-fixture.cjs')();
-const { pool } = require('../dist/lib/db');
+const { pool } = require('../dist/db');
 
 const form = () => ({ holddt: '2028-02-29', holtypsno: 9, holotrate: 1.5 });
 async function setup(t, options = {}) {

@@ -1,6 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import app from './app';
-import { checkDatabaseConnection, pool } from './lib/db';
+import { checkDatabaseConnection, pool } from './db';
 
 const started = performance.now();
 

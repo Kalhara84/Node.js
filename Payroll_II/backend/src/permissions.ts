@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { pool } from './db';
-import { wrap } from '../middleware';
+import { wrap } from './middleware';
 
 export type Rights = { 
     view: boolean; 
