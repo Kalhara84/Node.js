@@ -1,10 +1,74 @@
+export interface Employee {
+    empsno: number;
+    empeno: number;
+    empinital: string;
+    empnam: string;
+    empcat: string;
+    empactflg: string;
+    empsts: string;
+    empmapcode: number | null;
+    emplocsno: number | null;
+    empdepsno: number | null;
+    empsecsno: number | null;
+    emparesno: number | null;
+    empcossno: number | null;
+    empbasisno: number | null;
+    department_name?: string | null;
+    location_name?: string | null;
+    empsal: number;
+    empscgpcn: number;
+    empepfyn: string;
+    empepfno: number;
+    emppayeyn: string;
+    emptno: number;
+    empprl: number;
+    emptax: number;
+    empgin: number;
+    emptin: string;
+    empcob: number;
+    empmof: string;
+    empidno: string;
+    emppasportno: string;
+    empdob: string | null;
+    empmrdtst: string;
+    empdesig: string;
+    empjoin: string | null;
+    empleft: string | null;
+    empbnkacno: string;
+    empbnkcode: string;
+    empbnkbranch: string;
+    empbnkid: string;
+    empad1: string;
+    empad2: string;
+    empad3: string;
+    empad4: string;
+    empemail: string;
+    emptel: string;
+    empanual: string;
+    empcasal: string;
+    empleuleu: string;
+    empotflg: string;
+    empnopflg: string;
+    empattincflg: string;
+    emplateflg: string;
+    empnsatlflg: string;
+}
+
+export interface Paged<T> {
+    data: T[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
 import { useEffect, useRef, useState } from 'react';
 import { canEmployee } from '../services/auth.ts';
-import { api } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { money, errMsg, CATEGORY } from '../utils/ui.ts';
 import { AlertBox, EmptyState, confirmModal } from '../components/ui.tsx';
 import { Link } from 'react-router-dom';
-import type { Employee, Paged } from '../types.ts';
+
 
 // Generate single employee table row
 function EmployeeRow({ e, onDelete: _onDelete }: { e: Employee; onDelete: (e: Employee) => void }) {
@@ -187,3 +251,15 @@ export default function Employees() {
         </>
     );
 }
+
+// Requests used by this page.
+const api = {
+    list: (search: string, page: number, limit = 10) => {
+        return request<Paged<Employee>>(`/employees?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}`);
+    },
+    remove: (id: number) => {
+        return request<{ message: string }>(`/employees/${id}`, {
+            method: 'DELETE'
+        });
+    },
+};

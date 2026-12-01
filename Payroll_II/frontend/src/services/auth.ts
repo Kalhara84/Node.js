@@ -1,5 +1,63 @@
-import { api, TOKEN_KEY, USER_KEY, request } from './api.ts';
-import type { AuthUser, Rights, Screen } from '../types.ts';
+// Base API endpoint URL (defaults to /api so Vite proxy works for local & network/public URLs)
+const BASE: string = import.meta.env.VITE_API_URL || '/api';
+export const TOKEN_KEY = 'payroll_token';
+export const USER_KEY = 'payroll_user';
+
+// Core HTTP request wrapper with automatic Authorization header
+export async function request<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+    if (auth) {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+    }
+
+    let res: Response;
+    try {
+        res = await fetch(BASE + path, { ...init, headers, cache: 'no-store' });
+    } catch {
+        throw new Error('Cannot reach the server. Is the backend running?');
+    }
+
+    // Token missing or expired: redirect back to login
+    if (res.status === 401 && auth) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        window.location.href = '/login';
+        throw new Error('Session expired. Please sign in again.');
+    }
+
+    const data = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+
+    if (!res.ok) {
+        const m = data?.message;
+        if (Array.isArray(m)) {
+            throw new Error(m.join(', '));
+        }
+        throw new Error(m || 'Something went wrong');
+    }
+
+    return data as T;
+}
+
+
+export type Rights = { view: boolean; add: boolean; amend: boolean; delete: boolean };
+
+export type Screen = string;
+
+export type Access = { admin: boolean } & Record<Screen, Rights>;
+
+export interface AuthUser {
+    access?: Access;
+    id: number;
+    username: string;
+    name: string;
+    role: string;
+}
+
+
 
 // Get current logged-in user from localStorage
 export function currentUser(): AuthUser | null {
@@ -15,7 +73,7 @@ export function currentUser(): AuthUser | null {
 
 // Authenticate user and persist credentials
 export async function login(username: string, password: string): Promise<AuthUser> {
-    const res = await api.login(username, password);
+    const res = await request<{ token: string; user: AuthUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }, false);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     return res.user;

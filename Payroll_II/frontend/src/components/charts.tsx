@@ -1,4 +1,9 @@
-import type { ChartItem } from '../types.ts';
+export interface ChartItem {
+    label: string | number;
+    value: number;
+}
+
+
 
 export const PALETTE = [
     '#6d4aff', 

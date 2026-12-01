@@ -1,13 +1,41 @@
+import type { ChartItem } from '../components/charts.tsx';
+export interface DashboardData {
+    asOf: string;
+    totals: {
+        total: number;
+        active: number;
+        inactive: number;
+        unknownStatus: number;
+        payroll: number;
+        avgSalary: number;
+        joinedThisYear: number;
+    };
+    byCategory: ChartItem[];
+    byGender: ChartItem[];
+    byDepartment: ChartItem[];
+    byLocation: ChartItem[];
+    payrollByDepartment: ChartItem[];
+    joinsByYear: ChartItem[];
+    recent: {
+        empsno: number;
+        empeno: number;
+        empnam: string;
+        empdesig: string;
+        department_name: string | null;
+        empjoin: string | null;
+    }[];
+}
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { currentUser, canEmployee } from '../services/auth.ts';
 import { money, errMsg, CATEGORY, GENDER } from '../utils/ui.ts';
 import { AlertBox, EmptyState, Loading } from '../components/ui.tsx';
 import { BarList, ColumnChart, DonutChart, PALETTE } from '../components/charts.tsx';
 import { useAlive } from '../App.tsx';
 import { Link } from 'react-router-dom';
-import type { DashboardData } from '../types.ts';
+
 
 // Stat card helper
 function Stat({ icon, tone, label, value }: { icon: string; tone: string; label: string; value: string | number }) {
@@ -209,3 +237,10 @@ export default function Dashboard() {
         </>
     );
 }
+
+// Requests used by this page.
+const api = {
+    dashboard: () => {
+        return request<DashboardData>('/dashboard');
+    },
+};

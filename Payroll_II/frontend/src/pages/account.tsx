@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { request } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { currentUser } from '../services/auth.ts';
 import { errMsg } from '../utils/ui.ts';
 import { AlertBox } from '../components/ui.tsx';

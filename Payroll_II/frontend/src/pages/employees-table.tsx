@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import { api } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { CATEGORY, errMsg, esc, GENDER, money, yn } from '../utils/ui.ts';
 import { AlertBox, EmptyState } from '../components/ui.tsx';
 import { useAlive } from '../App.tsx';
 import { useNavigate } from 'react-router-dom';
-import type { Employee, Paged } from '../types.ts';
+import type { Employee, Paged } from './employees.tsx';
 
 // Employee table column headings
 const labels: Record<keyof Employee, string> = {
@@ -435,3 +435,13 @@ export default function EmployeesTable() {
         </>
     );
 }
+
+// Requests used by this page.
+const api = {
+    list: (search: string, page: number, limit = 10) => {
+        return request<Paged<Employee>>(`/employees?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}`);
+    },
+    allEmployees: () => {
+        return request<Employee[]>('/employees/all');
+    },
+};

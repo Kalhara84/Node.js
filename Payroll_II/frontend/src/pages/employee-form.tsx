@@ -1,12 +1,43 @@
+import type { Employee } from './employees.tsx';
+export interface Department {
+    depsno: number;
+    depdep: string;
+    depdes: string | null;
+}
+
+export interface Location {
+    locsno: number;
+    locloc: string;
+    locnam: string | null;
+}
+
+export interface SysItem {
+    syssno: number;
+    sysrtp: number;
+    sysrno: string;
+    sysdes: string;
+}
+
+export interface Lookups {
+    locations: Location[];
+    departments: Department[];
+    sections: SysItem[];
+    costCenters: SysItem[];
+    basis: SysItem[];
+    areas: SysItem[];
+}
+
+export type EmployeeBody = Partial<Omit<Employee, 'empsno' | 'department_name' | 'location_name'>>;
+
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, getLookups } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { errMsg } from '../utils/ui.ts';
 import { AlertBox, Loading } from '../components/ui.tsx';
 import Select from '../components/Select.tsx';
 import DateInput from '../components/DateInput.tsx';
 import { Link, useNavigate } from 'react-router-dom';
-import type { EmployeeBody, Lookups, PageProps } from '../types.ts';
+import type { PageProps } from '../App.tsx';
 
 interface Option {
     value: string;
@@ -435,3 +466,40 @@ export default function EmployeeForm({ params }: PageProps) {
 
     return <EmployeeFormView id={id} initial={loaded.values} lookups={loaded.lookups} />;
 }
+
+// Requests used by this page.
+const api = {
+    update: (id: number, body: EmployeeBody) => {
+        return request<Employee>(`/employees/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(body)
+        });
+    },
+    create: (body: EmployeeBody) => {
+        return request<Employee>('/employees', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+    },
+    get: (id: number) => {
+        return request<Employee>(`/employees/${id}`);
+    },
+    nextEmployeeNumber: () => {
+        return request<{ empeno: number }>('/employees/next-number');
+    },
+    lookups: () => {
+        return request<Lookups>('/lookups');
+    },
+};
+
+// Cached lookup promise to avoid redundant network calls
+let lookupsPromise: Promise<Lookups> | null = null;
+export const getLookups = (): Promise<Lookups> => {
+    if (lookupsPromise === null) {
+        lookupsPromise = api.lookups().catch((e) => {
+            lookupsPromise = null;
+            throw e;
+        });
+    }
+    return lookupsPromise;
+};

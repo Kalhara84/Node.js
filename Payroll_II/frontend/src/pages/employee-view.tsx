@@ -1,11 +1,14 @@
+import { getLookups } from './employee-form.tsx';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { canEmployee } from '../services/auth.ts';
-import { api, getLookups } from '../services/api.ts';
+import { request } from '../services/auth.ts';
 import { errMsg, CATEGORY, yn } from '../utils/ui.ts';
 import { AlertBox, Loading, confirmModal } from '../components/ui.tsx';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Employee, Lookups, PageProps, SysItem } from '../types.ts';
+import type { Employee } from './employees.tsx';
+import type { Lookups, SysItem } from './employee-form.tsx';
+import type { PageProps } from '../App.tsx';
 
 // Detail field display helper
 function Item({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -198,3 +201,15 @@ export default function EmployeeView({ params }: PageProps) {
         </>
     );
 }
+
+// Requests used by this page.
+const api = {
+    get: (id: number) => {
+        return request<Employee>(`/employees/${id}`);
+    },
+    remove: (id: number) => {
+        return request<{ message: string }>(`/employees/${id}`, {
+            method: 'DELETE'
+        });
+    },
+};

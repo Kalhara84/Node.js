@@ -1,9 +1,13 @@
+export interface PageProps {
+    params: string[];
+}
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { logo } from './assets/index.ts';
 import { currentUser, logout, refreshUser, homeFor } from './services/auth.ts';
 import { BrowserRouter, Link, matchRoutes, useLocation, useNavigate } from 'react-router-dom';
-import type { AuthUser, PageProps, Rights, Screen } from './types.ts';
+import type { AuthUser, Rights, Screen } from './services/auth.ts';
 import Login from './pages/login.tsx';
 import Dashboard from './pages/dashboard.tsx';
 import Employees from './pages/employees.tsx';
