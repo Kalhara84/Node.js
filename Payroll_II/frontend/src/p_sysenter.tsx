@@ -14,6 +14,8 @@ type SysMasterRow = {
     sysdes: string;
     sysdes1: string | null;
     sysdes2: string | null;
+    syssin: string | null;
+    systam: string | null;
     sysucdnew: string | null;
     sysentddt: string | null;
     sysenttime: string | null;
@@ -148,6 +150,14 @@ function Editor({
                                 maxLength={30}
                                 defaultValue={row?.sysdes2 ?? ''}
                             />
+                        </div>
+                        <div className="col-md-6">
+                            <label className="form-label" htmlFor="syssin">Sinhala Description</label>
+                            <input className="form-control" id="syssin" name="syssin" lang="si" maxLength={50} defaultValue={row?.syssin ?? ''} />
+                        </div>
+                        <div className="col-md-6">
+                            <label className="form-label" htmlFor="systam">Tamil Description</label>
+                            <input className="form-control" id="systam" name="systam" lang="ta" maxLength={50} defaultValue={row?.systam ?? ''} />
                         </div>
                     </div>
                 </fieldset>
@@ -292,7 +302,9 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
             r.sysrno.toLowerCase().includes(q) ||
             r.sysdes.toLowerCase().includes(q) ||
             (r.sysdes1 ?? '').toLowerCase().includes(q) ||
-            (r.sysdes2 ?? '').toLowerCase().includes(q)
+            (r.sysdes2 ?? '').toLowerCase().includes(q) ||
+            (r.syssin ?? '').toLowerCase().includes(q) ||
+            (r.systam ?? '').toLowerCase().includes(q)
         );
     });
 
@@ -376,13 +388,15 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
                                     <th>Description</th>
                                     <th>Description 1</th>
                                     <th>Description 2</th>
+                                    <th>Sinhala Description</th>
+                                    <th>Tamil Description</th>
                                     <th style={{ width: '130px' }} className="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="text-center text-muted py-4">
+                                        <td colSpan={9} className="text-center text-muted py-4">
                                             No records found
                                         </td>
                                     </tr>
@@ -395,6 +409,8 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
                                             <td>{r.sysdes}</td>
                                             <td>{r.sysdes1 ?? ''}</td>
                                             <td>{r.sysdes2 ?? ''}</td>
+                                            <td lang="si">{r.syssin ?? ''}</td>
+                                            <td lang="ta">{r.systam ?? ''}</td>
                                             <td className="text-end">
                                                 <div className="btn-group btn-group-sm">
                                                     <button

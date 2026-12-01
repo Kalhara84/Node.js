@@ -10,6 +10,8 @@ interface SaveRowInput {
     sysdes1?: unknown;
     sysdes2?: unknown;
     sysdes3?: unknown;
+    syssin?: unknown;
+    systam?: unknown;
 }
 
 // Validate Record Type (sysrtp: integer 1..999999)
@@ -69,7 +71,7 @@ export const PSysenterallController = {
         const sysrtp = recordType(req.query.sysrtp);
 
         const result = await pool.query(
-            `SELECT syssno, sysrno, sysdes, sysdes1, sysdes2, sysdes3
+            `SELECT syssno, sysrno, sysdes, sysdes1, sysdes2, sysdes3, syssin, systam
              FROM p_sysmast
              WHERE sysrtp = $1
              ORDER BY
@@ -111,6 +113,8 @@ export const PSysenterallController = {
                 const sysdes1 = textVal(row.sysdes1, 'Des1', 40);
                 const sysdes2 = textVal(row.sysdes2, 'Des2', 30);
                 const sysdes3 = textVal(row.sysdes3, 'Des3', 50);
+                const syssin = textVal(row.syssin, 'Sinhala Description', 50);
+                const systam = textVal(row.systam, 'Tamil Description', 50);
 
                 if (sysflg === 'N') {
                     const syssno = snoId(row.syssno);
@@ -130,9 +134,11 @@ export const PSysenterallController = {
                                  sysdes3 = $5,
                                  sysucdame = $6,
                                  sysameddt = CURRENT_DATE,
-                                 sysametime = LOCALTIME
+                                 sysametime = LOCALTIME,
+                                 syssin = CASE WHEN $8 THEN $9 ELSE syssin END,
+                                 systam = CASE WHEN $10 THEN $11 ELSE systam END
                              WHERE syssno = $7`,
-                            [sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, username, syssno]
+                            [sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, username, syssno, row.syssin !== undefined, syssin || null, row.systam !== undefined, systam || null]
                         );
                         updated += 1;
                     } else {
@@ -167,9 +173,11 @@ export const PSysenterallController = {
                                  sysdes3 = $5,
                                  sysucdame = $6,
                                  sysameddt = CURRENT_DATE,
-                                 sysametime = LOCALTIME
+                                 sysametime = LOCALTIME,
+                                 syssin = CASE WHEN $9 THEN $10 ELSE syssin END,
+                                 systam = CASE WHEN $11 THEN $12 ELSE systam END
                              WHERE sysrtp = $7 AND sysrno = $8`,
-                            [sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, username, sysrtp, sysrno]
+                            [sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, username, sysrtp, sysrno, row.syssin !== undefined, syssin || null, row.systam !== undefined, systam || null]
                         );
                         updated += 1;
                     } else {
@@ -181,11 +189,11 @@ export const PSysenterallController = {
 
                         await client.query(
                             `INSERT INTO p_sysmast (
-                                sysrtp, sysrno, sysdes, sysdes1, sysdes2, sysdes3,
+                                sysrtp, sysrno, sysdes, sysdes1, sysdes2, sysdes3, syssin, systam,
                                 sysucdnew, sysentddt, sysenttime
                              )
-                             VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, LOCALTIME)`,
-                            [sysrtp, sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, username]
+                             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_DATE, LOCALTIME)`,
+                            [sysrtp, sysrno, sysdes, sysdes1 || null, sysdes2 || null, sysdes3, syssin || null, systam || null, username]
                         );
                         inserted += 1;
                     }

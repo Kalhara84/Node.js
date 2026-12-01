@@ -61,7 +61,7 @@ function textField(value: unknown, label: string, maxLen: number, required: bool
 }
 
 const SELECT_COLUMNS = `
-    syssno, sysrtp, sysrno, sysdes, sysdes1, sysdes2, syscomsno,
+    syssno, sysrtp, sysrno, sysdes, sysdes1, sysdes2, syssin, systam, syscomsno,
     sysucdnew, to_char(sysentddt, 'YYYY-MM-DD') AS sysentddt, sysenttime,
     sysucdame, to_char(sysameddt, 'YYYY-MM-DD') AS sysameddt, sysametime
 `;
@@ -85,6 +85,8 @@ export const SysenterController = {
         const sysdes = textField(body.sysdes, 'Description', 40, true);
         const sysdes1 = textField(body.sysdes1, 'Description 1', 40, false);
         const sysdes2 = textField(body.sysdes2, 'Description 2', 30, false);
+        const syssin = textField(body.syssin, 'Sinhala Description', 50, false);
+        const systam = textField(body.systam, 'Tamil Description', 50, false);
 
         const existing = await pool.query(
             'SELECT 1 FROM p_sysmast WHERE sysrtp = $1 AND UPPER(sysrno) = $2',
@@ -97,12 +99,12 @@ export const SysenterController = {
 
         const result = await pool.query(
             `INSERT INTO p_sysmast (
-                sysrtp, sysrno, sysdes, sysdes1, sysdes2,
+                sysrtp, sysrno, sysdes, sysdes1, sysdes2, syssin, systam,
                 sysucdnew, sysentddt, sysenttime
              )
-             VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, LOCALTIME)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_DATE, LOCALTIME)
              RETURNING ${SELECT_COLUMNS}`,
-            [sysrtp, sysrno, sysdes, sysdes1 || null, sysdes2 || null, req.user!.usr]
+            [sysrtp, sysrno, sysdes, sysdes1 || null, sysdes2 || null, syssin || null, systam || null, req.user!.usr]
         );
         res.status(201).json(result.rows[0]);
     },
@@ -114,18 +116,22 @@ export const SysenterController = {
         const sysdes = textField(body.sysdes, 'Description', 40, true);
         const sysdes1 = textField(body.sysdes1, 'Description 1', 40, false);
         const sysdes2 = textField(body.sysdes2, 'Description 2', 30, false);
+        const syssin = textField(body.syssin, 'Sinhala Description', 50, false);
+        const systam = textField(body.systam, 'Tamil Description', 50, false);
 
         const result = await pool.query(
             `UPDATE p_sysmast
              SET sysdes = $1,
                  sysdes1 = $2,
                  sysdes2 = $3,
+                 syssin = CASE WHEN $6 THEN $7 ELSE syssin END,
+                 systam = CASE WHEN $8 THEN $9 ELSE systam END,
                  sysucdame = $4,
                  sysameddt = CURRENT_DATE,
                  sysametime = LOCALTIME
              WHERE syssno = $5
              RETURNING ${SELECT_COLUMNS}`,
-            [sysdes, sysdes1 || null, sysdes2 || null, req.user!.usr, sno]
+            [sysdes, sysdes1 || null, sysdes2 || null, req.user!.usr, sno, body.syssin !== undefined, syssin || null, body.systam !== undefined, systam || null]
         );
 
         if (!result.rowCount) {

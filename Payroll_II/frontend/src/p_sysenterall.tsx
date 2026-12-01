@@ -16,6 +16,8 @@ type GridRow = {
     sysdes1: string;
     sysdes2: string;
     sysdes3: string;
+    syssin: string;
+    systam: string;
 };
 
 type DisplayResponse = {
@@ -27,6 +29,8 @@ type DisplayResponse = {
         sysdes1: string | null;
         sysdes2: string | null;
         sysdes3: string | null;
+        syssin: string | null;
+        systam: string | null;
     }>;
 };
 
@@ -88,6 +92,8 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                 sysdes1: r.sysdes1 ?? '',
                 sysdes2: r.sysdes2 ?? '',
                 sysdes3: r.sysdes3 ?? '',
+                syssin: r.syssin ?? '',
+                systam: r.systam ?? '',
             }));
 
             const extras: GridRow[] = Array.from({ length: linesCount }, (_, idx) => ({
@@ -99,6 +105,8 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                 sysdes1: '',
                 sysdes2: '',
                 sysdes3: '',
+                syssin: '',
+                systam: '',
             }));
 
             setDisplayedType(data.sysrtp);
@@ -123,7 +131,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         await loadGrid(sysrtp, parsedExtra);
     }
 
-    function updateField(index: number, field: keyof Pick<GridRow, 'sysrno' | 'sysdes' | 'sysdes1' | 'sysdes2' | 'sysdes3'>, value: string): void {
+    function updateField(index: number, field: keyof Pick<GridRow, 'sysrno' | 'sysdes' | 'sysdes1' | 'sysdes2' | 'sysdes3' | 'syssin' | 'systam'>, value: string): void {
         setRows((prev) => {
             if (!prev) return prev;
             const next = [...prev];
@@ -148,6 +156,8 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                     sysdes1: r.sysdes1,
                     sysdes2: r.sysdes2,
                     sysdes3: r.sysdes3,
+                    syssin: r.syssin,
+                    systam: r.systam,
                 })),
             });
             if (!alive()) return;
@@ -274,6 +284,8 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                                         <th>Des1</th>
                                         <th>Des2</th>
                                         <th>Des3</th>
+                                        <th>Sinhala Description</th>
+                                        <th>Tamil Description</th>
                                         <th style={{ width: '72px' }} className="text-end">Sno</th>
                                     </tr>
                                 </thead>
@@ -325,6 +337,12 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                                                     value={r.sysdes3}
                                                     onChange={(e) => updateField(idx, 'sysdes3', e.target.value)}
                                                 />
+                                            </td>
+                                            <td>
+                                                <input type="text" lang="si" maxLength={50} className="form-control form-control-sm" value={r.syssin} onChange={(e) => updateField(idx, 'syssin', e.target.value)} />
+                                            </td>
+                                            <td>
+                                                <input type="text" lang="ta" maxLength={50} className="form-control form-control-sm" value={r.systam} onChange={(e) => updateField(idx, 'systam', e.target.value)} />
                                             </td>
                                             <td className="text-end text-muted">{r.syssno ?? ''}</td>
                                         </tr>
