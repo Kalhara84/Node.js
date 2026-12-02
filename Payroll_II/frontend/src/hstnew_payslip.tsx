@@ -42,9 +42,13 @@ type PrintResponse = {
 const call = <T,>(path: string): Promise<T> => request<T>('/hstnew_payslip' + path);
 
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
@@ -75,22 +79,29 @@ function generateSlipsPdf(data: PrintResponse): void {
         doc.setFont('courier', 'bold');
         doc.setFontSize(9);
         for (const text of doc.splitTextToSize(slip.locnam, columnWidth - 20)) {
-            doc.text(text, (left + right) / 2, y, { align: 'center' }); y += 11;
+            doc.text(text, (left + right) / 2, y, { align: 'center' });
+            y += 11;
         }
         doc.setFontSize(8);
         doc.text(`Payslip for ${formatPeriod(data.period)}`, (left + right) / 2, y, { align: 'center' });
         y += 16;
         for (const text of doc.splitTextToSize(slip.empnam + (continued ? ' (continued)' : ''), columnWidth - 20)) {
-            doc.text(text, left, y); y += 10;
+            doc.text(text, left, y);
+            y += 10;
         }
         doc.setFont('courier', 'normal');
     };
     const advance = () => {
         column += 1;
-        if (column >= columns) { doc.addPage(); column = 0; }
+        if (column >= columns) {
+            doc.addPage();
+            column = 0;
+        }
     };
     data.slips.forEach((slip, index) => {
-        if (index) advance();
+        if (index) {
+            advance();
+        }
         heading(slip);
         const row = (label: string, value = '', bold = false) => {
             doc.setFont('courier', bold ? 'bold' : 'normal');
@@ -98,13 +109,19 @@ function generateSlipsPdf(data: PrintResponse): void {
             const labels: string[] = doc.splitTextToSize(label, right - left - valueWidth - (value ? 6 : 0));
             const values: string[] = value ? doc.splitTextToSize(value, valueWidth) : [];
             const lines = Math.max(labels.length, values.length);
-            if (y + lines * 10 > height - 24) { advance(); heading(slip, true); doc.setFont('courier', bold ? 'bold' : 'normal'); }
+            if (y + lines * 10 > height - 24) {
+                advance();
+                heading(slip, true);
+                doc.setFont('courier', bold ? 'bold' : 'normal');
+            }
             labels.forEach((line, i) => doc.text(line, left, y + i * 10));
             values.forEach((line, i) => doc.text(line, right, y + i * 10, { align: 'right' }));
             y += lines * 10 + 3;
         };
         row('E.P.F NO', String(slip.empepfno));
-        if (slip.empdesig) row('Designation', slip.empdesig);
+        if (slip.empdesig) {
+            row('Designation', slip.empdesig);
+        }
         row('DEPT', slip.depdes);
         row('NIC', slip.empidno);
         row('Bank', slip.bank);
@@ -114,14 +131,21 @@ function generateSlipsPdf(data: PrintResponse): void {
         row('Com EPF - 12%', fmtAmt(slip.companyEpf));
         for (const section of slip.sections) {
             row(section.category, '', true);
-            for (const item of section.items) row(item.sysdes, item.hideAmount ? '' : fmtAmt(item.trnamt), item.trntyp === '092');
-            if (section.total !== null) row('TOTAL', fmtAmt(section.total), true);
+            for (const item of section.items) {
+                row(item.sysdes, item.hideAmount ? '' : fmtAmt(item.trnamt), item.trntyp === '092');
+            }
+            if (section.total !== null) {
+                row('TOTAL', fmtAmt(section.total), true);
+            }
         }
-        if (slip.isTempDept) row('PERDAY RATE', fmtAmt(slip.persal));
+        if (slip.isTempDept) {
+            row('PERDAY RATE', fmtAmt(slip.persal));
+        }
     });
     const pages = doc.getNumberOfPages();
     for (let page = 1; page <= pages; page++) {
-        doc.setPage(page); doc.setFontSize(7);
+        doc.setPage(page);
+        doc.setFontSize(7);
         doc.text(`- ${page} -`, width / 2, height - 10, { align: 'center' });
     }
     doc.save(`Historical_Pay_Slip_${data.period?.slice(0, 7) ?? ''}.pdf`);
@@ -155,56 +179,96 @@ export default function HstnewPayslip() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setYear(String(data.periods[0]?.year ?? ''));
                 setMonth(String(data.periods[0]?.month ?? ''));
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
 
     useEffect(() => {
-        if (!options || !year || !month) { setEmployees([]); setEmpsno1(''); setEmpsno2(''); return; }
+        if (!options || !year || !month) {
+            setEmployees([]);
+            setEmpsno1('');
+            setEmpsno2('');
+            return;
+        }
         let cancelled = false;
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams({ year, month, status });
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (cancelled || !alive()) return;
+                if (cancelled || !alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
                 setEmpsno1(res.employees[0]?.empeno ? String(res.employees[0].empeno) : '');
                 setEmpsno2(
                     res.employees.length > 0 ? String(res.employees[res.employees.length - 1].empeno) : ''
                 );
             } catch (e) {
-                if (cancelled || !alive()) return;
+                if (cancelled || !alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (!cancelled && alive()) setLoadingEmployees(false);
+                if (!cancelled && alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, [alive, options, year, month, status, locMode, locsno, depMode, depsno, secMode, secsno]);
 
     async function handlePrint(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
 
-        if (!can('hstnew_payslip')) { setError('You do not have permission to view historical pay slips'); return; }
-        if (!year || !month) { setError('Please select a payroll year and month'); return; }
-        if (locMode === 'select' && !locsno) { setError('Please select a Location'); return; }
-        if (secMode === 'select' && !secsno) { setError('Please select a Section'); return; }
-        if (Number(empsno1) > Number(empsno2)) { setError('From EMP # must not exceed To EMP #'); return; }
+        if (!can('hstnew_payslip')) {
+            setError('You do not have permission to view historical pay slips');
+            return;
+        }
+        if (!year || !month) {
+            setError('Please select a payroll year and month');
+            return;
+        }
+        if (locMode === 'select' && !locsno) {
+            setError('Please select a Location');
+            return;
+        }
+        if (secMode === 'select' && !secsno) {
+            setError('Please select a Section');
+            return;
+        }
+        if (Number(empsno1) > Number(empsno2)) {
+            setError('From EMP # must not exceed To EMP #');
+            return;
+        }
         if (depMode === 'select' && !depsno) {
             setError('Please select a Department');
             return;
@@ -231,22 +295,34 @@ export default function HstnewPayslip() {
                 empsno2,
                 noslp: String(nSlips),
             });
-            if (locMode === 'select' && locsno) params.set('locsno', locsno);
-            if (depMode === 'select' && depsno) params.set('depsno', depsno);
-            if (secMode === 'select' && secsno) params.set('secsno', secsno);
+            if (locMode === 'select' && locsno) {
+                params.set('locsno', locsno);
+            }
+            if (depMode === 'select' && depsno) {
+                params.set('depsno', depsno);
+            }
+            if (secMode === 'select' && secsno) {
+                params.set('secsno', secsno);
+            }
 
             const data = await call<PrintResponse>(`/print?${params.toString()}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (data.slips.length === 0) {
                 setError('No employee pay slips found for the selected range.');
                 return;
             }
             generateSlipsPdf(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setPrinting(false);
+            if (alive()) {
+                setPrinting(false);
+            }
         }
     }
 
@@ -266,7 +342,9 @@ export default function HstnewPayslip() {
         }
     }
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = year && month ? formatPeriod(`${year}-${month.padStart(2, '0')}-01`) : '';
     const years = [...new Set((options?.periods ?? []).map(p => p.year))];
@@ -299,7 +377,8 @@ export default function HstnewPayslip() {
                         <div className="col-md-3">
                             <label className="form-label" htmlFor="hstyear">Year *</label>
                             <Select id="hstyear" value={year} onChange={e => {
-                                const value = e.target.value; setYear(value);
+                                const value = e.target.value;
+                                setYear(value);
                                 setMonth(String(options?.periods.find(p => String(p.year) === value)?.month ?? ''));
                             }}>
                                 <option value="">-- Select Year --</option>

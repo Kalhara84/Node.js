@@ -129,12 +129,18 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.noptrn?.view) {
         return '/noptrn';
     }
-    if (user.access?.p_disppayslp_alllangempall?.view) return '/p_disppayslpAllLangEmpAll';
-    if (user.access?.p_disppayslp?.view) return '/p_disppayslp';
+    if (user.access?.p_disppayslp_alllangempall?.view) {
+        return '/p_disppayslpAllLangEmpAll';
+    }
+    if (user.access?.p_disppayslp?.view) {
+        return '/p_disppayslp';
+    }
     if (user.access?.disppays?.view) {
         return '/disppays';
     }
-    if (user.access?.p_sysm?.view) return '/p_sysm';
+    if (user.access?.p_sysm?.view) {
+        return '/p_sysm';
+    }
     if (user.access?.sysenter?.view) {
         return '/sysenter';
     }
@@ -147,17 +153,27 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.p_lonm?.view) {
         return '/p_lonm';
     }
-    if (user.access?.p_lonm_all?.view) return '/p_lonm_all';
-    if (user.access?.p_ptrenterall?.view) return '/p_ptrenterall';
+    if (user.access?.p_lonm_all?.view) {
+        return '/p_lonm_all';
+    }
+    if (user.access?.p_ptrenterall?.view) {
+        return '/p_ptrenterall';
+    }
     if (user.access?.p_ptrenter?.view) {
         return '/p_ptrenter';
     }
     if (user.access?.a_correctatt?.view) {
         return '/a_correctatt';
     }
-    if (user.access?.hstnew_payslip?.view) return '/hstnew_payslip';
-    if (user.access?.p_payrolsht?.view) return '/p_payrolsht';
-    if (user.access?.new_payslip?.view) return '/new_payslip';
+    if (user.access?.hstnew_payslip?.view) {
+        return '/hstnew_payslip';
+    }
+    if (user.access?.p_payrolsht?.view) {
+        return '/p_payrolsht';
+    }
+    if (user.access?.new_payslip?.view) {
+        return '/new_payslip';
+    }
     if (user.access?.p_payslipnew?.view) {
         return '/p_payslipnew';
     }
@@ -185,8 +201,8 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.rights?.view) {
         return '/usrenter';
     }
-    
-    if(user.access?.rights?.view){
+
+    if (user.access?.rights?.view) {
         return '/blank'
     }
 

@@ -35,8 +35,12 @@ function requiredId(value: unknown, label: string): number {
 
 // Categorize transaction type code into EARNINGS, DEDUCTIONS, or OTHERS
 function categoryFor(trntyp: string): PaySlipSection['category'] {
-    if (trntyp >= '001' && trntyp <= '050') return 'EARNINGS';
-    if (trntyp >= '051' && trntyp <= '089') return 'DEDUCTIONS';
+    if (trntyp >= '001' && trntyp <= '050') {
+        return 'EARNINGS';
+    }
+    if (trntyp >= '051' && trntyp <= '089') {
+        return 'DEDUCTIONS';
+    }
     return 'OTHERS';
 }
 
@@ -64,7 +68,9 @@ export const PDisppayslpAllLangEmpAllController = {
         const from = requiredId(req.query.empsno1, 'From EMP #');
         const to = requiredId(req.query.empsno2, 'To EMP #');
         const department = optionalId(req.query.depsno, 'department');
-        if (from > to) fail('From EMP # must not exceed To EMP #');
+        if (from > to) {
+            fail('From EMP # must not exceed To EMP #');
+        }
         const [records, period, company] = await Promise.all([
             pool.query(`SELECT e.empsno, e.empeno, e.empnam, e.empdesig, e.empmof, d.depdes, l.locnam,
                     e.empbnkacno, e.empbnkcode, e.empbnkbranch, t.trntyp, SUM(t.trnamt::numeric) AS trnamt,
@@ -83,7 +89,9 @@ export const PDisppayslpAllLangEmpAllController = {
         const groups = new Map<number, typeof records.rows>();
         for (const row of records.rows) {
             const id = Number(row.empsno);
-            if (!groups.has(id)) groups.set(id, []);
+            if (!groups.has(id)) {
+                groups.set(id, []);
+            }
             groups.get(id)!.push(row);
         }
         const slips = [...groups.values()].map(rows => {
@@ -94,25 +102,39 @@ export const PDisppayslpAllLangEmpAllController = {
                 const code = String(row.trntyp).trim();
                 const category = categoryFor(code);
                 let section = sections.find(item => item.category === category);
-                if (!section) { section = { category, items: [], total: category === 'OTHERS' ? null : 0 }; sections.push(section); }
+                if (!section) {
+                    section = { category, items: [], total: category === 'OTHERS' ? null : 0 };
+                    sections.push(section);
+                }
                 const value = rounded(Number(row.trnamt));
                 section.items.push({ trntyp: code, sysdes: String(row.sysdes ?? ''), syssin: String(row.syssin ?? '').trim(), systam: String(row.systam ?? '').trim(), trnamt: value });
-                if (section.total !== null) section.total = rounded(section.total + value);
-                if (category === 'EARNINGS') earnings = rounded(earnings + value);
-                if (category === 'DEDUCTIONS') deductions = rounded(deductions + value);
+                if (section.total !== null) {
+                    section.total = rounded(section.total + value);
+                }
+                if (category === 'EARNINGS') {
+                    earnings = rounded(earnings + value);
+                }
+                if (category === 'DEDUCTIONS') {
+                    deductions = rounded(deductions + value);
+                }
             }
-            return { empsno: Number(employee.empsno), empeno: Number(employee.empeno), empnam: employee.empnam ?? '',
+            return {
+                empsno: Number(employee.empsno), empeno: Number(employee.empeno), empnam: employee.empnam ?? '',
                 designation: employee.empdesig ?? '', gender: employee.empmof === 'F' ? 'Female' : employee.empmof === 'M' ? 'Male' : '',
                 department: employee.depdes ?? '', company: employee.locnam || company.rows[0]?.locnam || '',
                 bankAccount: employee.empbnkacno ?? '', bank: employee.empbnkcode ?? '', branch: employee.empbnkbranch ?? '',
-                sections, earnings, deductions, netPay: rounded(earnings - deductions) };
+                sections, earnings, deductions, netPay: rounded(earnings - deductions)
+            };
         });
         res.json({ slips, period: period.rows[0]?.sysdes ?? null });
     },
 
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
-        if (e.status === 400) { res.status(400).json({ message: e.message }); return; }
+        if (e.status === 400) {
+            res.status(400).json({ message: e.message });
+            return;
+        }
         next(error);
     },
 };

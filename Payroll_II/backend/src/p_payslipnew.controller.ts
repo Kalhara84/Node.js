@@ -50,7 +50,9 @@ function requiredInt(value: unknown, label: string): number {
 // Validate optional positive integer
 function optionalInt(value: unknown, label: string): number | null {
     const raw = String(value ?? '').trim();
-    if (!raw) return null;
+    if (!raw) {
+        return null;
+    }
     return requiredInt(raw, label);
 }
 
@@ -68,8 +70,12 @@ function slipsPerPage(value: unknown): number {
 }
 
 function categoryFor(trntyp: string): SlipSection['category'] {
-    if (trntyp >= '001' && trntyp <= '050') return 'EARNINGS';
-    if (trntyp >= '051' && trntyp <= '089') return 'DEDUCTIONS';
+    if (trntyp >= '001' && trntyp <= '050') {
+        return 'EARNINGS';
+    }
+    if (trntyp >= '051' && trntyp <= '089') {
+        return 'DEDUCTIONS';
+    }
     return 'OTHERS';
 }
 
@@ -224,20 +230,20 @@ export const PPayslipnewController = {
                 ),
                 emp.empbasisno === 228 || emp.empbasisno === 229
                     ? pool.query(
-                          `SELECT COALESCE(SUM(ptramt), 0) AS totallow
+                        `SELECT COALESCE(SUM(ptramt), 0) AS totallow
                            FROM p_ptrmast
                            WHERE ptrempsno = $1 AND ptrtyp IN ('002', '016')`,
-                          [empsno]
-                      )
+                        [empsno]
+                    )
                     : Promise.resolve({ rows: [{ totallow: 0 }] }),
                 worYear && worMon
                     ? pool.query(
-                          `SELECT workdays
+                        `SELECT workdays
                            FROM a_wormast
                            WHERE woryear = $1 AND wormon = $2 AND worlocsno = $3 AND wordepsno = $4
                            LIMIT 1`,
-                          [worYear, worMon, emp.emplocsno ?? 0, emp.empdepsno ?? 0]
-                      )
+                        [worYear, worMon, emp.emplocsno ?? 0, emp.empdepsno ?? 0]
+                    )
                     : Promise.resolve({ rows: [] }),
             ]);
 
@@ -265,8 +271,12 @@ export const PPayslipnewController = {
             const amt016 = seekMap.get('016') ?? 0;
 
             let basicLine = '';
-            if (amt001 > 0) basicLine += `Basic:${Math.round(amt001).toLocaleString('en-US')} `;
-            if (amt002 > 0) basicLine += `Bud.Alw:${Math.round(amt002).toLocaleString('en-US')} `;
+            if (amt001 > 0) {
+                basicLine += `Basic:${Math.round(amt001).toLocaleString('en-US')} `;
+            }
+            if (amt002 > 0) {
+                basicLine += `Bud.Alw:${Math.round(amt002).toLocaleString('en-US')} `;
+            }
 
             let gratuity: number | null = null;
             if ((emp.empbasisno === 228 || emp.empbasisno === 229) && emp.empjoin && period) {
@@ -292,8 +302,12 @@ export const PPayslipnewController = {
                 if (trnamt <= 0 || trntyp === '002' || trntyp === '016' || !row.sysdes) {
                     continue;
                 }
-                if (!isSlipType(trntyp)) continue;
-                if (isTempDept && trntyp === '016') continue;
+                if (!isSlipType(trntyp)) {
+                    continue;
+                }
+                if (isTempDept && trntyp === '016') {
+                    continue;
+                }
 
                 if (trntyp === '001') {
                     trnamt += amt002 + amt016;

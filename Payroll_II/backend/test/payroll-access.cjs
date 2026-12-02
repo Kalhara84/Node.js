@@ -12,7 +12,7 @@ async function setup(t, rights, existing = []) {
         return { rows: sql.startsWith('SELECT trnempsno') ? existing : [], rowCount: 0 };
     };
     t.mock.method(pool, 'query', query);
-    t.mock.method(pool, 'connect', async () => ({ query, release() {} }));
+    t.mock.method(pool, 'connect', async () => ({ query, release() { } }));
     const app = express();
     app.use(express.json());
     app.use((req, res, next) => {
@@ -25,12 +25,14 @@ async function setup(t, rights, existing = []) {
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(() => new Promise(resolve => server.close(resolve)));
-    return { queries, async send(path, method = 'GET', body) {
-        return fetch(`http://127.0.0.1:${server.address().port}${path}`, {
-            method, headers: { 'Content-Type': 'application/json' },
-            ...(body ? { body: JSON.stringify(body) } : {}),
-        });
-    } };
+    return {
+        queries, async send(path, method = 'GET', body) {
+            return fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+                method, headers: { 'Content-Type': 'application/json' },
+                ...(body ? { body: JSON.stringify(body) } : {}),
+            });
+        }
+    };
 }
 const none = { view: false, add: false, amend: false, delete: false };
 const body = { sysrno: '007', rows: [{ empsno: 1, trnamt: 25 }] };
@@ -40,7 +42,9 @@ test('denied programs block direct URLs and writes even for administrators', asy
     for (const [path, method] of [
         ['/depm', 'GET'], ['/depm', 'POST'], ['/depm/1', 'PUT'], ['/depm/1', 'DELETE'],
         ['/noptrn/options', 'GET'], ['/noptrn/display', 'GET'], ['/noptrn/save', 'POST'],
-    ]) assert.equal((await send(path, method, method === 'GET' ? undefined : body)).status, 403);
+    ]) {
+        assert.equal((await send(path, method, method === 'GET' ? undefined : body)).status, 403);
+    }
     assert.equal(queries.length, 0);
 });
 
@@ -114,14 +118,24 @@ test('view-only historical reports validate input before issuing SQL', async t =
 
 test('history calculations retain PHP earnings splits and contribution values', async t => {
     const { HstnewPayslipController } = require('../dist/hstnew_payslip.controller');
-    const employee = { empsno: 7, empeno: 42, empnam: 'Employee', empdepsno: 29, workdays: 25,
-        empepfno: 9007, empbnkcode: '7056', empbnkacno: '123' };
-    const transactions = { '001': 20000, '002': 1000, '016': 500, '018': 100, '045': 200,
-        '051': 1600, '093': 600, '094': 2400, '110': 90, '112': 2, '301': 800, '444': 10 };
-    t.mock.method(pool, 'query', async () => ({ rows: Object.entries(transactions).map(([trntyp, trnamt]) =>
-        ({ ...employee, trntyp, trnamt, sysdes: trntyp })) }));
+    const employee = {
+        empsno: 7, empeno: 42, empnam: 'Employee', empdepsno: 29, workdays: 25,
+        empepfno: 9007, empbnkcode: '7056', empbnkacno: '123'
+    };
+    const transactions = {
+        '001': 20000, '002': 1000, '016': 500, '018': 100, '045': 200,
+        '051': 1600, '093': 600, '094': 2400, '110': 90, '112': 2, '301': 800, '444': 10
+    };
+    t.mock.method(pool, 'query', async () => ({
+        rows: Object.entries(transactions).map(([trntyp, trnamt]) =>
+            ({ ...employee, trntyp, trnamt, sysdes: trntyp }))
+    }));
     let data;
-    await HstnewPayslipController.printData({ query: { year: '2025', month: '1', empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    await HstnewPayslipController.printData({ query: { year: '2025', month: '1', empsno1: '42', empsno2: '42' } }, {
+        json(value) {
+            data = value;
+        }
+    });
     const slip = data.slips[0];
     assert.equal(data.period, '2025-01-01');
     assert.equal(slip.empepfno, 7);
@@ -143,22 +157,36 @@ function bulkFixture(t, rights, existing = []) {
     t.mock.method(pool, 'connect', async () => ({
         async query(sql, values) {
             calls.push({ sql, values });
-            if (sql.includes('MIN(typ51.sysrno)')) return { rows: [{ sysrno: '001', sysdes: 'Basic' }] };
-            if (sql.startsWith('SELECT e.empsno')) return { rows: [{ empsno: 1 }, { empsno: 2 }] };
-            if (sql.startsWith('SELECT ptrempsno')) return { rows: existing };
+            if (sql.includes('MIN(typ51.sysrno)')) {
+                return { rows: [{ sysrno: '001', sysdes: 'Basic' }] };
+            }
+            if (sql.startsWith('SELECT e.empsno')) {
+                return { rows: [{ empsno: 1 }, { empsno: 2 }] };
+            }
+            if (sql.startsWith('SELECT ptrempsno')) {
+                return { rows: existing };
+            }
             return { rows: [], rowCount: 1 };
         },
-        release() { released = true; },
+        release() {
+            released = true;
+        },
     }));
-    return { calls, released: () => released,
-        res: { locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights } }, json(value) { this.data = value; } } };
+    return {
+        calls, released: () => released,
+        res: {
+            locals: { access: { p_ptrenterall: rights, p_payrolsht: rights, p_disppayslp: rights, new_payslip: rights, p_disppayslp_alllangempall: rights } }, json(value) {
+                this.data = value;
+            }
+        }
+    };
 }
 const bulkRequest = cells => ({ body: { cells }, user: { usr: 'EDITOR' } });
 const cell = (ptramt, original = null, empsno = 1, ptrtyp = '001') => ({ empsno, ptrtyp, ptramt, original });
 
 test('bulk permanent screen requires its own View permission on all endpoints', async t => {
     const { send, queries } = await setup(t, none);
-    for (const [path, method] of [['options','GET'], ['display','GET'], ['save','POST']]) {
+    for (const [path, method] of [['options', 'GET'], ['display', 'GET'], ['save', 'POST']]) {
         assert.equal((await send('/p_ptrenterall/' + path, method, method === 'POST' ? { cells: [cell('20')] } : undefined)).status, 403);
     }
     assert.equal(queries.length, 0);
@@ -171,7 +199,7 @@ test('view-only users can CHECK the bulk permanent grid', async t => {
     assert.deepEqual(await response.json(), { types: [], employees: [], values: [] });
 });
 
-for (const action of ['add','amend','delete']) {
+for (const action of ['add', 'amend', 'delete']) {
     test(`bulk permanent ${action} requires its own permission before writes`, async t => {
         const { PPtrenterallController: controller } = require('../dist/p_ptrenterall.controller');
         const existing = action === 'add' ? [] : [{ ptrempsno: 1, ptrtyp: '001', ptramt: 10 }];
@@ -190,7 +218,9 @@ for (const action of ['add','amend','delete']) {
         assert.equal(fixture.calls.at(-1).sql, 'COMMIT');
         const write = fixture.calls.find(q => /^(INSERT|UPDATE|DELETE)/.test(q.sql));
         assert(write);
-        if (action !== 'delete') assert(write.values.includes('EDITOR'));
+        if (action !== 'delete') {
+            assert(write.values.includes('EDITOR'));
+        }
         assert.equal(fixture.res.data[{ add: 'inserted', amend: 'updated', delete: 'deleted' }[action]], 1);
     });
 }
@@ -257,11 +287,17 @@ test('payroll sheet retains configured columns, temporary-department rule and st
         ...Object.entries({ '001': 3000, '016': 300 }).map(([trntyp, trnamt]) =>
             ({ empsno: 3, empeno: 3, empnam: 'Three', empdepsno: 37, trntyp, trnamt })),
     ];
-    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('sysrtp = 9') ? types
-        : sql.includes('SUM(t.trnamt::numeric)') ? transactions
-        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-07-01' }] : [{ locnam: 'Company' }] }));
+    t.mock.method(pool, 'query', async sql => ({
+        rows: sql.includes('sysrtp = 9') ? types
+            : sql.includes('SUM(t.trnamt::numeric)') ? transactions
+                : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-07-01' }] : [{ locnam: 'Company' }]
+    }));
     let report;
-    await controller.display({ query: { empsno1: '1', empsno2: '3' }, user: { usr: 'VIEWER' } }, { json(value) { report = value; } });
+    await controller.display({ query: { empsno1: '1', empsno2: '3' }, user: { usr: 'VIEWER' } }, {
+        json(value) {
+            report = value;
+        }
+    });
     assert.equal(report.rows.length, 3);
     assert.equal(report.rows[0].totalEarnings, 1000);
     assert.equal(report.rows[0].earnings['002'], undefined);
@@ -303,12 +339,18 @@ test('individual payslip validates IDs and restricts employee metadata to the se
 
 test('individual payslip retains zero and negative amounts, category totals and only types 001-092', async t => {
     const { PDisppayslpController: controller } = require('../dist/p_disppayslp.controller');
-    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('SELECT t.trntyp')
-        ? [['001', 1000], ['016', 0], ['050', -0.1], ['051', 80], ['089', 0.2], ['090', 999], ['091', 80], ['092', 920], ['093', 30], ['112', 2]].map(([trntyp,trnamt]) => ({ trntyp, trnamt, sysdes: trntyp }))
-        : sql.includes('FROM p_empmast e') ? [{ empsno: 1, empeno: 42, empnam: 'Employee' }]
-        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }] : [{ locnam: 'Company' }] }));
+    t.mock.method(pool, 'query', async sql => ({
+        rows: sql.includes('SELECT t.trntyp')
+            ? [['001', 1000], ['016', 0], ['050', -0.1], ['051', 80], ['089', 0.2], ['090', 999], ['091', 80], ['092', 920], ['093', 30], ['112', 2]].map(([trntyp, trnamt]) => ({ trntyp, trnamt, sysdes: trntyp }))
+            : sql.includes('FROM p_empmast e') ? [{ empsno: 1, empeno: 42, empnam: 'Employee' }]
+                : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }] : [{ locnam: 'Company' }]
+    }));
     let data;
-    await controller.display({ query: { empsno: '1' }, user: { usr: 'VIEWER' } }, { json(value) { data = value; } });
+    await controller.display({ query: { empsno: '1' }, user: { usr: 'VIEWER' } }, {
+        json(value) {
+            data = value;
+        }
+    });
     assert.equal(data.employee.label, '42 - Employee');
     assert.equal(data.sections.length, 3);
     assert.equal(data.sections[0].total, 999.9);
@@ -320,7 +362,9 @@ test('individual payslip retains zero and negative amounts, category totals and 
 
 test('new payslip requires its own View permission for options, employees and print', async t => {
     const { send, queries } = await setup(t, none);
-    for (const path of ['options','employees','print?empsno1=1&empsno2=2']) assert.equal((await send('/new_payslip/' + path)).status, 403);
+    for (const path of ['options', 'employees', 'print?empsno1=1&empsno2=2']) {
+        assert.equal((await send('/new_payslip/' + path)).status, 403);
+    }
     assert.equal(queries.length, 0);
 });
 
@@ -337,12 +381,18 @@ test('new payslip keeps BRA and Total Basic without double-counting the presenta
     let reportQuery;
     const employee = { empsno: 1, empeno: 42, empnam: 'Employee', empdepsno: 1, empepfno: 9001, empbnkcode: 7056 };
     t.mock.method(pool, 'query', async (sql, values) => {
-        if (sql.includes('sysrtp = 7')) return { rows: [{ sysdes: '2026-08-01' }] };
+        if (sql.includes('sysrtp = 7')) {
+            return { rows: [{ sysdes: '2026-08-01' }] };
+        }
         reportQuery = { sql, values };
-        return { rows: Object.entries({ '001': 20000, '002': 1000, '005': 500, '016': 500, '018': 100, '045': 30, '051': 1600, '092': 20500, '093': 600, '094': 2400, '110': 90, '444': 10 }).map(([trntyp,trnamt]) => ({ ...employee, trntyp, trnamt, sysdes: trntyp })) };
+        return { rows: Object.entries({ '001': 20000, '002': 1000, '005': 500, '016': 500, '018': 100, '045': 30, '051': 1600, '092': 20500, '093': 600, '094': 2400, '110': 90, '444': 10 }).map(([trntyp, trnamt]) => ({ ...employee, trntyp, trnamt, sysdes: trntyp })) };
     });
     let data;
-    await controller.printData({ query: { empsno1: '42', empsno2: '42', aresno: '3' } }, { json(value) { data = value; } });
+    await controller.printData({ query: { empsno1: '42', empsno2: '42', aresno: '3' } }, {
+        json(value) {
+            data = value;
+        }
+    });
     assert.deepEqual(reportQuery.values, [2026, 8, 42, 42, 3]);
     assert.match(reportQuery.sql, /e.emparesno = \$5/);
     assert.match(reportQuery.sql, /FROM p_trnmast/);
@@ -361,11 +411,17 @@ test('new payslip keeps BRA and Total Basic without double-counting the presenta
 
 test('new payslip preserves department-29 budgetary split and temp-department 018 suppression', async t => {
     const { NewPayslipController: controller } = require('../dist/new_payslip.controller');
-    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }]
-        : Object.entries({ '001': 20000, '016': 500, '018': 100, '112': 2 }).map(([trntyp,trnamt]) =>
-            ({ empsno: 1, empeno: 42, empdepsno: 29, workdays: 25, trntyp, trnamt, sysdes: trntyp })) }));
+    t.mock.method(pool, 'query', async sql => ({
+        rows: sql.includes('sysrtp = 7') ? [{ sysdes: '2026-08-01' }]
+            : Object.entries({ '001': 20000, '016': 500, '018': 100, '112': 2 }).map(([trntyp, trnamt]) =>
+                ({ empsno: 1, empeno: 42, empdepsno: 29, workdays: 25, trntyp, trnamt, sysdes: trntyp }))
+    }));
     let data;
-    await controller.printData({ query: { empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    await controller.printData({ query: { empsno1: '42', empsno2: '42' } }, {
+        json(value) {
+            data = value;
+        }
+    });
     const earnings = data.slips[0].sections[0];
     assert.equal(earnings.items.find(item => item.trntyp === '001').trnamt, 20080);
     assert.equal(earnings.items.find(item => item.trntyp === 'budget').trnamt, 920);
@@ -375,7 +431,9 @@ test('new payslip preserves department-29 budgetary split and temp-department 01
 
 test('multilingual payslip endpoints require their own View permission', async t => {
     const { send, queries } = await setup(t, none);
-    for (const path of ['options','employees','display?empsno1=1&empsno2=2']) assert.equal((await send('/p_disppayslpAllLangEmpAll/' + path)).status, 403);
+    for (const path of ['options', 'employees', 'display?empsno1=1&empsno2=2']) {
+        assert.equal((await send('/p_disppayslpAllLangEmpAll/' + path)).status, 403);
+    }
     assert.equal(queries.length, 0);
 });
 
@@ -389,7 +447,7 @@ test('multilingual payslip validates ranges and filters before accessing payroll
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).slips, []);
     const sql = queries.find(q => q.sql.includes('SUM(t.trnamt::numeric)'));
-    assert.deepEqual(sql.values, [1,2,3]);
+    assert.deepEqual(sql.values, [1, 2, 3]);
     assert.match(sql.sql, /e.empactflg = 'Y'/);
     assert.match(sql.sql, /e.empdepsno = \$3/);
     assert.match(sql.sql, /s.syssin, s.systam/);
@@ -397,12 +455,18 @@ test('multilingual payslip validates ranges and filters before accessing payroll
 
 test('multilingual slips preserve stored translations, zero values and compute net pay independently of OTHERS', async t => {
     const { PDisppayslpAllLangEmpAllController: controller } = require('../dist/p_disppayslpAllLangEmpAll.controller');
-    t.mock.method(pool, 'query', async sql => ({ rows: sql.includes('SUM(t.trnamt::numeric)')
-        ? Object.entries({ '001': 1000, '007': 0, '051': 80, '063': 0.1, '092': 99999, '093': 30, '301': 100 }).map(([trntyp,trnamt]) =>
-            ({ empsno: 1, empeno: 42, empnam: 'Employee', empmof: 'F', trntyp, trnamt, sysdes: trntyp, syssin: 'Stored Sinhala', systam: 'Stored Tamil' }))
-        : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-11-01' }] : [{ locnam: 'Company' }] }));
+    t.mock.method(pool, 'query', async sql => ({
+        rows: sql.includes('SUM(t.trnamt::numeric)')
+            ? Object.entries({ '001': 1000, '007': 0, '051': 80, '063': 0.1, '092': 99999, '093': 30, '301': 100 }).map(([trntyp, trnamt]) =>
+                ({ empsno: 1, empeno: 42, empnam: 'Employee', empmof: 'F', trntyp, trnamt, sysdes: trntyp, syssin: 'Stored Sinhala', systam: 'Stored Tamil' }))
+            : sql.includes('sysrtp = 7') ? [{ sysdes: '2026-11-01' }] : [{ locnam: 'Company' }]
+    }));
     let data;
-    await controller.display({ query: { empsno1: '42', empsno2: '42' } }, { json(value) { data = value; } });
+    await controller.display({ query: { empsno1: '42', empsno2: '42' } }, {
+        json(value) {
+            data = value;
+        }
+    });
     const slip = data.slips[0];
     assert.equal(slip.netPay, 919.9);
     assert.equal(slip.sections.find(section => section.category === 'OTHERS').total, null);
@@ -414,8 +478,8 @@ test('multilingual slips preserve stored translations, zero values and compute n
 
 test('parameter maintenance requires its own permission on every tab endpoint', async t => {
     const { send, queries } = await setup(t, none);
-    for (const [path, method] of [['/p_sysm','GET'], ['/p_sysm','POST'], ['/p_sysm/1','PUT'], ['/p_sysm/1','DELETE'],
-        ['/p_sysm/all/options','GET'], ['/p_sysm/all/display?sysrtp=4','GET'], ['/p_sysm/all/save','POST']]) {
+    for (const [path, method] of [['/p_sysm', 'GET'], ['/p_sysm', 'POST'], ['/p_sysm/1', 'PUT'], ['/p_sysm/1', 'DELETE'],
+    ['/p_sysm/all/options', 'GET'], ['/p_sysm/all/display?sysrtp=4', 'GET'], ['/p_sysm/all/save', 'POST']]) {
         assert.equal((await send(path, method, method === 'GET' ? undefined : {})).status, 403);
     }
     assert.equal(queries.length, 0);
@@ -426,7 +490,7 @@ test('parameter maintenance View permits reading but no Add, Amend, Delete or bu
     assert.equal((await send('/p_sysm')).status, 200);
     assert.equal((await send('/p_sysm/all/options')).status, 200);
     assert.equal((await send('/p_sysm/all/display?sysrtp=4')).status, 200);
-    for (const method of ['POST','PUT','DELETE']) {
+    for (const method of ['POST', 'PUT', 'DELETE']) {
         assert.equal((await send('/p_sysm' + (method === 'POST' ? '' : '/1'), method, {})).status, 403);
     }
     for (const row of [{ sysflg: 'Y', sysrno: '001' }, { sysflg: 'N', syssno: 1, sysrno: '001' }, { sysflg: 'N', syssno: 1, sysrno: '' }]) {

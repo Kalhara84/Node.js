@@ -36,11 +36,17 @@ test('creation saves the generated number and releases the transaction connectio
     t.mock.method(pool, 'connect', async () => ({
         async query(sql, values) {
             queries.push({ sql, values });
-            if (sql.startsWith('SELECT')) return { rows: [{ empeno: 42 }] };
-            if (sql.startsWith('INSERT')) return { rows: [{ empsno: 7 }] };
+            if (sql.startsWith('SELECT')) {
+                return { rows: [{ empeno: 42 }] };
+            }
+            if (sql.startsWith('INSERT')) {
+                return { rows: [{ empsno: 7 }] };
+            }
             return { rows: [] };
         },
-        release() { released = true; },
+        release() {
+            released = true;
+        },
     }));
     assert.equal(await EmployeeModel.create({ empnam: 'New', empeno: 999 }), 7);
     assert.equal(queries[0].sql, 'BEGIN');

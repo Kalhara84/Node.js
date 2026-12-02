@@ -58,9 +58,13 @@ type PrintResponse = {
 const call = <T,>(path: string): Promise<T> => request<T>('/p_payslipnew' + path);
 
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
@@ -86,7 +90,9 @@ function generateSlipsPdf(data: PrintResponse): void {
     let spx = 8;
 
     const drawPageHeading = () => {
-        if (pg > 0) doc.addPage();
+        if (pg > 0) {
+            doc.addPage();
+        }
         pg += 1;
 
         doc.setFont('courier', 'normal');
@@ -224,42 +230,62 @@ export default function PPayslipnew() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setEmployees(data.employees);
                 setEmpsno1(data.defaultFrom);
                 setEmpsno2(data.defaultTo);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
 
     useEffect(() => {
-        if (!options) return;
+        if (!options) {
+            return;
+        }
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams();
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
                 setEmpsno1(res.employees[0]?.empeno ? String(res.employees[0].empeno) : '');
                 setEmpsno2(
                     res.employees.length > 0 ? String(res.employees[res.employees.length - 1].empeno) : ''
                 );
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingEmployees(false);
+                if (alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
@@ -293,22 +319,34 @@ export default function PPayslipnew() {
                 empsno2,
                 noslp: String(nSlips),
             });
-            if (locMode === 'select' && locsno) params.set('locsno', locsno);
-            if (depMode === 'select' && depsno) params.set('depsno', depsno);
-            if (secMode === 'select' && secsno) params.set('secsno', secsno);
+            if (locMode === 'select' && locsno) {
+                params.set('locsno', locsno);
+            }
+            if (depMode === 'select' && depsno) {
+                params.set('depsno', depsno);
+            }
+            if (secMode === 'select' && secsno) {
+                params.set('secsno', secsno);
+            }
 
             const data = await call<PrintResponse>(`/print?${params.toString()}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (data.slips.length === 0) {
                 setError('No employee pay slips found for the selected range.');
                 return;
             }
             generateSlipsPdf(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setPrinting(false);
+            if (alive()) {
+                setPrinting(false);
+            }
         }
     }
 
@@ -328,7 +366,9 @@ export default function PPayslipnew() {
         }
     }
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = formatPeriod(options?.period ?? null);
 

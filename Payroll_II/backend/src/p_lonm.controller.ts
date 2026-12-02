@@ -40,7 +40,9 @@ function loanType(value: unknown): string {
 function amountField(value: unknown, label: string, required: boolean): number {
     const raw = String(value ?? '').replace(/,/g, '').trim();
     if (!raw) {
-        if (required) fail(`${label} is required`);
+        if (required) {
+            fail(`${label} is required`);
+        }
         return 0;
     }
 
@@ -54,7 +56,9 @@ function amountField(value: unknown, label: string, required: boolean): number {
 // Validate instalment count (0..99)
 function instalmentField(value: unknown, label: string): number {
     const raw = String(value ?? '').trim();
-    if (!raw) return 0;
+    if (!raw) {
+        return 0;
+    }
 
     if (!/^\d+$/.test(raw)) {
         fail(`${label} must be a whole number between 0 and 99`);

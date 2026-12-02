@@ -18,7 +18,9 @@ function requiredInt(value: unknown, label: string): number {
 // Validate optional positive integer
 function optionalInt(value: unknown, label: string): number | null {
     const raw = String(value ?? '').trim();
-    if (!raw) return null;
+    if (!raw) {
+        return null;
+    }
     return requiredInt(raw, label);
 }
 

@@ -57,9 +57,13 @@ const call = <T,>(path: string): Promise<T> => request<T>('/p_disppayslp' + path
 
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
@@ -86,21 +90,26 @@ function printPaySlipPdf(data: PaySlipData): void {
     autoTable(doc, {
         head: [['#', 'Type', 'Amount']], body, startY, theme: 'grid', rowPageBreak: 'avoid',
         margin: { top: startY, bottom: 40, left: 24, right: 24 },
-        styles: { fontSize: 10, cellPadding: 5 }, headStyles: { fillColor: [79,70,145] },
+        styles: { fontSize: 10, cellPadding: 5 }, headStyles: { fillColor: [79, 70, 145] },
         columnStyles: { 0: { cellWidth: 30 }, 2: { halign: 'right', cellWidth: 110 } },
         didDrawPage: () => {
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
             doc.text('PAY SLIP', width / 2, 28, { align: 'center' });
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
             let y = 48;
-            doc.text(companyLines, 24, y); y += companyLines.length * 12;
-            doc.text(nameLines, 24, y); y += nameLines.length * 12;
+            doc.text(companyLines, 24, y);
+            y += companyLines.length * 12;
+            doc.text(nameLines, 24, y);
+            y += nameLines.length * 12;
             doc.text(`Month: ${formatPeriod(data.period)}`, 24, y);
         },
     });
     const pages = doc.getNumberOfPages();
     for (let page = 1; page <= pages; page++) {
-        doc.setPage(page); doc.setFontSize(8);
+        doc.setPage(page);
+        doc.setFontSize(8);
         const y = doc.internal.pageSize.getHeight() - 16;
         doc.text(`USER: ${data.user}  ${new Date(data.generatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}`, 24, y);
         doc.text(`Page ${page} of ${pages}`, width - 24, y, { align: 'right' });
@@ -132,14 +141,20 @@ export default function PDisppayslp() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setEmployees(data.employees);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
@@ -151,18 +166,27 @@ export default function PDisppayslp() {
         try {
             const qs = selectedDepsno ? `?depsno=${encodeURIComponent(selectedDepsno)}` : '';
             const data = await call<{ employees: EmployeeOption[] }>(`/employees${qs}`);
-            if (!alive() || revision !== employeeRequest.current) return;
+            if (!alive() || revision !== employeeRequest.current) {
+                return;
+            }
             setEmployees(data.employees);
         } catch (e) {
-            if (!alive() || revision !== employeeRequest.current) return;
+            if (!alive() || revision !== employeeRequest.current) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive() && revision === employeeRequest.current) setLoadingEmployees(false);
+            if (alive() && revision === employeeRequest.current) {
+                setLoadingEmployees(false);
+            }
         }
     }
 
     function validate(): boolean {
-        if (!can('p_disppayslp')) { setError('You do not have permission to view this pay slip'); return false; }
+        if (!can('p_disppayslp')) {
+            setError('You do not have permission to view this pay slip');
+            return false;
+        }
         if (depMode === 'select' && !depsno) {
             setError('Please select a department');
             return false;
@@ -175,7 +199,9 @@ export default function PDisppayslp() {
     }
 
     async function fetchPaySlip(print = false): Promise<PaySlipData | null> {
-        if (!validate()) return null;
+        if (!validate()) {
+            return null;
+        }
         const params = new URLSearchParams({ empsno });
         if (depMode === 'select' && depsno) {
             params.set('depsno', depsno);
@@ -186,31 +212,43 @@ export default function PDisppayslp() {
     async function handleDisplay(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
-        if (!validate()) return;
+        if (!validate()) {
+            return;
+        }
 
         setPaySlip(null);
         setLoadingSlip(true);
         try {
             const data = await fetchPaySlip();
-            if (!alive() || !data) return;
+            if (!alive() || !data) {
+                return;
+            }
             setPaySlip(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setLoadingSlip(false);
+            if (alive()) {
+                setLoadingSlip(false);
+            }
         }
     }
 
     async function handlePrint(): Promise<void> {
         setError('');
-        if (!validate()) return;
+        if (!validate()) {
+            return;
+        }
 
         setPaySlip(null);
         setPrinting(true);
         try {
             const data = await fetchPaySlip(true);
-            if (!alive() || !data) return;
+            if (!alive() || !data) {
+                return;
+            }
             setPaySlip(data);
             if (data.sections.length === 0) {
                 setError('No Records');
@@ -218,10 +256,14 @@ export default function PDisppayslp() {
             }
             printPaySlipPdf(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setPrinting(false);
+            if (alive()) {
+                setPrinting(false);
+            }
         }
     }
 
@@ -238,7 +280,9 @@ export default function PDisppayslp() {
         }
     }
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = formatPeriod(options?.period ?? null);
 

@@ -222,7 +222,10 @@ export default function Employees() {
                     </div>
                     <div style={{ minWidth: '180px' }}>
                         <label className="form-label mb-1" htmlFor="employee-status">Status</label>
-                        <Select id="employee-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+                        <Select id="employee-status" value={status} onChange={(e) => {
+                            setStatus(e.target.value);
+                            setPage(1);
+                        }}>
                             <option value="Y">Active</option>
                             <option value="N">Inactive</option>
                             <option value="">All employees</option>

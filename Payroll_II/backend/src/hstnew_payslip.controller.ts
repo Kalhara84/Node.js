@@ -18,7 +18,9 @@ function requiredInt(value: unknown, label: string): number {
 // Validate optional positive integer
 function optionalInt(value: unknown, label: string): number | null {
     const raw = String(value ?? '').trim();
-    if (!raw) return null;
+    if (!raw) {
+        return null;
+    }
     return requiredInt(raw, label);
 }
 
@@ -38,14 +40,18 @@ function slipsPerPage(value: unknown): number {
 
 function filters(query: Request['query']) {
     const status = String(query.status ?? 'active');
-    if (!['active', 'inactive', 'all'].includes(status)) fail('Invalid employee status');
+    if (!['active', 'inactive', 'all'].includes(status)) {
+        fail('Invalid employee status');
+    }
     return { status, locsno: optionalInt(query.locsno, 'location'), depsno: optionalInt(query.depsno, 'department'), secsno: optionalInt(query.secsno, 'section') };
 }
 
 function period(query: Request['query']) {
     const year = requiredInt(query.year, 'year');
     const month = requiredInt(query.month, 'month');
-    if (year < 1900 || year > 9999 || month > 12) fail('Invalid payroll year or month');
+    if (year < 1900 || year > 9999 || month > 12) {
+        fail('Invalid payroll year or month');
+    }
     return { year, month };
 }
 
@@ -98,7 +104,9 @@ export const HstnewPayslipController = {
         const { year, month } = period(req.query);
         const from = requiredInt(req.query.empsno1, 'From EMP #');
         const to = requiredInt(req.query.empsno2, 'To EMP #');
-        if (from > to) fail('From EMP # must not exceed To EMP #');
+        if (from > to) {
+            fail('From EMP # must not exceed To EMP #');
+        }
         const noslp = slipsPerPage(req.query.noslp ?? '1');
         const params: unknown[] = [year, month, from, to];
         const conditions = employeeConditions(filters(req.query), params);
@@ -120,7 +128,9 @@ export const HstnewPayslipController = {
         const employees = new Map<number, typeof result.rows>();
         for (const row of result.rows) {
             const id = Number(row.empsno);
-            if (!employees.has(id)) employees.set(id, []);
+            if (!employees.has(id)) {
+                employees.set(id, []);
+            }
             employees.get(id)!.push(row);
         }
         const slips = [...employees.values()].map((rows, index) => {
@@ -132,10 +142,15 @@ export const HstnewPayslipController = {
             for (const row of rows) {
                 const code = String(row.trntyp).trim();
                 let value = Number(row.trnamt);
-                if (value <= 0 || ['016', '018'].includes(code) || !((code >= '001' && code <= '089') || ['090','091','092'].includes(code))) continue;
+                if (value <= 0 || ['016', '018'].includes(code) || !((code >= '001' && code <= '089') || ['090', '091', '092'].includes(code))) {
+                    continue;
+                }
                 const category = code <= '050' ? 'EARNINGS' : code <= '089' ? 'DEDUCTIONS' : 'OTHERS';
                 let section = sections.find(item => item.category === category);
-                if (!section) { section = { category, items: [], total: category === 'OTHERS' ? null : 0 }; sections.push(section); }
+                if (!section) {
+                    section = { category, items: [], total: category === 'OTHERS' ? null : 0 };
+                    sections.push(section);
+                }
                 let budget = 0;
                 if (code === '001') {
                     value += increments;
@@ -148,32 +163,49 @@ export const HstnewPayslipController = {
                     }
                 }
                 let label = String(row.sysdes || code);
-                if (code === '005') label += ` (${hours(amount('110'))} hrs)`;
-                if (code === '006') label += ` (${hours(amount('111'))} hrs)`;
-                if (code === '045') label += ` (${amount('444')} hrs)`;
-                if (code === '054') label += ` (${amount('112')})`;
-                if (code === '063') label += ` (${amount('115')} min)`;
+                if (code === '005') {
+                    label += ` (${hours(amount('110'))} hrs)`;
+                }
+                if (code === '006') {
+                    label += ` (${hours(amount('111'))} hrs)`;
+                }
+                if (code === '045') {
+                    label += ` (${amount('444')} hrs)`;
+                }
+                if (code === '054') {
+                    label += ` (${amount('112')})`;
+                }
+                if (code === '063') {
+                    label += ` (${amount('115')} min)`;
+                }
                 section.items.push({ trntyp: code, sysdes: label, trnamt: value, hideAmount: code === '045' });
-                if (section.total !== null && code !== '045') section.total += value;
+                if (section.total !== null && code !== '045') {
+                    section.total += value;
+                }
                 if (Number(emp.empdepsno) === 29 && code === '001') {
                     section.items.push({ trntyp: 'budget', sysdes: 'BUDGETARY REF.', trnamt: budget });
                     section.total! += budget;
                 }
             }
             const epf = Number(emp.empepfno ?? 0);
-            return { slipNo: index + 1, empeno: Number(emp.empeno), empnam: `${emp.empinital ?? ''}${emp.empnam ?? ''}`,
+            return {
+                slipNo: index + 1, empeno: Number(emp.empeno), empnam: `${emp.empinital ?? ''}${emp.empnam ?? ''}`,
                 locnam: emp.locnam ?? '', depdes: emp.depdes ?? '', empdesig: emp.empdesig ?? '',
                 empepfno: epf > 9000 && epf < 9999 ? epf - 9000 : epf, empidno: emp.empidno ?? '',
                 bank: banks[String(emp.empbnkcode)] ?? String(emp.empbnkcode ?? ''), account: emp.empbnkacno ?? '',
                 epfGross: (amount('051') + amount('094')) * 5, companyEtf: amount('093'), companyEpf: amount('094'),
-                isTempDept: [29,37].includes(Number(emp.empdepsno)), persal: amount('301'), sections };
+                isTempDept: [29, 37].includes(Number(emp.empdepsno)), persal: amount('301'), sections
+            };
         });
         res.json({ period: `${year}-${String(month).padStart(2, '0')}-01`, noslp, slips });
     },
 
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
-        if (e.status === 400) { res.status(400).json({ message: e.message }); return; }
+        if (e.status === 400) {
+            res.status(400).json({ message: e.message });
+            return;
+        }
         next(error);
     },
 };

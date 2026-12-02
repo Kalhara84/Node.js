@@ -33,9 +33,19 @@ export default function PLonmAll() {
     const amend = can('p_lonm_all', 'amend');
     useEffect(() => {
         void request<Loan[]>('/p_lonm_all').then(data => {
-            if (alive()) setRows(data);
-        }).catch(e => { if (alive()) setError(errMsg(e)); })
-            .finally(() => { if (alive()) setLoading(false); });
+            if (alive()) {
+                setRows(data);
+            }
+        }).catch(e => {
+            if (alive()) {
+                setError(errMsg(e));
+            }
+        })
+            .finally(() => {
+                if (alive()) {
+                    setLoading(false);
+                }
+            });
     }, [alive]);
 
     function edit(row: Loan, field: Field, value: string) {
@@ -44,13 +54,17 @@ export default function PLonmAll() {
             const next = { ...previous, [row.lonsno]: { ...(previous[row.lonsno] ?? draftOf(row)), [field]: value } };
             if (columns.every(([key]) => key === 'londdt'
                 ? next[row.lonsno][key] === String(row[key] ?? '')
-                : next[row.lonsno][key] !== '' && Number(next[row.lonsno][key]) === Number(row[key] ?? 0))) delete next[row.lonsno];
+                : next[row.lonsno][key] !== '' && Number(next[row.lonsno][key]) === Number(row[key] ?? 0))) {
+                delete next[row.lonsno];
+            }
             return next;
         });
     }
     async function save(event: FormEvent) {
         event.preventDefault();
-        if (!amend || busy || !Object.keys(drafts).length) return;
+        if (!amend || busy || !Object.keys(drafts).length) {
+            return;
+        }
         setError('');
         for (const draft of Object.values(drafts)) {
             for (const [key, label] of columns) {
@@ -59,21 +73,36 @@ export default function PLonmAll() {
                 const valid = key === 'londdt'
                     ? /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
                     : (count ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(value) && Number(value) <= (count ? 99 : 999999999.99);
-                if (!valid) { setError(`Please enter a valid ${label} in every changed row.`); return; }
+                if (!valid) {
+                    setError(`Please enter a valid ${label} in every changed row.`);
+                    return;
+                }
             }
         }
-        if (!await confirmModal({ title: 'Update Loan Records', message: `Save changes to ${Object.keys(drafts).length} loan records, including changes hidden by filters?`, confirmText: 'Save All Changes' })) return;
+        if (!await confirmModal({ title: 'Update Loan Records', message: `Save changes to ${Object.keys(drafts).length} loan records, including changes hidden by filters?`, confirmText: 'Save All Changes' })) {
+            return;
+        }
         setBusy(true);
         setNotice('');
         try {
             const changes = rows.filter(row => drafts[row.lonsno]).map(row => ({ lonsno: row.lonsno, ...drafts[row.lonsno], original: draftOf(row) }));
             const result = await request<{ updated: number }>('/p_lonm_all', { method: 'PUT', body: JSON.stringify({ rows: changes }) });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setRows(previous => previous.map(row => drafts[row.lonsno] ? { ...row, ...drafts[row.lonsno] } : row));
             setDrafts({});
             setNotice(`${result.updated} loan records updated.`);
-        } catch (e) { if (alive()) setError(errMsg(e)); }
-        finally { if (alive()) setBusy(false); }
+        } catch (e) {
+            if (alive()) {
+                setError(errMsg(e));
+            }
+        }
+        finally {
+            if (alive()) {
+                setBusy(false);
+            }
+        }
     }
     const q = search.trim().toLowerCase();
     const filtered = rows.filter(row => (!type || row.lontyp === type) &&
@@ -117,7 +146,10 @@ export default function PLonmAll() {
             </div>
             <div className="d-flex justify-content-end gap-2 mt-3">
                 <button className="btn btn-light" type="button" disabled={busy || !changed} onClick={async () => {
-                    if (await confirmModal({ title: 'Discard Changes', message: `Discard changes to ${changed} loan records?`, confirmText: 'Discard' })) { setDrafts({}); setError(''); }
+                    if (await confirmModal({ title: 'Discard Changes', message: `Discard changes to ${changed} loan records?`, confirmText: 'Discard' })) {
+                        setDrafts({});
+                        setError('');
+                    }
                 }}>Discard Changes</button>
                 {amend && <button className="btn btn-primary" type="submit" disabled={busy || loading || !changed}>{busy ? 'Saving...' : `Save All Changes (${changed})`}</button>}
             </div>

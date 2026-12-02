@@ -39,9 +39,13 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
 };
 
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
@@ -72,7 +76,9 @@ export default function PLonenter() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setEmployees(data.employees);
                 setLonempsno1(data.defaultEmpFrom);
@@ -80,36 +86,54 @@ export default function PLonenter() {
                 setLontyp1(data.defaultTypFrom);
                 setLontyp2(data.defaultTypTo);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
 
     useEffect(() => {
-        if (!options) return;
+        if (!options) {
+            return;
+        }
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams();
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
                 setLonempsno1(res.employees[0]?.empeno ? String(res.employees[0].empeno) : '');
                 setLonempsno2(
                     res.employees.length > 0 ? String(res.employees[res.employees.length - 1].empeno) : ''
                 );
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingEmployees(false);
+                if (alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
@@ -155,17 +179,23 @@ export default function PLonenter() {
                 ...(depMode === 'select' && depsno ? { depsno } : {}),
                 ...(secMode === 'select' && secsno ? { secsno } : {}),
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (res.found) {
                 setNotice(res.message);
             } else {
                 setError(res.message);
             }
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setUpdating(false);
+            if (alive()) {
+                setUpdating(false);
+            }
         }
     }
 
@@ -189,7 +219,9 @@ export default function PLonenter() {
 
     const canTransfer = can('p_lonenter', 'add') || can('p_lonenter', 'amend');
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = formatPeriod(options?.period ?? null);
 

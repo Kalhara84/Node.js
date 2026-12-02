@@ -10,13 +10,19 @@ function values(input: Record<string, unknown>): Values {
     for (const field of fields) {
         const raw = String(input[field] ?? '').trim();
         if (field === 'londdt') {
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) fail('Invalid loan date');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) {
+                fail('Invalid loan date');
+            }
             result[field] = raw;
         } else {
             const count = field === 'lontotinstol' || field === 'londidinstol';
-            if (!(count ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(raw)) fail(`Invalid ${field}`);
+            if (!(count ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(raw)) {
+                fail(`Invalid ${field}`);
+            }
             const n = Number(raw);
-            if (!Number.isFinite(n) || n > (count ? 99 : 999999999.99)) fail(`Invalid ${field}`);
+            if (!Number.isFinite(n) || n > (count ? 99 : 999999999.99)) {
+                fail(`Invalid ${field}`);
+            }
             result[field] = n;
         }
     }
@@ -28,12 +34,18 @@ export const PLonmAllController = {
     handleError: PLonmController.handleError,
     async save(req: Request, res: Response): Promise<void> {
         const rows = req.body?.rows;
-        if (!Array.isArray(rows) || !rows.length || rows.length > 10000) fail('Submit between 1 and 10000 loan records');
+        if (!Array.isArray(rows) || !rows.length || rows.length > 10000) {
+            fail('Submit between 1 and 10000 loan records');
+        }
         const seen = new Set<number>();
         const changes = rows.map(row => {
-            if (!row || typeof row !== 'object' || !row.original || typeof row.original !== 'object') fail('Invalid loan record');
+            if (!row || typeof row !== 'object' || !row.original || typeof row.original !== 'object') {
+                fail('Invalid loan record');
+            }
             const id = Number(row.lonsno);
-            if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 || seen.has(id)) fail('Invalid or duplicate loan ID');
+            if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 || seen.has(id)) {
+                fail('Invalid or duplicate loan ID');
+            }
             seen.add(id);
             return { id, data: values(row), original: values(row.original) };
         }).sort((a, b) => a.id - b.id);
@@ -52,7 +64,7 @@ export const PLonmAllController = {
                     lonamt=$1, lonins=$2, lonout=$3, londedamt=$4, londdt=$5,
                     lontotinstol=$6, londidinstol=$7, lonucdame=$8,
                     lonameddt=CURRENT_DATE, lonametime=LOCALTIME WHERE lonsno=$9`,
-                [...fields.map(field => row.data[field]), req.user!.usr, row.id]);
+                    [...fields.map(field => row.data[field]), req.user!.usr, row.id]);
             }
             await client.query('COMMIT');
             res.json({ updated: changes.length });

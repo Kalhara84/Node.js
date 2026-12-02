@@ -10,8 +10,12 @@ async function setup(t, options = {}) {
     const calls = [];
     t.mock.method(pool, 'query', async (sql, values) => {
         calls.push({ sql, values });
-        if (sql.startsWith('SELECT 1')) return { rows: [], rowCount: options.invalidType ? 0 : 1 };
-        if (sql.startsWith('INSERT') && options.duplicate) throw Object.assign(new Error('duplicate'), { code: '23505' });
+        if (sql.startsWith('SELECT 1')) {
+            return { rows: [], rowCount: options.invalidType ? 0 : 1 };
+        }
+        if (sql.startsWith('INSERT') && options.duplicate) {
+            throw Object.assign(new Error('duplicate'), { code: '23505' });
+        }
         return { rows: options.missing ? [] : [{ holsno: 4, ...form() }], rowCount: options.missing ? 0 : 1 };
     });
     const app = express();
@@ -26,12 +30,14 @@ async function setup(t, options = {}) {
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(() => new Promise(resolve => server.close(resolve)));
-    return { calls, async send(path = '', method = 'GET', body) {
-        const res = await fetch(`http://127.0.0.1:${server.address().port}/holidays${path}`, {
-            method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {})
-        });
-        return { status: res.status, body: await res.json() };
-    } };
+    return {
+        calls, async send(path = '', method = 'GET', body) {
+            const res = await fetch(`http://127.0.0.1:${server.address().port}/holidays${path}`, {
+                method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {})
+            });
+            return { status: res.status, body: await res.json() };
+        }
+    };
 }
 test('holiday list and type lookup use legacy tables and category 3', async t => {
     const { send, calls } = await setup(t);
@@ -48,8 +54,8 @@ test('holiday creation validates leap date and uses signed-in audit identity', a
 test('invalid dates, holiday types and OT rates fail before SQL', async t => {
     const { send, calls } = await setup(t);
     for (const change of [{ holddt: '2026-02-29' }, { holddt: '2026-13-01' }, { holddt: '' },
-        { holtypsno: true }, { holtypsno: 0 }, { holotrate: -1 }, { holotrate: 'NaN' },
-        { holotrate: '' }, { holotrate: [] }, { holotrate: 10000 }]) {
+    { holtypsno: true }, { holtypsno: 0 }, { holotrate: -1 }, { holotrate: 'NaN' },
+    { holotrate: '' }, { holotrate: [] }, { holotrate: 10000 }]) {
         assert.equal((await send('', 'POST', { ...form(), ...change })).status, 400);
     }
     assert.equal(calls.length, 0);

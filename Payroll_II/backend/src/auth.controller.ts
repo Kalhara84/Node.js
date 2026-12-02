@@ -99,7 +99,7 @@ export const AuthController = {
         }
 
         const row = (await pool.query(
-            'SELECT usdpwd FROM usdmast WHERE usdsno=$1', 
+            'SELECT usdpwd FROM usdmast WHERE usdsno=$1',
             [req.user!.sub])
         ).rows[0];
 

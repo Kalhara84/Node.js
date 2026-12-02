@@ -38,9 +38,13 @@ type PayrollReport = {
 const call = <T,>(path: string): Promise<T> => request<T>('/p_payrolsht' + path);
 
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
@@ -58,21 +62,21 @@ function generatePayrollPdf(data: PayrollReport, filters: string): void {
     const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: [width, 842] });
     const head = [
         [{ content: '#', rowSpan: 2 }, { content: 'EPF #', rowSpan: 2 }, 'Name',
-            ...Array.from({ length: count }, (_, i) => data.earnings[i]?.sysdes ?? ''), 'Tot Earnings',
-            { content: 'Non Cash', rowSpan: 2 }, { content: 'ETF 3%', rowSpan: 2 }, { content: 'EPF 12%', rowSpan: 2 }],
+        ...Array.from({ length: count }, (_, i) => data.earnings[i]?.sysdes ?? ''), 'Tot Earnings',
+        { content: 'Non Cash', rowSpan: 2 }, { content: 'ETF 3%', rowSpan: 2 }, { content: 'EPF 12%', rowSpan: 2 }],
         ['Net Pay', ...Array.from({ length: count }, (_, i) => data.deductions[i]?.sysdes ?? ''), 'Tot Deductions'],
     ];
     const values = (amounts: Record<string, number>, columns: Column[]) => Array.from({ length: count }, (_, i) =>
         columns[i] ? amounts[columns[i].sysrno] ? fmtAmt(amounts[columns[i].sysrno]) : 'Nil' : '');
     const body = data.rows.flatMap((row, index) => [
         [{ content: String(index + 1), rowSpan: 2 }, { content: String(row.empepfno ?? ''), rowSpan: 2 }, row.empnam,
-            ...values(row.earnings, data.earnings), fmtAmt(row.totalEarnings),
-            { content: fmtAmt(row.nonCash), rowSpan: 2 }, { content: fmtAmt(row.etf), rowSpan: 2 }, { content: fmtAmt(row.epf), rowSpan: 2 }],
+        ...values(row.earnings, data.earnings), fmtAmt(row.totalEarnings),
+        { content: fmtAmt(row.nonCash), rowSpan: 2 }, { content: fmtAmt(row.etf), rowSpan: 2 }, { content: fmtAmt(row.epf), rowSpan: 2 }],
         [fmtAmt(row.netPay), ...values(row.deductions, data.deductions), fmtAmt(row.totalDeductions)],
     ]);
     const foot = [
         [{ content: 'GRAND TOTAL', colSpan: 2, rowSpan: 2 }, 'Earnings', ...values(data.total.earnings, data.earnings), fmtAmt(data.total.totalEarnings),
-            { content: fmtAmt(data.total.nonCash), rowSpan: 2 }, { content: fmtAmt(data.total.etf), rowSpan: 2 }, { content: fmtAmt(data.total.epf), rowSpan: 2 }],
+        { content: fmtAmt(data.total.nonCash), rowSpan: 2 }, { content: fmtAmt(data.total.etf), rowSpan: 2 }, { content: fmtAmt(data.total.epf), rowSpan: 2 }],
         [fmtAmt(data.total.netPay), ...values(data.total.deductions, data.deductions), fmtAmt(data.total.totalDeductions)],
     ];
     autoTable(doc, {
@@ -83,23 +87,30 @@ function generatePayrollPdf(data: PayrollReport, filters: string): void {
         footStyles: { fillColor: [238, 236, 248], textColor: [30, 30, 30] },
         columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 45 }, 2: { cellWidth: 160, halign: 'left' } },
         didDrawPage: () => {
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-            doc.text(data.company, 15, 22); doc.text('PAYROLL SHEET', width / 2, 22, { align: 'center' });
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text(data.company, 15, 22);
+            doc.text('PAYROLL SHEET', width / 2, 22, { align: 'center' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
             doc.text(`Month: ${formatPeriod(data.period)}`, 15, 40);
             doc.text(doc.splitTextToSize(filters, width - 30), 15, 56);
         },
     });
     const lastY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
     let y = lastY + 28;
-    if (y > doc.internal.pageSize.getHeight() - 80) { doc.addPage(); y = 35; }
+    if (y > doc.internal.pageSize.getHeight() - 80) {
+        doc.addPage();
+        y = 35;
+    }
     doc.setFontSize(9);
     doc.text('Prepared by: ................................', 20, y);
     doc.text('Checked by: ................................', width / 3, y);
     doc.text('Authorised by: ................................', width * 2 / 3, y);
     const pages = doc.getNumberOfPages();
     for (let page = 1; page <= pages; page++) {
-        doc.setPage(page); doc.setFontSize(8);
+        doc.setPage(page);
+        doc.setFontSize(8);
         doc.text(`USER: ${data.username}  DATE: ${new Date(data.generatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}`, 15, doc.internal.pageSize.getHeight() - 14);
         doc.text(`Page ${page} of ${pages}`, width - 15, doc.internal.pageSize.getHeight() - 14, { align: 'right' });
     }
@@ -132,57 +143,93 @@ export default function PPayrolsht() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setEmployees(data.employees);
                 setEmpsno1(data.defaultFrom);
                 setEmpsno2(data.defaultTo);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
 
     useEffect(() => {
-        if (!options) return;
+        if (!options) {
+            return;
+        }
         let cancelled = false;
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams();
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (cancelled || !alive()) return;
+                if (cancelled || !alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
                 setEmpsno1(res.employees[0]?.empeno ? String(res.employees[0].empeno) : '');
                 setEmpsno2(
                     res.employees.length > 0 ? String(res.employees[res.employees.length - 1].empeno) : ''
                 );
             } catch (e) {
-                if (cancelled || !alive()) return;
+                if (cancelled || !alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (!cancelled && alive()) setLoadingEmployees(false);
+                if (!cancelled && alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
-    useEffect(() => { setReport(null); }, [locMode, locsno, depMode, depsno, secMode, secsno, empsno1, empsno2]);
+    useEffect(() => {
+        setReport(null);
+    }, [locMode, locsno, depMode, depsno, secMode, secsno, empsno1, empsno2]);
 
     async function handleReport(print: boolean): Promise<void> {
         setError('');
 
-        if (!can('p_payrolsht')) { setError('You do not have permission to view the payroll sheet'); return; }
-        if (locMode === 'select' && !locsno) { setError('Please select a Location'); return; }
-        if (secMode === 'select' && !secsno) { setError('Please select a Section'); return; }
-        if (Number(empsno1) > Number(empsno2)) { setError('From EMP # must not exceed To EMP #'); return; }
+        if (!can('p_payrolsht')) {
+            setError('You do not have permission to view the payroll sheet');
+            return;
+        }
+        if (locMode === 'select' && !locsno) {
+            setError('Please select a Location');
+            return;
+        }
+        if (secMode === 'select' && !secsno) {
+            setError('Please select a Section');
+            return;
+        }
+        if (Number(empsno1) > Number(empsno2)) {
+            setError('From EMP # must not exceed To EMP #');
+            return;
+        }
         if (depMode === 'select' && !depsno) {
             setError('Please select a Department');
             return;
@@ -202,24 +249,39 @@ export default function PPayrolsht() {
                 empsno1,
                 empsno2,
             });
-            if (locMode === 'select' && locsno) params.set('locsno', locsno);
-            if (depMode === 'select' && depsno) params.set('depsno', depsno);
-            if (secMode === 'select' && secsno) params.set('secsno', secsno);
+            if (locMode === 'select' && locsno) {
+                params.set('locsno', locsno);
+            }
+            if (depMode === 'select' && depsno) {
+                params.set('depsno', depsno);
+            }
+            if (secMode === 'select' && secsno) {
+                params.set('secsno', secsno);
+            }
 
             const data = await call<PayrollReport>(`/${print ? 'print' : 'display'}?${params.toString()}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (data.rows.length === 0) {
                 setError('No payroll transactions found for the selected employees.');
                 return;
             }
             const summary = `Location: ${locMode === 'all' ? 'All' : options?.locations.find(l => String(l.locsno) === locsno)?.locnam ?? locsno} | Department: ${depMode === 'all' ? 'All' : options?.departments.find(d => String(d.depsno) === depsno)?.depdes ?? depsno} | Section: ${secMode === 'all' ? 'All' : options?.sections.find(s => String(s.syssno) === secsno)?.sysdes ?? secsno} | EMP #: ${empsno1} - ${empsno2}`;
-            setReport(data); setReportFilters(summary);
-            if (print) generatePayrollPdf(data, summary);
+            setReport(data);
+            setReportFilters(summary);
+            if (print) {
+                generatePayrollPdf(data, summary);
+            }
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setPrinting(false);
+            if (alive()) {
+                setPrinting(false);
+            }
         }
     }
 
@@ -239,7 +301,9 @@ export default function PPayrolsht() {
         }
     }
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = formatPeriod(options?.period ?? null);
 
@@ -259,7 +323,10 @@ export default function PPayrolsht() {
 
             {error ? <AlertBox message={error} /> : null}
 
-            <form className="card-soft" onSubmit={e => { e.preventDefault(); void handleReport(false); }}>
+            <form className="card-soft" onSubmit={e => {
+                e.preventDefault();
+                void handleReport(false);
+            }}>
                 <fieldset disabled={printing}>
                 <div className="card-head">
                     <i className="bi bi-printer"></i> Payroll Sheet Filters
@@ -273,39 +340,39 @@ export default function PPayrolsht() {
                                     <div className="d-flex gap-2 small">
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={locMode === 'all'}
-                                                onChange={() => {
-                                                    setLocMode('all');
-                                                    setLocsno('');
-                                                }}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={locMode === 'all'}
+                                                    onChange={() => {
+                                                        setLocMode('all');
+                                                        setLocsno('');
+                                                    }}
+                                                />
                                             All
                                         </label>
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={locMode === 'select'}
-                                                onChange={() => setLocMode('select')}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={locMode === 'select'}
+                                                    onChange={() => setLocMode('select')}
+                                                />
                                             Select
                                         </label>
                                     </div>
                                 </div>
                                 {locMode === 'select' ? (
-                                    <Select disabled={printing || loadingEmployees} id="locsno" value={locsno} onChange={(e) => setLocsno(e.target.value)}>
+                                        <Select disabled={printing || loadingEmployees} id="locsno" value={locsno} onChange={(e) => setLocsno(e.target.value)}>
                                         <option value="">-- Select Location --</option>
                                         {(options?.locations ?? []).map((l) => (
-                                            <option key={l.locsno} value={l.locsno}>
+                                                <option key={l.locsno} value={l.locsno}>
                                                 {l.locnam}
                                             </option>
-                                        ))}
+                                            ))}
                                     </Select>
-                                ) : (
-                                    <div className="small text-muted pt-1">All locations included</div>
-                                )}
+                                    ) : (
+                                        <div className="small text-muted pt-1">All locations included</div>
+                                    )}
                             </div>
                         </div>
 
@@ -316,39 +383,39 @@ export default function PPayrolsht() {
                                     <div className="d-flex gap-2 small">
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={depMode === 'all'}
-                                                onChange={() => {
-                                                    setDepMode('all');
-                                                    setDepsno('');
-                                                }}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={depMode === 'all'}
+                                                    onChange={() => {
+                                                        setDepMode('all');
+                                                        setDepsno('');
+                                                    }}
+                                                />
                                             All
                                         </label>
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={depMode === 'select'}
-                                                onChange={() => setDepMode('select')}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={depMode === 'select'}
+                                                    onChange={() => setDepMode('select')}
+                                                />
                                             Select
                                         </label>
                                     </div>
                                 </div>
                                 {depMode === 'select' ? (
-                                    <Select disabled={printing || loadingEmployees} id="depsno" value={depsno} onChange={(e) => setDepsno(e.target.value)}>
+                                        <Select disabled={printing || loadingEmployees} id="depsno" value={depsno} onChange={(e) => setDepsno(e.target.value)}>
                                         <option value="">-- Select Department --</option>
                                         {(options?.departments ?? []).map((d) => (
-                                            <option key={d.depsno} value={d.depsno}>
+                                                <option key={d.depsno} value={d.depsno}>
                                                 {d.depdes}
                                             </option>
-                                        ))}
+                                            ))}
                                     </Select>
-                                ) : (
-                                    <div className="small text-muted pt-1">All departments included</div>
-                                )}
+                                    ) : (
+                                        <div className="small text-muted pt-1">All departments included</div>
+                                    )}
                             </div>
                         </div>
 
@@ -359,39 +426,39 @@ export default function PPayrolsht() {
                                     <div className="d-flex gap-2 small">
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={secMode === 'all'}
-                                                onChange={() => {
-                                                    setSecMode('all');
-                                                    setSecsno('');
-                                                }}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={secMode === 'all'}
+                                                    onChange={() => {
+                                                        setSecMode('all');
+                                                        setSecsno('');
+                                                    }}
+                                                />
                                             All
                                         </label>
                                         <label className="form-check-label">
                                             <input
-                                                type="radio"
-                                                className="form-check-input me-1"
-                                                checked={secMode === 'select'}
-                                                onChange={() => setSecMode('select')}
-                                            />
+                                                    type="radio"
+                                                    className="form-check-input me-1"
+                                                    checked={secMode === 'select'}
+                                                    onChange={() => setSecMode('select')}
+                                                />
                                             Select
                                         </label>
                                     </div>
                                 </div>
                                 {secMode === 'select' ? (
-                                    <Select disabled={printing || loadingEmployees} id="secsno" value={secsno} onChange={(e) => setSecsno(e.target.value)}>
+                                        <Select disabled={printing || loadingEmployees} id="secsno" value={secsno} onChange={(e) => setSecsno(e.target.value)}>
                                         <option value="">-- Select Section --</option>
                                         {(options?.sections ?? []).map((s) => (
-                                            <option key={s.syssno} value={s.syssno}>
+                                                <option key={s.syssno} value={s.syssno}>
                                                 {s.sysdes}
                                             </option>
-                                        ))}
+                                            ))}
                                     </Select>
-                                ) : (
-                                    <div className="small text-muted pt-1">All sections included</div>
-                                )}
+                                    ) : (
+                                        <div className="small text-muted pt-1">All sections included</div>
+                                    )}
                             </div>
                         </div>
                     </div>
@@ -404,10 +471,10 @@ export default function PPayrolsht() {
                             <Select disabled={printing || loadingEmployees} id="empsno1" value={empsno1} onChange={(e) => setEmpsno1(e.target.value)}>
                                 <option value="">-- Select From Employee --</option>
                                 {employees.map((emp) => (
-                                    <option key={emp.empeno} value={String(emp.empeno)}>
+                                        <option key={emp.empeno} value={String(emp.empeno)}>
                                         {emp.empepfno ?? emp.empeno} - {emp.empnam}
                                     </option>
-                                ))}
+                                    ))}
                             </Select>
                         </div>
 
@@ -416,10 +483,10 @@ export default function PPayrolsht() {
                             <Select disabled={printing || loadingEmployees} id="empsno2" value={empsno2} onChange={(e) => setEmpsno2(e.target.value)}>
                                 <option value="">-- Select To Employee --</option>
                                 {employees.map((emp) => (
-                                    <option key={emp.empeno} value={String(emp.empeno)}>
+                                        <option key={emp.empeno} value={String(emp.empeno)}>
                                         {emp.empepfno ?? emp.empeno} - {emp.empnam}
                                     </option>
-                                ))}
+                                    ))}
                             </Select>
                         </div>
 

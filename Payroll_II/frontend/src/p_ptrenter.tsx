@@ -66,35 +66,55 @@ export default function PPtrenter() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
 
     useEffect(() => {
-        if (!options) return;
+        if (!options) {
+            return;
+        }
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams();
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingEmployees(false);
+                if (alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
@@ -132,7 +152,9 @@ export default function PPtrenter() {
             const data = await call<{ ptrempsno: number; rows: GridRow[] }>(
                 `/display?ptrempsno=${encodeURIComponent(ptrempsno)}`
             );
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             const initial: Record<string, string> = {};
             for (const r of data.rows) {
                 initial[r.sysrno] = r.ptramt !== null && r.ptramt !== undefined ? String(r.ptramt) : '';
@@ -142,15 +164,21 @@ export default function PPtrenter() {
             setAmounts(initial);
             setTimeout(() => inputRefs.current[0]?.focus(), 0);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setLoadingGrid(false);
+            if (alive()) {
+                setLoadingGrid(false);
+            }
         }
     }
 
     function handleAmountKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>): void {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter') {
+            return;
+        }
         e.preventDefault();
         if (rows && index + 1 < rows.length) {
             inputRefs.current[index + 1]?.focus();
@@ -160,13 +188,17 @@ export default function PPtrenter() {
     }
 
     async function handleSave(): Promise<void> {
-        if (!rows || displayedEmp === null) return;
+        if (!rows || displayedEmp === null) {
+            return;
+        }
         setError('');
         setNotice('');
 
         for (const r of rows) {
             const raw = (amounts[r.sysrno] ?? '').trim();
-            if (!raw) continue;
+            if (!raw) {
+                continue;
+            }
             const num = Number(raw);
             if (!Number.isFinite(num) || num < 0 || num > 9999999999.99) {
                 setError(`Invalid amount for ${r.sysdes}`);
@@ -183,21 +215,29 @@ export default function PPtrenter() {
                     ptramt: amounts[r.sysrno] ?? '',
                 })),
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             const empObj = employees.find((e) => e.empsno === displayedEmp);
             const empLabel = empObj ? `${empObj.empepfno ?? empObj.empeno} - ${empObj.empnam}` : String(displayedEmp);
             setNotice(`Employee ${empLabel}: ${res.message}`);
             clearGrid();
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setSaving(false);
+            if (alive()) {
+                setSaving(false);
+            }
         }
     }
 
     function handleReset(): void {
-        if (!rows) return;
+        if (!rows) {
+            return;
+        }
         const resetMap: Record<string, string> = {};
         for (const r of rows) {
             resetMap[r.sysrno] = r.ptramt !== null && r.ptramt !== undefined ? String(r.ptramt) : '';
@@ -220,7 +260,9 @@ export default function PPtrenter() {
 
     const canSave = can('p_ptrenter', 'add') || can('p_ptrenter', 'amend') || can('p_ptrenter', 'delete');
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     return (
         <div className="fade-in">

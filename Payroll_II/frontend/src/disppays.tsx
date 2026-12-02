@@ -55,9 +55,13 @@ const call = <T,>(path: string): Promise<T> => request<T>('/disppays' + path);
 
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
@@ -84,7 +88,9 @@ function printPaySlipPdf(data: PaySlipData): void {
     let ly = 9999;
 
     const drawHeading = () => {
-        if (pg > 0) doc.addPage();
+        if (pg > 0) {
+            doc.addPage();
+        }
         pg += 1;
         ly = 30;
 
@@ -192,14 +198,20 @@ export default function Disppays() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 setEmployees(data.employees);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
@@ -209,13 +221,19 @@ export default function Disppays() {
         try {
             const qs = selectedDepsno ? `?depsno=${encodeURIComponent(selectedDepsno)}` : '';
             const data = await call<{ employees: EmployeeOption[] }>(`/employees${qs}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setEmployees(data.employees);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoadingEmployees(false);
+            if (alive()) {
+                setLoadingEmployees(false);
+            }
         }
     }
 
@@ -232,7 +250,9 @@ export default function Disppays() {
     }
 
     async function fetchPaySlip(): Promise<PaySlipData | null> {
-        if (!validate()) return null;
+        if (!validate()) {
+            return null;
+        }
         const params = new URLSearchParams({ empsno });
         if (depMode === 'select' && depsno) {
             params.set('depsno', depsno);
@@ -243,29 +263,41 @@ export default function Disppays() {
     async function handleDisplay(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
-        if (!validate()) return;
+        if (!validate()) {
+            return;
+        }
 
         setLoadingSlip(true);
         try {
             const data = await fetchPaySlip();
-            if (!alive() || !data) return;
+            if (!alive() || !data) {
+                return;
+            }
             setPaySlip(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setLoadingSlip(false);
+            if (alive()) {
+                setLoadingSlip(false);
+            }
         }
     }
 
     async function handlePrint(): Promise<void> {
         setError('');
-        if (!validate()) return;
+        if (!validate()) {
+            return;
+        }
 
         setPrinting(true);
         try {
             const data = await fetchPaySlip();
-            if (!alive() || !data) return;
+            if (!alive() || !data) {
+                return;
+            }
             setPaySlip(data);
             if (data.sections.length === 0) {
                 setError('No Records');
@@ -273,10 +305,14 @@ export default function Disppays() {
             }
             printPaySlipPdf(data);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setPrinting(false);
+            if (alive()) {
+                setPrinting(false);
+            }
         }
     }
 
@@ -291,7 +327,9 @@ export default function Disppays() {
         }
     }
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     const periodLabel = formatPeriod(options?.period ?? null);
 

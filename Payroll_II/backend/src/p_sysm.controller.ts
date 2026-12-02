@@ -15,8 +15,12 @@ export const PSysmController = {
     async saveAll(req: Request, res: Response): Promise<void> {
         const access = res.locals.access;
         res.locals.access = { ...access, p_sysenterall: access?.p_sysm };
-        try { await PSysenterallController.save(req, res); }
-        finally { res.locals.access = access; }
+        try {
+            await PSysenterallController.save(req, res);
+        }
+        finally {
+            res.locals.access = access;
+        }
     },
     handleError: SysenterController.handleError,
 };

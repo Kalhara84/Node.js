@@ -38,9 +38,13 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
 };
 
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
@@ -78,14 +82,20 @@ export default function UpdtrnExcel() {
         void (async () => {
             try {
                 const data = await call<{ types: TypeOption[]; period: string | null }>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setTypes(data.types);
                 setPeriod(data.period);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
@@ -99,7 +109,9 @@ export default function UpdtrnExcel() {
         setHeaderType('');
 
         const file = e.target.files?.[0];
-        if (!file) return;
+        if (!file) {
+            return;
+        }
 
         try {
             const buffer = await file.arrayBuffer();
@@ -158,22 +170,30 @@ export default function UpdtrnExcel() {
                 headerType,
                 rows: parsedRows,
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setCheckedSysrno(res.sysrno);
             setCheckedSysdes(res.sysdes);
             setWarning(res.warning ?? '');
             setRows(res.rows);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setChecking(false);
+            if (alive()) {
+                setChecking(false);
+            }
         }
     }
 
     function updateRow(index: number, patch: Partial<CheckedRow>): void {
         setRows((prev) => {
-            if (!prev) return prev;
+            if (!prev) {
+                return prev;
+            }
             const next = [...prev];
             next[index] = { ...next[index], ...patch };
             return next;
@@ -185,7 +205,9 @@ export default function UpdtrnExcel() {
     }
 
     async function handleSave(): Promise<void> {
-        if (!rows || !checkedSysrno) return;
+        if (!rows || !checkedSysrno) {
+            return;
+        }
         const selectedRows = rows.filter((r) => r.selected);
         if (selectedRows.length === 0) {
             setError('No selection made');
@@ -197,7 +219,9 @@ export default function UpdtrnExcel() {
             message: `SAVE ${selectedRows.length} selected transaction(s) for ${checkedSysdes}?`,
             confirmText: 'Save',
         });
-        if (!ok) return;
+        if (!ok) {
+            return;
+        }
 
         setError('');
         setNotice('');
@@ -210,14 +234,20 @@ export default function UpdtrnExcel() {
                     trnamt: r.trnamt,
                 })),
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setNotice(res.message);
             setRows(null);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setSaving(false);
+            if (alive()) {
+                setSaving(false);
+            }
         }
     }
 
@@ -239,7 +269,9 @@ export default function UpdtrnExcel() {
     const canSave = can('updtrn_excel', 'add') || can('updtrn_excel', 'amend');
     const totalAmount = (rows ?? []).reduce((sum, r) => sum + (Number(r.trnamt) || 0), 0);
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     return (
         <div className="fade-in">

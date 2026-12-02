@@ -68,7 +68,9 @@ export default function AUploadatts() {
         setFileContent('');
 
         const file = e.target.files?.[0];
-        if (!file) return;
+        if (!file) {
+            return;
+        }
 
         if (!file.name.toLowerCase().endsWith('.txt')) {
             setError('Only .txt attendance files are allowed.');
@@ -85,7 +87,9 @@ export default function AUploadatts() {
 
         try {
             const text = await file.text();
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (!text.trim()) {
                 setError('The selected file contains no attendance lines.');
                 return;
@@ -93,7 +97,9 @@ export default function AUploadatts() {
             setFileName(file.name);
             setFileContent(text);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         }
     }
@@ -112,35 +118,51 @@ export default function AUploadatts() {
         setValidating(true);
         try {
             const res = await call<ValidateResponse>('/validate', { fileName, content: fileContent });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setValidation(res);
             setStatusFilter('all');
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setValidating(false);
+            if (alive()) {
+                setValidating(false);
+            }
         }
     }
 
     async function handleUpload(): Promise<void> {
-        if (!fileName || !fileContent || !validation || validation.validCount === 0) return;
+        if (!fileName || !fileContent || !validation || validation.validCount === 0) {
+            return;
+        }
         setError('');
         setNotice('');
         setUploading(true);
         try {
             const res = await call<UploadResponse>('/upload', { fileName, content: fileContent });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setNotice(res.message);
             // Refresh validation status so uploaded rows show as duplicates
             const refreshed = await call<ValidateResponse>('/validate', { fileName, content: fileContent });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setValidation(refreshed);
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setUploading(false);
+            if (alive()) {
+                setUploading(false);
+            }
         }
     }
 

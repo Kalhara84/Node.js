@@ -107,30 +107,46 @@ function Editor({
     }, []);
 
     useEffect(() => {
-        if (row) return;
+        if (row) {
+            return;
+        }
         void (async () => {
             setLoadingEmployees(true);
             try {
                 const params = new URLSearchParams();
-                if (locMode === 'select' && locsno) params.set('locsno', locsno);
-                if (depMode === 'select' && depsno) params.set('depsno', depsno);
-                if (secMode === 'select' && secsno) params.set('secsno', secsno);
+                if (locMode === 'select' && locsno) {
+                    params.set('locsno', locsno);
+                }
+                if (depMode === 'select' && depsno) {
+                    params.set('depsno', depsno);
+                }
+                if (secMode === 'select' && secsno) {
+                    params.set('secsno', secsno);
+                }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setEmployees(res.employees);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setFormError(errMsg(e));
             } finally {
-                if (alive()) setLoadingEmployees(false);
+                if (alive()) {
+                    setLoadingEmployees(false);
+                }
             }
         })();
     }, [alive, row, locMode, locsno, depMode, depsno, secMode, secsno]);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
-        if (view || busy) return;
+        if (view || busy) {
+            return;
+        }
 
         if (!row) {
             if (!lonempsno) {
@@ -531,14 +547,20 @@ export default function PLonm() {
                 options ? Promise.resolve(options) : call<OptionsData>('/options'),
                 call<LoanRow[]>(),
             ]);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setOptions(opts);
             setRows(list);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoading(false);
+            if (alive()) {
+                setLoading(false);
+            }
         }
     }
 
@@ -547,7 +569,9 @@ export default function PLonm() {
     }, []);
 
     function openAdd(): void {
-        if (!can('p_lonm', 'add')) return;
+        if (!can('p_lonm', 'add')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(null);
@@ -555,7 +579,9 @@ export default function PLonm() {
     }
 
     function openRow(row: LoanRow, nextMode: 'edit' | 'view'): void {
-        if (!can('p_lonm', nextMode === 'edit' ? 'amend' : 'view')) return;
+        if (!can('p_lonm', nextMode === 'edit' ? 'amend' : 'view')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(row);
@@ -563,45 +589,61 @@ export default function PLonm() {
     }
 
     async function handleSave(body: Record<string, unknown>, setFormError: (m: string) => void): Promise<void> {
-        if (!can('p_lonm', activeRow ? 'amend' : 'add')) return;
+        if (!can('p_lonm', activeRow ? 'amend' : 'add')) {
+            return;
+        }
         setBusy(true);
         setNotice('');
         try {
             if (activeRow) {
                 await call(`/${activeRow.lonsno}`, 'PUT', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Loan record updated.');
             } else {
                 await call('', 'POST', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Loan record inserted.');
             }
             setMode(null);
             setActiveRow(null);
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setFormError(errMsg(e));
         } finally {
-            if (alive()) setBusy(false);
+            if (alive()) {
+                setBusy(false);
+            }
         }
     }
 
     async function handleDelete(row: LoanRow): Promise<void> {
-        if (!can('p_lonm', 'delete')) return;
+        if (!can('p_lonm', 'delete')) {
+            return;
+        }
         const ok = await confirmModal({
             title: 'Delete Loan Record',
             message: `Delete loan ${row.loan_type_name ?? row.lontyp} for ${row.empnam ?? row.empepfno ?? row.lonempsno}?`,
             confirmText: 'Delete',
         });
-        if (!ok) return;
+        if (!ok) {
+            return;
+        }
 
         setBusy(true);
         setNotice('');
         setError('');
         try {
             await call(`/${row.lonsno}`, 'DELETE');
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (activeRow?.lonsno === row.lonsno) {
                 setMode(null);
                 setActiveRow(null);
@@ -609,10 +651,14 @@ export default function PLonm() {
             setNotice('Loan record deleted.');
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setBusy(false);
+            if (alive()) {
+                setBusy(false);
+            }
         }
     }
 

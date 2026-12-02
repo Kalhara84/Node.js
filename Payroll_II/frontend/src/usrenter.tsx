@@ -252,13 +252,17 @@ export default function Usrenter() {
 
     // Check or uncheck an entire column
     function checkCol(checkyn: boolean, colnam: UsrFlag): void {
-        if (!can('rights', 'amend')) return;
+        if (!can('rights', 'amend')) {
+            return;
+        }
         putRows(rows.map((row) => (editable(row, colnam) ? { ...row, [colnam]: checkyn ? 'y' : 'n' } : row)));
     }
 
     // Check or uncheck all applicable flags
     function checkAll(checkyn: boolean): void {
-        if (!can('rights', 'amend')) return;
+        if (!can('rights', 'amend')) {
+            return;
+        }
         putRows(rows.map((row) => {
             const next = { ...row };
             for (const flag of flags) {

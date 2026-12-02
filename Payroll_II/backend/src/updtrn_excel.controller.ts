@@ -22,7 +22,9 @@ function requiredType(value: unknown): string {
 // Validate positive integer employee number
 function parseEmpNo(value: unknown): number | null {
     const raw = String(value ?? '').trim();
-    if (!raw || !/^\d+$/.test(raw)) return null;
+    if (!raw || !/^\d+$/.test(raw)) {
+        return null;
+    }
     const n = Number(raw);
     return Number.isSafeInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
@@ -30,7 +32,9 @@ function parseEmpNo(value: unknown): number | null {
 // Parse numeric transaction amount
 function parseAmount(value: unknown): number {
     const raw = String(value ?? '').replace(/,/g, '').trim();
-    if (!raw) return 0;
+    if (!raw) {
+        return 0;
+    }
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0 || n > 9999999999.99) {
         fail('Amount must be between 0 and 9999999999.99');
@@ -114,7 +118,9 @@ export const UpdtrnExcelController = {
 
         for (const row of rows) {
             const rawEmp = String(row.empeno ?? '').trim();
-            if (!rawEmp) continue;
+            if (!rawEmp) {
+                continue;
+            }
 
             const empNo = parseEmpNo(rawEmp);
             const emp = empNo !== null ? empMap.get(empNo) : undefined;

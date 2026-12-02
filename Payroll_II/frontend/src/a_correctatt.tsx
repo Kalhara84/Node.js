@@ -91,16 +91,22 @@ export default function ACorrectatt() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
                 if (data.dates.length > 0) {
                     setAttddt(data.dates[0]);
                 }
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
@@ -124,14 +130,20 @@ export default function ACorrectatt() {
             const data = await call<DisplayData>(
                 `/display?attddt=${encodeURIComponent(attddt)}&empmapcode=${encodeURIComponent(empmapcode)}`
             );
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setDisplayData(data);
             setEntries(makeEmptyEntries(data.defaultMacNo || '1'));
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setLoadingData(false);
+            if (alive()) {
+                setLoadingData(false);
+            }
         }
     }
 
@@ -145,7 +157,9 @@ export default function ACorrectatt() {
     }
 
     async function handleSave(): Promise<void> {
-        if (!displayData || !displayData.employee) return;
+        if (!displayData || !displayData.employee) {
+            return;
+        }
         setError('');
         setNotice('');
 
@@ -160,7 +174,9 @@ export default function ACorrectatt() {
             message: 'SAVE RECORD ..?',
             confirmText: 'Save',
         });
-        if (!ok) return;
+        if (!ok) {
+            return;
+        }
 
         setSaving(true);
         try {
@@ -170,19 +186,27 @@ export default function ACorrectatt() {
                 oldAttsnos: displayData.oldAttsnos,
                 entries,
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setNotice(`Date: ${displayData.attddt} — ${res.message}`);
             const refreshed = await call<DisplayData>(
                 `/display?attddt=${encodeURIComponent(displayData.attddt)}&empmapcode=${encodeURIComponent(String(displayData.empmapcode))}`
             );
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setDisplayData(refreshed);
             setEntries(makeEmptyEntries(refreshed.defaultMacNo || '1'));
         } catch (err) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(err));
         } finally {
-            if (alive()) setSaving(false);
+            if (alive()) {
+                setSaving(false);
+            }
         }
     }
 
@@ -197,7 +221,9 @@ export default function ACorrectatt() {
 
     const canSave = can('a_correctatt', 'amend') || can('a_correctatt', 'add');
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     return (
         <div className="fade-in">

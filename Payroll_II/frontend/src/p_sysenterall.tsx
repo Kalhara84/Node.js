@@ -62,13 +62,19 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
     async function loadOptions(): Promise<void> {
         try {
             const data = await call<{ types: number[] }>('/options');
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setTypes(data.types);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoadingOptions(false);
+            if (alive()) {
+                setLoadingOptions(false);
+            }
         }
     }
 
@@ -81,7 +87,9 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         setError('');
         try {
             const data = await call<DisplayResponse>(`/display?sysrtp=${encodeURIComponent(targetType)}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
 
             const existing: GridRow[] = data.rows.map((r, idx) => ({
                 key: `existing-${r.syssno}-${idx}`,
@@ -112,10 +120,14 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
             setDisplayedType(data.sysrtp);
             setRows([...existing, ...extras]);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoadingGrid(false);
+            if (alive()) {
+                setLoadingGrid(false);
+            }
         }
     }
 
@@ -133,7 +145,9 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
 
     function updateField(index: number, field: keyof Pick<GridRow, 'sysrno' | 'sysdes' | 'sysdes1' | 'sysdes2' | 'sysdes3' | 'syssin' | 'systam'>, value: string): void {
         setRows((prev) => {
-            if (!prev) return prev;
+            if (!prev) {
+                return prev;
+            }
             const next = [...prev];
             next[index] = { ...next[index], [field]: value };
             return next;
@@ -141,7 +155,9 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
     }
 
     async function handleSave(): Promise<void> {
-        if (!rows || displayedType === null) return;
+        if (!rows || displayedType === null) {
+            return;
+        }
         setError('');
         setNotice('');
         setSaving(true);
@@ -160,7 +176,9 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
                     systam: r.systam,
                 })),
             });
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setNotice(res.message);
             await Promise.all([
                 loadOptions(),
@@ -168,10 +186,14 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
             ]);
             setExtraLines('0');
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setSaving(false);
+            if (alive()) {
+                setSaving(false);
+            }
         }
     }
 
@@ -188,7 +210,9 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         || can(permissionScreen, 'amend')
         || can(permissionScreen, 'delete');
 
-    if (loadingOptions) return <Loading />;
+    if (loadingOptions) {
+        return <Loading />;
+    }
 
     return (
         <div className="fade-in">

@@ -2,11 +2,11 @@ import type { RequestHandler } from 'express';
 import { pool } from './db';
 import { wrap } from './middleware';
 
-export type Rights = { 
-    view: boolean; 
-    add: boolean; 
-    amend: boolean; 
-    delete: boolean 
+export type Rights = {
+    view: boolean;
+    add: boolean;
+    amend: boolean;
+    delete: boolean
 };
 export type EmployeePermissions = Rights;
 
@@ -16,23 +16,23 @@ export type Access = { admin: boolean } & Record<Screen, Rights>;
 
 // Keep defaults for existing routes; additional page keys come from the database.
 const BUILTIN_SCREENS = [
-    'dashboard', 
-    'employees', 
-    'programs', 
-    'users', 
+    'dashboard',
+    'employees',
+    'programs',
+    'users',
     'rights'
 ];
 
 const allRights: Rights = {
-    view: true, 
-    add: true, 
-    amend: true, 
-    delete: true 
+    view: true,
+    add: true,
+    amend: true,
+    delete: true
 };
 
 export async function accountAccess(id: number): Promise<Access | null> {
     const user = (await pool.query(
-        'SELECT usdactive,usdadmin FROM usdmast WHERE usdsno=$1', 
+        'SELECT usdactive,usdadmin FROM usdmast WHERE usdsno=$1',
         [id])).rows[0];
     if (!user || user.usdactive !== 'Y') {
         return null;
@@ -48,9 +48,9 @@ export async function accountAccess(id: number): Promise<Access | null> {
       WHERE p.prgapp='payroll-web'`, [id, !!user.usdadmin])).rows;
 
     const access = { admin: !!user.usdadmin } as Access;
-   
+
     const names = new Set([...BUILTIN_SCREENS, ...rights.map(row => row.prgnam)]);
-    
+
     for (const s of names) {
         // Never treat special object fields as page permissions.
         if (typeof s !== 'string' || ['admin', '__proto__', 'constructor', 'prototype'].includes(s)) {
@@ -74,9 +74,9 @@ export async function accountAccess(id: number): Promise<Access | null> {
 }
 
 export const requireActiveAccount: RequestHandler = wrap(async (req, res, next) => {
-    
+
     const access = await accountAccess(req.user!.sub);
-    
+
     if (!access) {
         res.status(401).json(
             { message: 'Account is inactive or no longer exists' }
@@ -102,10 +102,10 @@ export function requireEmployee(action: keyof EmployeePermissions): RequestHandl
 // Allow the request only when the user has the right on the screen (or on any of the given screens)
 export function requireScreen(screen: Screen | Screen[], action: keyof Rights = 'view'): RequestHandler {
     const screens = Array.isArray(screen) ? screen : [screen];
-    
+
     return wrap(async (req, res, next) => {
         const access: Access | null = res.locals.access ?? (res.locals.access = await accountAccess(req.user!.sub));
-       
+
         if (!access) {
             res.status(401).json(
                 { message: 'Account is inactive or no longer exists' }
@@ -119,7 +119,7 @@ export function requireScreen(screen: Screen | Screen[], action: keyof Rights = 
             );
             return;
         }
-        
+
         next();
     });
 

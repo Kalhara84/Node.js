@@ -7,21 +7,21 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
-type TypeOption = { 
-    sysrno: string; 
-    sysdes: string 
+type TypeOption = {
+    sysrno: string;
+    sysdes: string
 };
-type LocationOption = { 
-    locsno: number; 
-    locnam: string | null 
+type LocationOption = {
+    locsno: number;
+    locnam: string | null
 };
-type DepartmentOption = { 
-    depsno: number; depdes: 
-    string | null 
+type DepartmentOption = {
+    depsno: number; depdes:
+    string | null
 };
-type SysOption = { 
-    syssno: number; 
-    sysdes: string 
+type SysOption = {
+    syssno: number;
+    sysdes: string
 };
 
 type OptionsData = {
@@ -53,16 +53,24 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
 
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
-    if (!period) return '';
+    if (!period) {
+        return '';
+    }
     const d = new Date(`${period}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return period;
+    if (Number.isNaN(d.getTime())) {
+        return period;
+    }
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
 // Column header for amount/days/minutes based on selected type
 function amountLabel(sysrno: string): string {
-    if (sysrno === '112') return 'Days';
-    if (sysrno === '110' || sysrno === '111') return 'MIN';
+    if (sysrno === '112') {
+        return 'Days';
+    }
+    if (sysrno === '110' || sysrno === '111') {
+        return 'MIN';
+    }
     return 'Amount';
 }
 
@@ -106,13 +114,19 @@ export default function Noptrn() {
         void (async () => {
             try {
                 const data = await call<OptionsData>('/options');
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setOptions(data);
             } catch (e) {
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setError(errMsg(e));
             } finally {
-                if (alive()) setLoadingOptions(false);
+                if (alive()) {
+                    setLoadingOptions(false);
+                }
             }
         })();
     }, [alive]);
@@ -149,15 +163,25 @@ export default function Noptrn() {
         }
 
         const params = new URLSearchParams({ sysrno });
-        if (locMode === 'select' && locsno) params.set('locsno', locsno);
-        if (depMode === 'select' && depsno) params.set('depsno', depsno);
-        if (secMode === 'select' && secsno) params.set('secsno', secsno);
-        if (areMode === 'select' && aresno) params.set('aresno', aresno);
+        if (locMode === 'select' && locsno) {
+            params.set('locsno', locsno);
+        }
+        if (depMode === 'select' && depsno) {
+            params.set('depsno', depsno);
+        }
+        if (secMode === 'select' && secsno) {
+            params.set('secsno', secsno);
+        }
+        if (areMode === 'select' && aresno) {
+            params.set('aresno', aresno);
+        }
 
         setLoadingGrid(true);
         try {
             const list = await call<GridRow[]>(`/display?${params.toString()}`);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             const initial: Record<number, string> = {};
             for (const r of list) {
                 initial[r.empsno] =
@@ -167,21 +191,29 @@ export default function Noptrn() {
             setRows(list);
             setDisplayedType(sysrno);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoadingGrid(false);
+            if (alive()) {
+                setLoadingGrid(false);
+            }
         }
     }
 
     async function handleSave(): Promise<void> {
-        if (!rows || !canSave || !displayedType || saving) return;
+        if (!rows || !canSave || !displayedType || saving) {
+            return;
+        }
 
         setError('');
         setNotice('');
 
         for (let i = 0; i < rows.length; i++) {
-            if (!canSaveRow(rows[i])) continue;
+            if (!canSaveRow(rows[i])) {
+                continue;
+            }
             const raw = (amounts[rows[i].empsno] ?? '').replace(/,/g, '').trim();
             if (raw !== '') {
                 const n = Number(raw);
@@ -203,17 +235,23 @@ export default function Noptrn() {
                 })),
             };
             const res = await call<{ count: number; message: string }>('/save', 'POST', payload);
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setNotice(res.message);
             const saved = new Set(editableRows.map(row => row.empsno));
             setRows(current => current?.map(row => saved.has(row.empsno)
                 ? { ...row, needs_add: false, needs_amend: true }
                 : row) ?? null);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setSaving(false);
+            if (alive()) {
+                setSaving(false);
+            }
         }
     }
 

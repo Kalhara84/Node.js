@@ -100,65 +100,149 @@ export default function PDisppayslpAllLangEmpAll() {
     const output = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        call<Options>('/options').then(data => { if (alive()) setOptions(data); }, e => { if (alive()) setError(errMsg(e)); });
+        call<Options>('/options').then(data => {
+            if (alive()) {
+                setOptions(data);
+            }
+        }, e => {
+            if (alive()) {
+                setError(errMsg(e));
+            }
+        });
     }, [alive]);
     useEffect(() => {
-        if (!options) return;
+        if (!options) {
+            return;
+        }
         let cancelled = false;
-        setReport(null); setEmployees([]); setFrom(''); setTo('');
-        if (selected && !department) { setLoadingEmployees(false); return; }
+        setReport(null);
+        setEmployees([]);
+        setFrom('');
+        setTo('');
+        if (selected && !department) {
+            setLoadingEmployees(false);
+            return;
+        }
         setLoadingEmployees(true);
         call<{ employees: Employee[] }>('/employees' + (selected ? '?depsno=' + encodeURIComponent(department) : '')).then(data => {
-            if (cancelled || !alive()) return;
-            setEmployees(data.employees); setFrom(String(data.employees[0]?.empeno ?? '')); setTo(String(data.employees.at(-1)?.empeno ?? ''));
-        }, e => { if (!cancelled && alive()) setError(errMsg(e)); }).finally(() => { if (!cancelled && alive()) setLoadingEmployees(false); });
-        return () => { cancelled = true; };
+            if (cancelled || !alive()) {
+                return;
+            }
+            setEmployees(data.employees);
+            setFrom(String(data.employees[0]?.empeno ?? ''));
+            setTo(String(data.employees.at(-1)?.empeno ?? ''));
+        }, e => {
+            if (!cancelled && alive()) {
+                setError(errMsg(e));
+            }
+        }).finally(() => {
+            if (!cancelled && alive()) {
+                setLoadingEmployees(false);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [alive, options, selected, department]);
 
     async function display() {
-        setError(''); setReport(null);
-        if (!can(screen)) { setError('You do not have permission to view multilingual pay slips'); return; }
-        if ((selected && !department) || !from || !to) { setError('Please select the department and employee range'); return; }
-        if (Number(from) > Number(to)) { setError('From EMP # must not exceed To EMP #'); return; }
+        setError('');
+        setReport(null);
+        if (!can(screen)) {
+            setError('You do not have permission to view multilingual pay slips');
+            return;
+        }
+        if ((selected && !department) || !from || !to) {
+            setError('Please select the department and employee range');
+            return;
+        }
+        if (Number(from) > Number(to)) {
+            setError('From EMP # must not exceed To EMP #');
+            return;
+        }
         setLoading(true);
         try {
             const params = new URLSearchParams({ empsno1: from, empsno2: to });
-            if (selected) params.set('depsno', department);
+            if (selected) {
+                params.set('depsno', department);
+            }
             const data = await call<Report>('/display?' + params);
-            if (alive()) setReport(data);
-        } catch (e) { if (alive()) setError(errMsg(e)); }
-        finally { if (alive()) setLoading(false); }
+            if (alive()) {
+                setReport(data);
+            }
+        } catch (e) {
+            if (alive()) {
+                setError(errMsg(e));
+            }
+        }
+        finally {
+            if (alive()) {
+                setLoading(false);
+            }
+        }
     }
 
     async function printSlips() {
-        if (!output.current || !report?.slips.length || !can(screen)) return;
+        if (!output.current || !report?.slips.length || !can(screen)) {
+            return;
+        }
         const popup = window.open('', '_blank');
-        if (!popup) { setError('Please allow the print window to open, then try again.'); return; }
+        if (!popup) {
+            setError('Please allow the print window to open, then try again.');
+            return;
+        }
         const doc = popup.document;
-        doc.title = 'Print Slip'; doc.documentElement.lang = 'en';
-        const charset = doc.createElement('meta'); charset.setAttribute('charset', 'UTF-8'); doc.head.append(charset);
-        const style = doc.createElement('style'); style.textContent = printCss + 'body{margin:0}'; doc.head.append(style);
-        const content = doc.importNode(output.current, true); doc.body.append(content);
+        doc.title = 'Print Slip';
+        doc.documentElement.lang = 'en';
+        const charset = doc.createElement('meta');
+        charset.setAttribute('charset', 'UTF-8');
+        doc.head.append(charset);
+        const style = doc.createElement('style');
+        style.textContent = printCss + 'body{margin:0}';
+        doc.head.append(style);
+        const content = doc.importNode(output.current, true);
+        doc.body.append(content);
         // Force font discovery before waiting for Sinhala/Tamil font shaping.
         void doc.body.offsetHeight;
         await doc.fonts.ready;
-        if (!popup.closed) { popup.focus(); popup.print(); }
+        if (!popup.closed) {
+            popup.focus();
+            popup.print();
+        }
     }
 
-    if (!options && !error) return <Loading />;
+    if (!options && !error) {
+        return <Loading />;
+    }
     return <div className="fade-in">
         <div className="d-flex justify-content-between align-items-center mb-3"><div>
             <h4 className="mb-0 fw-semibold">Multilingual Pay Slips</h4><div className="small text-muted">English, Sinhala and Tamil · Two slips per A4 page</div>
-        </div><button className="btn btn-outline-secondary btn-sm" disabled={loading} onClick={() => { setSelected(false); setDepartment(''); setReport(null); setError(''); setFrom(String(employees[0]?.empeno ?? '')); setTo(String(employees.at(-1)?.empeno ?? '')); }}>Reload</button></div>
+        </div><button className="btn btn-outline-secondary btn-sm" disabled={loading} onClick={() => {
+            setSelected(false);
+            setDepartment('');
+            setReport(null);
+            setError('');
+            setFrom(String(employees[0]?.empeno ?? ''));
+            setTo(String(employees.at(-1)?.empeno ?? ''));
+        }}>Reload</button></div>
         {error && <AlertBox message={error} />}
-        <form className="card-soft mb-3" onSubmit={e => { e.preventDefault(); void display(); }}><div className="card-head"><i className="bi bi-funnel"></i> Pay Slip Filters</div>
+        <form className="card-soft mb-3" onSubmit={e => {
+            e.preventDefault();
+            void display();
+        }}><div className="card-head"><i className="bi bi-funnel"></i> Pay Slip Filters</div>
             <div className="card-body-pad"><div className="row g-3">
                 <div className="col-md-4"><div className="d-flex gap-3 mb-2"><span className="form-label mb-0">Department</span>
-                    {[false,true].map(value => <label key={String(value)}><input type="radio" name="departmentMode" className="form-check-input me-1" checked={selected === value} disabled={loading} onChange={() => { setSelected(value); setDepartment(''); }} />{value ? 'Select' : 'All'}</label>)}</div>
+                    {[false, true].map(value => <label key={String(value)}><input type="radio" name="departmentMode" className="form-check-input me-1" checked={selected === value} disabled={loading} onChange={() => {
+                        setSelected(value);
+                        setDepartment('');
+                    }} />{value ? 'Select' : 'All'}</label>)}</div>
                     {selected ? <Select aria-label="Department" value={department} disabled={loading} onChange={e => setDepartment(e.target.value)}><option value="">-- Select Department --</option>{options?.departments.map(d => <option key={d.depsno} value={d.depsno}>{d.depdes}</option>)}</Select> : <div className="small text-muted">All departments included</div>}
                 </div>
-                {(['From','To'] as const).map(label => <div className="col-md-4" key={label}><label className="form-label" htmlFor={'ml' + label}>{label} EMP # *</label>
-                    <Select id={'ml' + label} value={label === 'From' ? from : to} disabled={loading || loadingEmployees} onChange={e => { (label === 'From' ? setFrom : setTo)(e.target.value); setReport(null); }}>
+                {(['From', 'To'] as const).map(label => <div className="col-md-4" key={label}><label className="form-label" htmlFor={'ml' + label}>{label} EMP # *</label>
+                    <Select id={'ml' + label} value={label === 'From' ? from : to} disabled={loading || loadingEmployees} onChange={e => {
+                        (label === 'From' ? setFrom : setTo)(e.target.value);
+                        setReport(null);
+                    }}>
                         <option value="">-- Select Employee --</option>{employees.map(employee => <option key={employee.empeno} value={employee.empeno}>{employee.empeno} - {employee.empnam}</option>)}
                     </Select></div>)}
             </div><div className="d-flex justify-content-end gap-2 mt-3"><button className="btn btn-primary" disabled={loading || loadingEmployees || !employees.length}>{loading ? 'Loading...' : 'DISPLAY'}</button>

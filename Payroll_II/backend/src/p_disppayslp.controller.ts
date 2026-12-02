@@ -43,8 +43,12 @@ function requiredId(value: unknown, label: string): number {
 
 // Categorize transaction type code into EARNINGS, DEDUCTIONS, or OTHERS
 function categoryFor(trntyp: string): PaySlipSection['category'] {
-    if (trntyp >= '001' && trntyp <= '050') return 'EARNINGS';
-    if (trntyp >= '051' && trntyp <= '089') return 'DEDUCTIONS';
+    if (trntyp >= '001' && trntyp <= '050') {
+        return 'EARNINGS';
+    }
+    if (trntyp >= '051' && trntyp <= '089') {
+        return 'DEDUCTIONS';
+    }
     return 'OTHERS';
 }
 
@@ -160,14 +164,19 @@ export const PDisppayslpController = {
             ),
         ]);
 
-        if (!empRes.rows.length) { res.status(404).json({ message: 'Active employee not found in the selected department' }); return; }
+        if (!empRes.rows.length) {
+            res.status(404).json({ message: 'Active employee not found in the selected department' });
+            return;
+        }
 
         const sections: PaySlipSection[] = [];
         let current: PaySlipSection | null = null;
 
         for (const row of trnRes.rows) {
             const trntyp = String(row.trntyp ?? '').trim();
-            if (!isPaySlipType(trntyp)) continue;
+            if (!isPaySlipType(trntyp)) {
+                continue;
+            }
 
             const category = categoryFor(trntyp);
             if (!current || current.category !== category) {

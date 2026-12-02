@@ -16,22 +16,40 @@ async function fixture(context, options = {}) {
     context.mock.method(pool, 'query', async (sql, values) => {
         const text = sql.trim();
         calls.push({ sql: text, values });
-        if (text.startsWith('SELECT syssno FROM a_sysmast')) return { rows: [], rowCount: options.invalidScope ? 1 : 2 };
-        if (text.includes('sysrtp=32')) return { rows: [{ syssno: 32, sysdes: 'Program' }] };
-        if (text.includes('sysrtp=33')) return { rows: [{ syssno: 33, sysdes: 'Setup' }] };
-        if (text.includes('FROM s_locmast')) return { rows: [{ locsno: 1, locnam: 'Main' }] };
-        if (text.startsWith('INSERT') && options.duplicate) throw Object.assign(new Error('duplicate'), { code: '23505' });
-        if (text.startsWith('INSERT INTO a_sysmast')) return { rows: [{ syssno: 40 }] };
-        if (text.startsWith('UPDATE') && options.missing) return { rows: [] };
+        if (text.startsWith('SELECT syssno FROM a_sysmast')) {
+            return { rows: [], rowCount: options.invalidScope ? 1 : 2 };
+        }
+        if (text.includes('sysrtp=32')) {
+            return { rows: [{ syssno: 32, sysdes: 'Program' }] };
+        }
+        if (text.includes('sysrtp=33')) {
+            return { rows: [{ syssno: 33, sysdes: 'Setup' }] };
+        }
+        if (text.includes('FROM s_locmast')) {
+            return { rows: [{ locsno: 1, locnam: 'Main' }] };
+        }
+        if (text.startsWith('INSERT') && options.duplicate) {
+            throw Object.assign(new Error('duplicate'), { code: '23505' });
+        }
+        if (text.startsWith('INSERT INTO a_sysmast')) {
+            return { rows: [{ syssno: 40 }] };
+        }
+        if (text.startsWith('UPDATE') && options.missing) {
+            return { rows: [] };
+        }
         return { rows: [program] };
     });
     context.mock.method(pool, 'connect', async () => ({
         async query(sql, values) {
             calls.push({ sql, values });
-            if (sql.startsWith('DELETE FROM prgmast') && options.failDelete) throw new Error('Database write failed');
+            if (sql.startsWith('DELETE FROM prgmast') && options.failDelete) {
+                throw new Error('Database write failed');
+            }
             return { rows: [], rowCount: options.missing ? 0 : 1 };
         },
-        release() { released = true; }
+        release() {
+            released = true;
+        }
     }));
 
     const app = express();

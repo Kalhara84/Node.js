@@ -5,7 +5,7 @@ import PDisppayslp from './p_disppayslp.tsx';
 import PPayrolsht from './p_payrolsht.tsx';
 import PPtrenterall from './p_ptrenterall.tsx';
 import HstnewPayslip from './hstnew_payslip.tsx';
-export interface PageProps {params: string[];}
+export interface PageProps { params: string[]; }
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { logo } from './assets/index.ts';
@@ -148,7 +148,7 @@ const ROUTES: Route[] = [
     { path: '/a_holenter', page: Holidays, screen: 'a_holm' },
     { path: '/a_holentergrid', page: Holentergri, screen: 'a_holm', requiredAction: 'add' },
     { path: '/a_inqempatt', page: Attendance, screen: 'a_inqempatt' },
-    
+
     // Public routes (no login required)
     { path: '/login', page: Login, public: true },
 
@@ -303,7 +303,9 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
     });
 
     useEffect(() => {
-        if (!ancestorKey) return;
+        if (!ancestorKey) {
+            return;
+        }
         setOpenIds((prev) => {
             const next = { ...prev };
             for (const id of ancestorKey.split(',')) {

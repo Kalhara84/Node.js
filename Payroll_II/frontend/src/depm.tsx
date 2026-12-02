@@ -156,10 +156,14 @@ export default function Depm() {
         setError('');
         try {
             const list = await call<DepartmentRow[]>();
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setRows(list);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
             if (alive()) {
@@ -173,7 +177,9 @@ export default function Depm() {
     }, []);
 
     function openAdd(): void {
-        if (!can('depm', 'add')) return;
+        if (!can('depm', 'add')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(null);
@@ -181,7 +187,9 @@ export default function Depm() {
     }
 
     function openRow(row: DepartmentRow, nextMode: 'edit' | 'view'): void {
-        if (!can('depm', nextMode === 'edit' ? 'amend' : 'view')) return;
+        if (!can('depm', nextMode === 'edit' ? 'amend' : 'view')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(row);
@@ -189,24 +197,32 @@ export default function Depm() {
     }
 
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
-        if (!can('depm', activeRow ? 'amend' : 'add')) return;
+        if (!can('depm', activeRow ? 'amend' : 'add')) {
+            return;
+        }
         setBusy(true);
         setNotice('');
         try {
             if (activeRow) {
                 await call(`/${activeRow.depsno}`, 'PUT', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Department updated.');
             } else {
                 await call('', 'POST', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Department created.');
             }
             setMode(null);
             setActiveRow(null);
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setFormError(errMsg(e));
         } finally {
             if (alive()) {
@@ -216,20 +232,26 @@ export default function Depm() {
     }
 
     async function handleDelete(row: DepartmentRow): Promise<void> {
-        if (!can('depm', 'delete')) return;
+        if (!can('depm', 'delete')) {
+            return;
+        }
         const ok = await confirmModal({
             title: 'Delete Department',
             message: `Delete department ${row.depdep}${row.depdes ? ` (${row.depdes})` : ''}?`,
             confirmText: 'Delete',
         });
-        if (!ok) return;
+        if (!ok) {
+            return;
+        }
 
         setBusy(true);
         setNotice('');
         setError('');
         try {
             await call(`/${row.depsno}`, 'DELETE');
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (activeRow?.depsno === row.depsno) {
                 setMode(null);
                 setActiveRow(null);
@@ -237,7 +259,9 @@ export default function Depm() {
             setNotice('Department deleted.');
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
             if (alive()) {
@@ -249,10 +273,10 @@ export default function Depm() {
     const q = search.trim().toLowerCase();
     const filtered = q
         ? rows.filter(
-              (r) =>
-                  r.depdep.toLowerCase().includes(q) ||
-                  (r.depdes ?? '').toLowerCase().includes(q)
-          )
+            (r) =>
+                r.depdep.toLowerCase().includes(q) ||
+                (r.depdes ?? '').toLowerCase().includes(q)
+        )
         : rows;
 
     return (

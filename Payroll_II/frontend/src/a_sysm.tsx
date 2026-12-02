@@ -54,7 +54,9 @@ function Editor({
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
-        if (view || busy) return;
+        if (view || busy) {
+            return;
+        }
 
         const body = Object.fromEntries(new FormData(event.currentTarget));
         const rtpRaw = String(body.sysrtp ?? '').trim();
@@ -186,13 +188,19 @@ export default function ASysm() {
         setError('');
         try {
             const list = await call<ParamMasterRow[]>();
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setRows(list);
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setLoading(false);
+            if (alive()) {
+                setLoading(false);
+            }
         }
     }
 
@@ -201,7 +209,9 @@ export default function ASysm() {
     }, []);
 
     function openAdd(): void {
-        if (!can('a_sysm', 'add')) return;
+        if (!can('a_sysm', 'add')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(null);
@@ -209,7 +219,9 @@ export default function ASysm() {
     }
 
     function openRow(row: ParamMasterRow, nextMode: 'edit' | 'view'): void {
-        if (!can('a_sysm', nextMode === 'edit' ? 'amend' : 'view')) return;
+        if (!can('a_sysm', nextMode === 'edit' ? 'amend' : 'view')) {
+            return;
+        }
         setNotice('');
         setError('');
         setActiveRow(row);
@@ -217,45 +229,61 @@ export default function ASysm() {
     }
 
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
-        if (!can('a_sysm', activeRow ? 'amend' : 'add')) return;
+        if (!can('a_sysm', activeRow ? 'amend' : 'add')) {
+            return;
+        }
         setBusy(true);
         setNotice('');
         try {
             if (activeRow) {
                 await call(`/${activeRow.syssno}`, 'PUT', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Parameter record updated.');
             } else {
                 await call('', 'POST', body);
-                if (!alive()) return;
+                if (!alive()) {
+                    return;
+                }
                 setNotice('Parameter record inserted.');
             }
             setMode(null);
             setActiveRow(null);
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setFormError(errMsg(e));
         } finally {
-            if (alive()) setBusy(false);
+            if (alive()) {
+                setBusy(false);
+            }
         }
     }
 
     async function handleDelete(row: ParamMasterRow): Promise<void> {
-        if (!can('a_sysm', 'delete')) return;
+        if (!can('a_sysm', 'delete')) {
+            return;
+        }
         const ok = await confirmModal({
             title: 'Delete Parameter Record',
             message: `Delete record Type ${row.sysrtp} / No ${row.sysrno} (${row.sysdes})?`,
             confirmText: 'Delete',
         });
-        if (!ok) return;
+        if (!ok) {
+            return;
+        }
 
         setBusy(true);
         setNotice('');
         setError('');
         try {
             await call(`/${row.syssno}`, 'DELETE');
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             if (activeRow?.syssno === row.syssno) {
                 setMode(null);
                 setActiveRow(null);
@@ -263,18 +291,26 @@ export default function ASysm() {
             setNotice('Parameter record deleted.');
             await load();
         } catch (e) {
-            if (!alive()) return;
+            if (!alive()) {
+                return;
+            }
             setError(errMsg(e));
         } finally {
-            if (alive()) setBusy(false);
+            if (alive()) {
+                setBusy(false);
+            }
         }
     }
 
     const recordTypes = Array.from(new Set(rows.map((r) => r.sysrtp))).sort((a, b) => a - b);
     const q = search.trim().toLowerCase();
     const filtered = rows.filter((r) => {
-        if (typeFilter && String(r.sysrtp) !== typeFilter) return false;
-        if (!q) return true;
+        if (typeFilter && String(r.sysrtp) !== typeFilter) {
+            return false;
+        }
+        if (!q) {
+            return true;
+        }
         return (
             String(r.sysrtp).includes(q) ||
             r.sysrno.toLowerCase().includes(q) ||

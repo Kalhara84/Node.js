@@ -9,8 +9,13 @@ function response(admin = true) {
     return {
         locals: { access: { admin } },
         code: 200,
-        status(code) { this.code = code; return this; },
-        json(data) { this.data = data; }
+        status(code) {
+            this.code = code;
+            return this;
+        },
+        json(data) {
+            this.data = data;
+        }
     };
 }
 
@@ -41,7 +46,10 @@ test('user creation validates fields, hashes the password and records the editor
 // Invalid profiles or missing locations must be rejected before an INSERT.
 test('invalid user input and nonexistent locations cannot create accounts', async context => {
     const calls = [];
-    context.mock.method(pool, 'query', async sql => { calls.push(sql); return { rows: [], rowCount: 0 }; });
+    context.mock.method(pool, 'query', async sql => {
+        calls.push(sql);
+        return { rows: [], rowCount: 0 };
+    });
     for (const body of [
         { usdusd: 'toolongusername', usdpwd: 'secret' },
         { usdusd: 'user' },
@@ -87,15 +95,23 @@ function rightsDatabase(context, options = {}) {
     context.mock.method(pool, 'connect', async () => ({
         async query(sql, values) {
             calls.push({ sql: sql.trim(), values });
-            if (sql.includes('FOR UPDATE')) return { rows: [{ usdadmin: options.targetAdmin === true }], rowCount: 1 };
-            if (sql.startsWith('SELECT prgsno')) return {
-                rows: [{ prgsno: 21, prglvl: 'S' }, { prgsno: 22, prglvl: 'M' }],
-                rowCount: options.changedPrograms ? 1 : 2
-            };
-            if (sql.includes('INSERT') && options.failWrite) throw new Error('Write failed');
+            if (sql.includes('FOR UPDATE')) {
+                return { rows: [{ usdadmin: options.targetAdmin === true }], rowCount: 1 };
+            }
+            if (sql.startsWith('SELECT prgsno')) {
+                return {
+                    rows: [{ prgsno: 21, prglvl: 'S' }, { prgsno: 22, prglvl: 'M' }],
+                    rowCount: options.changedPrograms ? 1 : 2
+                };
+            }
+            if (sql.includes('INSERT') && options.failWrite) {
+                throw new Error('Write failed');
+            }
             return { rows: [], rowCount: 1 };
         },
-        release() { released = true; }
+        release() {
+            released = true;
+        }
     }));
     return { calls, released: () => released };
 }
@@ -130,7 +146,10 @@ test('clearing program rights deletes only the submitted user/program pairs', as
 // Invalid rights must not begin a transaction.
 test('invalid program rights fail before acquiring a connection', async context => {
     let connected = false;
-    context.mock.method(pool, 'connect', async () => { connected = true; throw new Error('Unexpected connection'); });
+    context.mock.method(pool, 'connect', async () => {
+        connected = true;
+        throw new Error('Unexpected connection');
+    });
     for (const rows of [
         [rights().rows[0], rights().rows[0]],
         [{ ...rights().rows[0], usryn: 'yes' }]
@@ -168,7 +187,10 @@ test('clearing administrator rights preserves explicit denial instead of restori
 
 test('ordinary account creators cannot promote a new user to administrator', async context => {
     let queried = false;
-    context.mock.method(pool, 'query', async () => { queried = true; throw new Error('Unexpected write'); });
+    context.mock.method(pool, 'query', async () => {
+        queried = true;
+        throw new Error('Unexpected write');
+    });
     const res = response(false);
     await ProgramController.createUser(request({ usdusd: 'newuser', usdpwd: 'secret', usdadmin: 'true' }), res);
     assert.equal(res.code, 403);
@@ -177,7 +199,10 @@ test('ordinary account creators cannot promote a new user to administrator', asy
 
 test('an administrator can choose another account role and disable another administrator', async context => {
     let values;
-    context.mock.method(pool, 'query', async (sql, args) => { values = args; return { rows: [{ usdsno: 7, usdadmin: true, usdactive: 'N' }] }; });
+    context.mock.method(pool, 'query', async (sql, args) => {
+        values = args;
+        return { rows: [{ usdsno: 7, usdadmin: true, usdactive: 'N' }] };
+    });
     const res = response();
     await ProgramController.updateUser(request({ usdnam: 'Other admin', usdadmin: 'true', usdactive: 'N' }), res);
     assert.equal(res.code, 200);

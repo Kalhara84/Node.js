@@ -9,7 +9,7 @@ const publicUserColumns = 'usdsno, usdcomsno, usdusd, usduno, usdnam, usdad1, us
 // Check the stored administrator flag before allowing account changes.
 async function isAdministrator(id: number): Promise<boolean> {
     const result = await pool.query(
-        'SELECT 1 FROM usdmast WHERE usdsno=$1 AND usdadmin=true', 
+        'SELECT 1 FROM usdmast WHERE usdsno=$1 AND usdadmin=true',
         [id]
     );
     return !!result.rowCount;
@@ -18,7 +18,7 @@ async function isAdministrator(id: number): Promise<boolean> {
 // Confirm a selected location exists before assigning it to an account.
 async function locationExists(id: unknown): Promise<boolean> {
     const result = await pool.query(
-        'SELECT 1 FROM s_locmast WHERE locsno=$1', 
+        'SELECT 1 FROM s_locmast WHERE locsno=$1',
         [id]
     );
     return !!result.rowCount;
@@ -97,7 +97,7 @@ function validateUser(body: Record<string, unknown>, create: boolean) {
 
 // Validate the rights list sent from the user rights screen
 function validateRights(body: Record<string, unknown>) {
-    
+
     const rows = body.rows;
 
     if (!Array.isArray(rows) || rows.length > 10000) {
@@ -126,9 +126,9 @@ const bodyOf = (req: Request): Record<string, unknown> => req.body ?? {};
 
 // Only an existing admin may create another admin or change an account's admin status.
 function applyRole(req: Request, res: Response, data: Record<string, unknown>): boolean {
-    
+
     const role = bodyOf(req).usdadmin;
-    
+
     if (role === undefined) {
         return true;
     }
@@ -149,10 +149,10 @@ function applyRole(req: Request, res: Response, data: Record<string, unknown>): 
 
 // Check Program Master inputs here and keep SQL values in column order.
 function programValues(body: Record<string, unknown>): { module: number; submodule: number; values: unknown[] } {
-    
+
     const module = integer(body.prgmodsno, 'Module');
     const submodule = integer(body.prgsmdsno, 'Submodule');
-    
+
     if (!['S', 'M'].includes(String(body.prglvl))) {
         fail('Choose Single or Multi level');
     }
@@ -308,16 +308,16 @@ export const ProgramController = {
             );
             // A URL ID from another application's catalog must not delete its rights.
             const program = await client.query(
-                "SELECT prgsno FROM prgmast WHERE prgsno=$1 AND prgapp='payroll-web'", 
+                "SELECT prgsno FROM prgmast WHERE prgsno=$1 AND prgapp='payroll-web'",
                 [id]
             );
             if (program.rowCount) {
                 await client.query(
-                    'DELETE FROM usrmast WHERE usrprgsno=$1', 
+                    'DELETE FROM usrmast WHERE usrprgsno=$1',
                     [id]
                 );
                 await client.query(
-                    "DELETE FROM prgmast WHERE prgsno=$1 AND prgapp='payroll-web'", 
+                    "DELETE FROM prgmast WHERE prgsno=$1 AND prgapp='payroll-web'",
                     [id]
                 );
             }
@@ -394,7 +394,7 @@ export const ProgramController = {
 
         // Update the URL account ID and record the signed-in user making the change.
         const keys = Object.keys(data);
-        
+
         const result = await pool.query(`
             UPDATE usdmast
             SET ${keys.map((key, i) => `${key}=$${i + 1}`).join(',')}, usducdame=$${keys.length + 1}, usdameddt=CURRENT_DATE, usdametime=LOCALTIME
@@ -431,32 +431,32 @@ export const ProgramController = {
     // Update program rights for a user
     async saveRights(req: Request, res: Response): Promise<void> {
         const id = integer(req.params.id, 'User');
-        
+
         const { rows, ids, clear } = validateRights(bodyOf(req));
 
         const client = await pool.connect();
         try {
             // Keep the selected user and program list stable while saving all rights.
             await client.query('BEGIN');
-            
+
             await client.query(
                 'LOCK TABLE prgmast IN SHARE MODE'
             );
-            
+
             const target = await client.query(
-                'SELECT usdadmin FROM usdmast WHERE usdsno=$1 FOR UPDATE', 
+                'SELECT usdadmin FROM usdmast WHERE usdsno=$1 FOR UPDATE',
                 [id]
             );
-            
+
             if (!target.rowCount) {
                 fail('User not found');
             }
 
             const programs = await client.query(
-                "SELECT prgsno, prglvl FROM prgmast WHERE prgsno=ANY($1::int[]) AND prgapp='payroll-web'", 
+                "SELECT prgsno, prglvl FROM prgmast WHERE prgsno=ANY($1::int[]) AND prgapp='payroll-web'",
                 [ids]
             );
-           
+
             if (programs.rowCount !== ids.length) {
                 fail('Program no longer exists; reload');
             }
@@ -467,7 +467,7 @@ export const ProgramController = {
                 if (clear && !target.rows[0].usdadmin) {
                     // Remove only the submitted user/program pairs.
                     await client.query(
-                        'DELETE FROM usrmast WHERE usrusdsno=$1 AND usrprgsno=$2', 
+                        'DELETE FROM usrmast WHERE usrusdsno=$1 AND usrprgsno=$2',
                         [id, row.prgsno]
                     );
                     continue;
@@ -475,10 +475,10 @@ export const ProgramController = {
 
                 // Single programs use View only; Multi programs allow all four independent ticks.
                 const level = levels.get(Number(row.prgsno));
-                
+
                 // Explicit No flags keep restrictions effective even when the account is an admin.
                 const values = rightFlags.map((flag, i) => !clear && (level === 'M' || (level === 'S' && i === 0)) ? row[flag] : 'n');
-                
+
                 await client.query(`
                     INSERT INTO usrmast(usrusdsno, usrprgsno, usryn, usraddyn, usrameyn, usrdelyn, usrucdnew, usrentddt, usrenttime)
                     VALUES($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, LOCALTIME)

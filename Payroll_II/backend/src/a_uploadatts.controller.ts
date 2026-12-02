@@ -16,7 +16,9 @@ export interface ParsedPunchRow {
 
 // Validate real YYYY-MM-DD calendar date
 function isValidDate(value: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
     const [y, m, d] = value.split('-').map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d));
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
@@ -26,11 +28,15 @@ function isValidDate(value: string): boolean {
 function normalizeTime(value: string): string | null {
     const trimmed = value.trim();
     const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
-    if (!match) return null;
+    if (!match) {
+        return null;
+    }
     const hh = Number(match[1]);
     const mm = Number(match[2]);
     const ss = match[3] ? Number(match[3]) : 0;
-    if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) return null;
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) {
+        return null;
+    }
     return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
 
@@ -64,7 +70,9 @@ async function parseAndValidate(content: string): Promise<{
 
     for (let i = 0; i < rawLines.length; i += 1) {
         const line = rawLines[i].trim();
-        if (!line) continue;
+        if (!line) {
+            continue;
+        }
 
         const lineNo = i + 1;
         let macCode = NaN;
@@ -193,7 +201,9 @@ async function parseAndValidate(content: string): Promise<{
         }
 
         for (const row of parsed) {
-            if (row.status !== 'valid' || row.macCode === null) continue;
+            if (row.status !== 'valid' || row.macCode === null) {
+                continue;
+            }
             const key = `${row.macCode}|${row.date}|${row.time}`;
             if (existingSet.has(key)) {
                 row.status = 'duplicate';
@@ -206,9 +216,15 @@ async function parseAndValidate(content: string): Promise<{
     let duplicateCount = 0;
     let errorCount = 0;
     for (const row of parsed) {
-        if (row.status === 'valid') validCount += 1;
-        else if (row.status === 'duplicate') duplicateCount += 1;
-        else errorCount += 1;
+        if (row.status === 'valid') {
+            validCount += 1;
+        }
+        else if (row.status === 'duplicate') {
+            duplicateCount += 1;
+        }
+        else {
+            errorCount += 1;
+        }
     }
 
     return {

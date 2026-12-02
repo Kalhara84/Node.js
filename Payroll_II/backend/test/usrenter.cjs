@@ -6,32 +6,51 @@ const programRouter = require('./route-fixture.cjs')();
 const { pool } = require('../dist/db');
 
 const programs = [{ prgsno: 21, prglvl: 'S' }, { prgsno: 22, prglvl: 'M' }];
-const body = () => ({ usrusdsno: '7', modopt: 'S', smodopt: 'S', modsno: '32', submodsno: '33', save: true,
-    hcount: 2, prgsno: [21, 22], usryn: ['y', 'y'], usraddyn: ['y', 'y'], usrameyn: ['y', 'n'], usrdelyn: ['y', 'y'] });
+const body = () => ({
+    usrusdsno: '7', modopt: 'S', smodopt: 'S', modsno: '32', submodsno: '33', save: true,
+    hcount: 2, prgsno: [21, 22], usryn: ['y', 'y'], usraddyn: ['y', 'y'], usrameyn: ['y', 'n'], usrdelyn: ['y', 'y']
+});
 
 async function fixture(context, options = {}) {
     const calls = [];
     let released = false;
     context.mock.method(pool, 'query', async (sql, values) => {
         calls.push({ sql, values });
-        if (sql.includes('usdactive')) return { rows: [{ usdactive: 'Y', usdadmin: options.admin !== false }] };
-        if (sql.includes('FROM prgmast p LEFT JOIN usrmast r')) return { rows: options.rights ?? [] };
-        if (sql.includes('FROM usdmast')) return { rows: [{ usdsno: 7, usdusd: 'USER7', usdnam: 'Test user' }] };
+        if (sql.includes('usdactive')) {
+            return { rows: [{ usdactive: 'Y', usdadmin: options.admin !== false }] };
+        }
+        if (sql.includes('FROM prgmast p LEFT JOIN usrmast r')) {
+            return { rows: options.rights ?? [] };
+        }
+        if (sql.includes('FROM usdmast')) {
+            return { rows: [{ usdsno: 7, usdusd: 'USER7', usdnam: 'Test user' }] };
+        }
         return { rows: programs };
     });
     context.mock.method(pool, 'connect', async () => ({
         async query(sql, values) {
             calls.push({ sql, values });
-            if (sql.includes('FOR UPDATE')) return { rowCount: 1, rows: [{ usdadmin: options.targetAdmin === true }] };
-            if (sql.startsWith('SELECT p.*')) return { rows: options.programs ?? programs };
-            if (sql.startsWith('INSERT') && options.failSave) throw new Error('Database write failed');
+            if (sql.includes('FOR UPDATE')) {
+                return { rowCount: 1, rows: [{ usdadmin: options.targetAdmin === true }] };
+            }
+            if (sql.startsWith('SELECT p.*')) {
+                return { rows: options.programs ?? programs };
+            }
+            if (sql.startsWith('INSERT') && options.failSave) {
+                throw new Error('Database write failed');
+            }
             return { rowCount: 1, rows: [] };
         },
-        release() { released = true; },
+        release() {
+            released = true;
+        },
     }));
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => { req.user = { sub: 1, usr: 'ADMIN' }; next(); });
+    app.use((req, _res, next) => {
+        req.user = { sub: 1, usr: 'ADMIN' };
+        next();
+    });
     app.use(programRouter);
     app.use((error, _req, res, _next) => res.status(error.status ?? 500).json({ message: error.message }));
     const server = app.listen(0, '127.0.0.1');
@@ -59,9 +78,11 @@ test('ordinary users cannot check or change user rights through direct API calls
 });
 
 test('delegated non-admin can list all targets and assign rights to an ordinary user', async context => {
-    const api = await fixture(context, { admin: false, targetAdmin: false, rights: [
-        { prgnam: 'rights', prglvl: 'M', usryn: 'y', usraddyn: 'n', usrameyn: 'y', usrdelyn: 'n' }
-    ] });
+    const api = await fixture(context, {
+        admin: false, targetAdmin: false, rights: [
+            { prgnam: 'rights', prglvl: 'M', usryn: 'y', usraddyn: 'n', usrameyn: 'y', usrdelyn: 'n' }
+        ]
+    });
     assert.equal((await api.get('/usrenter/users')).status, 200);
     assert.equal((await api.get('/lookups')).status, 200);
     assert.equal((await api.send(null, '?usrusdsno=7&modopt=A&smodopt=A')).status, 200);
