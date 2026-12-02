@@ -7,6 +7,45 @@ interface ExcelRowInput {
     trnamt?: unknown;
 }
 
+function matchingType(header: unknown, selected: unknown, types: Array<{ sysrno: string; sysdes: string }>) {
+    const value = String(header ?? '').trim().toLowerCase();
+    if (!value) {
+        fail('Excel cell B1 must contain a transaction type code or name');
+    }
+    const matches = types.filter(type => String(type.sysrno).trim().toLowerCase() === value ||
+        String(type.sysdes).trim().toLowerCase() === value ||
+        (/^\d+$/.test(value) && /^\d+$/.test(String(type.sysrno).trim()) && Number(type.sysrno) === Number(value)));
+    if (matches.length !== 1) {
+        fail('Excel cell B1 must match exactly one configured transaction type');
+    }
+    const type = matches[0];
+    if (requiredType(selected) !== String(type.sysrno).trim()) {
+        fail('Selected transaction type does not match Excel cell B1');
+    }
+    return type;
+}
+
+function validatedRows(input: unknown): Array<{ empeno: number; trnamt: number }> {
+    if (!Array.isArray(input) || input.length === 0 || input.length > 10000) {
+        fail('Excel must contain between 1 and 10000 employee rows');
+    }
+    const seen = new Set<number>();
+    return input.map((row: ExcelRowInput, index: number) => {
+        if (!row || typeof row !== 'object') {
+            fail(`Invalid Excel row ${index + 2}`);
+        }
+        const empeno = parseEmpNo(row.empeno);
+        if (empeno === null) {
+            fail(`Invalid employee number at Excel row ${index + 2}`);
+        }
+        if (seen.has(empeno)) {
+            fail(`Duplicate employee number ${empeno}`);
+        }
+        seen.add(empeno);
+        return { empeno, trnamt: parseAmount(row.trnamt) };
+    });
+}
+
 // Validate transaction type code
 function requiredType(value: unknown): string {
     const code = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
@@ -32,8 +71,8 @@ function parseEmpNo(value: unknown): number | null {
 // Parse numeric transaction amount
 function parseAmount(value: unknown): number {
     const raw = String(value ?? '').replace(/,/g, '').trim();
-    if (!raw) {
-        return 0;
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) {
+        fail('Amount is required and must have at most two decimal places');
     }
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0 || n > 9999999999.99) {
@@ -71,37 +110,35 @@ export const UpdtrnExcelController = {
         const body = req.body ?? {};
         const sysrno = requiredType(body.sysrno);
         const headerType = typeof body.headerType === 'string' ? body.headerType.trim() : String(body.headerType ?? '').trim();
-        const rows = Array.isArray(body.rows) ? (body.rows as ExcelRowInput[]) : null;
-        if (!rows) {
-            fail('Excel rows are required');
-        }
+        const rows = validatedRows(body.rows);
 
         const typeRes = await pool.query(
             `SELECT sysrno, sysdes
              FROM p_sysmast
-             WHERE sysrtp = 4 AND sysrno = $1
-             LIMIT 1`,
-            [sysrno]
+             WHERE sysrtp = 4`
         );
         if (!typeRes.rowCount) {
             fail('No Transaction type selected!');
         }
 
-        const sysdes = String(typeRes.rows[0].sysdes ?? '').trim();
-        const warning =
-            headerType && sysdes !== headerType
-                ? `Excel header (B1) is "${headerType}", which differs from selected type "${sysdes}". Please verify before saving.`
-                : null;
+        const type = matchingType(headerType, sysrno, typeRes.rows);
+        const sysdes = String(type.sysdes ?? '').trim();
+        const warning = null;
 
         const empRes = await pool.query(
-            `SELECT empsno, empeno, empnam
-             FROM p_empmast`
+            `SELECT empsno, empeno, empnam, empactflg
+             FROM p_empmast WHERE empeno = ANY($1::integer[])`,
+            [rows.map(row => row.empeno)]
         );
-        const empMap = new Map<number, { empsno: number; empnam: string }>();
+        const empMap = new Map<number, { empsno: number; empnam: string; active: boolean }>();
         for (const r of empRes.rows) {
+            if (empMap.has(Number(r.empeno))) {
+                fail(`Duplicate employee number ${r.empeno} in employee master. Upload blocked.`);
+            }
             empMap.set(Number(r.empeno), {
                 empsno: Number(r.empsno),
                 empnam: String(r.empnam ?? ''),
+                active: r.empactflg === 'Y',
             });
         }
 
@@ -124,6 +161,12 @@ export const UpdtrnExcelController = {
 
             const empNo = parseEmpNo(rawEmp);
             const emp = empNo !== null ? empMap.get(empNo) : undefined;
+            if (!emp) {
+                fail(`Employee ${rawEmp} does not exist. Upload blocked.`);
+            }
+            if (!emp.active) {
+                fail(`Employee ${rawEmp} is inactive. Upload blocked.`);
+            }
             const trnamt = parseAmount(row.trnamt);
 
             checkedRows.push({
@@ -157,10 +200,7 @@ export const UpdtrnExcelController = {
 
         const body = req.body ?? {};
         const sysrno = requiredType(body.sysrno);
-        const rows = Array.isArray(body.rows) ? (body.rows as ExcelRowInput[]) : null;
-        if (!rows || rows.length === 0) {
-            fail('No rows selected to save');
-        }
+        const rows = validatedRows(body.rows);
 
         const periodRes = await pool.query(
             `SELECT sysdes
@@ -181,28 +221,31 @@ export const UpdtrnExcelController = {
         try {
             await client.query('BEGIN');
 
+            const typeRes = await client.query('SELECT sysrno, sysdes FROM p_sysmast WHERE sysrtp = 4 FOR SHARE');
+            matchingType(body.headerType, sysrno, typeRes.rows);
+
             for (const row of rows) {
                 const rawEmp = String(row.empeno ?? '').trim();
                 const empNo = parseEmpNo(rawEmp);
                 const trnamt = parseAmount(row.trnamt);
 
                 if (empNo === null) {
-                    notFound.push(rawEmp);
-                    continue;
+                    fail(`Invalid employee number ${rawEmp}`);
                 }
 
                 const empRes = await client.query(
-                    `SELECT empsno, empeno
+                    `SELECT empsno, empeno, empactflg
                      FROM p_empmast
-                     WHERE empactflg = 'Y' AND empeno = $1
-                     ORDER BY empeno ASC
-                     LIMIT 1`,
+                     WHERE empeno = $1
+                     FOR SHARE`,
                     [empNo]
                 );
 
-                if (!empRes.rowCount) {
-                    notFound.push(rawEmp);
-                    continue;
+                if (empRes.rowCount !== 1) {
+                    fail(`Employee ${rawEmp} is missing or has duplicate employee numbers. Upload blocked.`);
+                }
+                if (empRes.rows[0].empactflg !== 'Y') {
+                    fail(`Employee ${rawEmp} is inactive. Upload blocked.`);
                 }
 
                 const empsno = Number(empRes.rows[0].empsno);
@@ -213,6 +256,9 @@ export const UpdtrnExcelController = {
                 );
 
                 if (trnRes.rowCount) {
+                    if (!rights.amend) {
+                        throw Object.assign(new Error('You do not have permission to amend existing transactions'), { status: 403 });
+                    }
                     await client.query(
                         `UPDATE p_trnmast
                          SET trnamt = $1,
@@ -223,6 +269,9 @@ export const UpdtrnExcelController = {
                         [trnamt, username, trnRes.rows[0].trnsno]
                     );
                 } else {
+                    if (!rights.add) {
+                        throw Object.assign(new Error('You do not have permission to add transactions'), { status: 403 });
+                    }
                     await client.query(
                         `INSERT INTO p_trnmast (
                             trntyp, trnempsno, trnamt,
@@ -271,8 +320,8 @@ export const UpdtrnExcelController = {
     // Map validation errors to HTTP 400
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
-        if (e.status === 400) {
-            res.status(400).json({ message: e.message });
+        if (e.status === 400 || e.status === 403) {
+            res.status(e.status).json({ message: e.message });
             return;
         }
         next(error);

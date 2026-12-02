@@ -59,6 +59,7 @@ function fmtAmt(value: number): string {
 export default function UpdtrnExcel() {
     const alive = useAlive();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const fileRevision = useRef(0);
     const [types, setTypes] = useState<TypeOption[]>([]);
     const [period, setPeriod] = useState<string | null>(null);
     const [loadingOptions, setLoadingOptions] = useState(true);
@@ -101,12 +102,15 @@ export default function UpdtrnExcel() {
     }, [alive]);
 
     async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
+        const revision = ++fileRevision.current;
         setError('');
         setWarning('');
         setNotice('');
         setRows(null);
         setParsedRows(null);
         setHeaderType('');
+        setSysrno('');
+        setCheckedSysrno('');
 
         const file = e.target.files?.[0];
         if (!file) {
@@ -115,6 +119,9 @@ export default function UpdtrnExcel() {
 
         try {
             const buffer = await file.arrayBuffer();
+            if (!alive() || revision !== fileRevision.current) {
+                return;
+            }
             const wb = XLSX.read(buffer, { type: 'array' });
             const firstSheet = wb.SheetNames[0];
             if (!firstSheet) {
@@ -125,12 +132,20 @@ export default function UpdtrnExcel() {
             const sheetRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
 
             const b1 = String((sheetRows[0] as unknown[] | undefined)?.[1] ?? '').trim();
+            const value = b1.toLowerCase();
+            const matches = types.filter(type => type.sysrno.trim().toLowerCase() === value ||
+                type.sysdes.trim().toLowerCase() === value ||
+                (/^\d+$/.test(value) && /^\d+$/.test(type.sysrno.trim()) && Number(type.sysrno) === Number(value)));
+            if (!b1 || matches.length !== 1) {
+                setError('Excel cell B1 must match exactly one configured transaction type code or name. Upload blocked.');
+                return;
+            }
             const extracted: Array<{ empeno: string; trnamt: string }> = [];
             for (let i = 1; i < sheetRows.length; i += 1) {
                 const r = sheetRows[i] as unknown[];
                 const empeno = String(r?.[0] ?? '').trim();
                 const trnamt = String(r?.[1] ?? '').trim();
-                if (empeno) {
+                if (empeno || trnamt) {
                     extracted.push({ empeno, trnamt });
                 }
             }
@@ -141,9 +156,12 @@ export default function UpdtrnExcel() {
             }
 
             setHeaderType(b1);
+            setSysrno(matches[0].sysrno);
             setParsedRows(extracted);
         } catch (err) {
-            setError(errMsg(err));
+            if (alive() && revision === fileRevision.current) {
+                setError(errMsg(err));
+            }
         }
     }
 
@@ -229,6 +247,7 @@ export default function UpdtrnExcel() {
         try {
             const res = await call<{ updatedCount: number; message: string }>('/save', 'POST', {
                 sysrno: checkedSysrno,
+                headerType,
                 rows: selectedRows.map((r) => ({
                     empeno: r.empeno,
                     trnamt: r.trnamt,
@@ -252,6 +271,7 @@ export default function UpdtrnExcel() {
     }
 
     function handleReload(): void {
+        fileRevision.current++;
         setSysrno('');
         setHeaderType('');
         setParsedRows(null);
@@ -282,7 +302,7 @@ export default function UpdtrnExcel() {
                         Import Excel (Column A: EMP #, Column B: Header Type in B1 &amp; Amounts)
                     </div>
                 </div>
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleReload}>
+                <button type="button" className="btn btn-outline-secondary btn-sm" disabled={checking || saving} onClick={handleReload}>
                     <i className="bi bi-arrow-clockwise me-1"></i>Reload
                 </button>
             </div>
@@ -306,6 +326,7 @@ export default function UpdtrnExcel() {
                                 accept=".xlsx,.xls,.csv"
                                 className="form-control"
                                 onChange={(e) => void handleFileChange(e)}
+                                disabled={checking || saving}
                             />
                         </div>
                         <div className="col-md-5">
@@ -313,6 +334,7 @@ export default function UpdtrnExcel() {
                             <Select
                                 id="sysrno"
                                 value={sysrno}
+                                disabled
                                 onChange={(e) => {
                                     setSysrno(e.target.value);
                                     setRows(null);
@@ -325,6 +347,7 @@ export default function UpdtrnExcel() {
                                     </option>
                                 ))}
                             </Select>
+                            <div className="small text-muted mt-1">Selected automatically from Excel cell B1.</div>
                         </div>
                         <div className="col-md-2 d-flex justify-content-md-end">
                             <button type="submit" className="btn btn-primary" disabled={checking || saving || !parsedRows}>
@@ -374,7 +397,7 @@ export default function UpdtrnExcel() {
                                                 maxLength={10}
                                                 className="form-control form-control-sm"
                                                 value={r.empeno}
-                                                onChange={(e) => updateRow(idx, { empeno: e.target.value })}
+                                                readOnly
                                             />
                                         </td>
                                         <td className={r.found ? undefined : 'text-danger fw-semibold'}>
@@ -387,6 +410,7 @@ export default function UpdtrnExcel() {
                                                 min="0"
                                                 className="form-control form-control-sm text-end"
                                                 value={String(r.trnamt)}
+                                                disabled={saving}
                                                 onChange={(e) =>
                                                     updateRow(idx, { trnamt: Number(e.target.value) || 0 })
                                                 }
@@ -397,6 +421,7 @@ export default function UpdtrnExcel() {
                                                 type="checkbox"
                                                 className="form-check-input"
                                                 checked={r.selected}
+                                                disabled={saving}
                                                 onChange={(e) => updateRow(idx, { selected: e.target.checked })}
                                             />
                                         </td>
