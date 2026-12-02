@@ -34,6 +34,7 @@ import Sysenter from './p_sysenter.tsx';
 import PSysenterall from './p_sysenterall.tsx';
 import ASysm from './a_sysm.tsx';
 import PLonm from './p_lonm.tsx';
+import PLonmAll from './p_lonm_all.tsx';
 import PPtrenter from './p_ptrenter.tsx';
 import ACorrectatt from './a_correctatt.tsx';
 import PPayslipnew from './p_payslipnew.tsx';
@@ -177,6 +178,7 @@ const ROUTES: Route[] = [
     { path: '/p_sysenterall', page: PSysenterall, screen: 'p_sysenterall' },
     { path: '/a_sysm', page: ASysm, screen: 'a_sysm' },
     { path: '/p_lonm', page: PLonm, screen: 'p_lonm' },
+    { path: '/p_lonm_all', page: PLonmAll, screen: 'p_lonm' },
     { path: '/p_ptrenter', page: PPtrenter, screen: 'p_ptrenter' },
     { path: '/a_correctatt', page: ACorrectatt, screen: 'a_correctatt' },
     { path: '/p_payslipnew', page: PPayslipnew, screen: 'p_payslipnew' },

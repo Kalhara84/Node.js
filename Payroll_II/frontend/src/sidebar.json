@@ -110,6 +110,15 @@
                         "screen": "p_lonm"
                     },
                     {
+                        "id": "payroll-loan-master-all",
+                        "label": "Loan Master File - All",
+                        "icon": "bi-table",
+                        "href": "/p_lonm_all",
+                        "title": "Loan Master - All",
+                        "sub": "Update employee loans and instalments together",
+                        "screen": "p_lonm_all"
+                    },
+                    {
                         "id": "payroll-permanent-transactions",
                         "label": "Permanent Transactions",
                         "icon": "bi-journal-check",

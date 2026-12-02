@@ -17,6 +17,7 @@ import { SysenterController } from './p_sysenter.controller';
 import { PSysenterallController } from './p_sysenterall.controller';
 import { ASysmController } from './a_sysm.controller';
 import { PLonmController } from './p_lonm.controller';
+import { PLonmAllController } from './p_lonm_all.controller';
 import { PPtrenterController } from './p_ptrenter.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { PPayslipnewController } from './p_payslipnew.controller';
@@ -136,6 +137,9 @@ router.put('/a_sysm/:id', requireScreen('a_sysm', 'amend'), wrap(ASysmController
 router.delete('/a_sysm/:id', requireScreen('a_sysm', 'delete'), wrap(ASysmController.remove));
 
 // Loan master
+router.get('/p_lonm_all', requireScreen('p_lonm'), wrap(PLonmAllController.list));
+router.put('/p_lonm_all', requireScreen('p_lonm', 'amend'), wrap(PLonmAllController.save));
+router.use('/p_lonm_all', PLonmAllController.handleError);
 router.get('/p_lonm/options', requireScreen('p_lonm'), wrap(PLonmController.options));
 router.get('/p_lonm/employees', requireScreen('p_lonm'), wrap(PLonmController.employees));
 router.get('/p_lonm', requireScreen('p_lonm'), wrap(PLonmController.list));
