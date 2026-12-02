@@ -5,7 +5,6 @@ import { request } from './auth.ts';
 import { can } from './auth.ts';
 import { errMsg } from './ui.ts';
 import { AlertBox, Loading, confirmModal } from './ui.tsx';
-import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
 type TypeOption = {
@@ -316,8 +315,9 @@ export default function UpdtrnExcel() {
                     <i className="bi bi-file-earmark-excel"></i> Excel File &amp; Transaction Type
                 </div>
                 <div className="card-body-pad">
-                    <div className="row g-3 align-items-end">
-                        <div className="col-md-5">
+                    <div className="row g-3">
+                        <div className="col-lg-6">
+                            <div className="p-3 rounded-3 border h-100" style={{ background: '#fbfaff' }}>
                             <label className="form-label" htmlFor="userfile">EXCEL File (.xlsx / .xls / .csv) *</label>
                             <input
                                 ref={fileInputRef}
@@ -328,33 +328,36 @@ export default function UpdtrnExcel() {
                                 onChange={(e) => void handleFileChange(e)}
                                 disabled={checking || saving}
                             />
+                            <div className="small text-muted mt-2">Column A: Employee number · Column B: Amount</div>
+                            </div>
                         </div>
-                        <div className="col-md-5">
+                        <div className="col-lg-6">
+                            <div className="p-3 rounded-3 border h-100" style={{ background: '#fbfaff' }}>
                             <label className="form-label" htmlFor="sysrno">Transaction Type *</label>
-                            <Select
+                            <input
                                 id="sysrno"
-                                value={sysrno}
-                                disabled
-                                onChange={(e) => {
-                                    setSysrno(e.target.value);
-                                    setRows(null);
-                                }}
-                            >
-                                <option value="">-- Select Type --</option>
-                                {types.map((t) => (
-                                    <option key={t.sysrno} value={t.sysrno}>
-                                        {t.sysrno} - {t.sysdes}
-                                    </option>
-                                ))}
-                            </Select>
-                            <div className="small text-muted mt-1">Selected automatically from Excel cell B1.</div>
+                                type="text"
+                                className="form-control"
+                                value={sysrno ? `${sysrno} - ${types.find((type) => type.sysrno === sysrno)?.sysdes ?? ''}` : ''}
+                                placeholder="Choose an Excel file to detect its type"
+                                readOnly
+                                aria-describedby="transaction-type-help"
+                            />
+                            <div id="transaction-type-help" className={`small mt-2 ${sysrno ? 'text-success' : 'text-muted'}`} role="status">
+                                <i className={`bi ${sysrno ? 'bi-check-circle' : 'bi-info-circle'} me-1`} aria-hidden="true"></i>
+                                {sysrno ? 'Transaction type detected from cell B1.' : 'Cell B1 must contain a valid transaction type code or name.'}
+                            </div>
+                            </div>
                         </div>
-                        <div className="col-md-2 d-flex justify-content-md-end">
-                            <button type="submit" className="btn btn-primary" disabled={checking || saving || !parsedRows}>
-                                <i className="bi bi-search me-1"></i>
-                                {checking ? 'Checking...' : 'CHECK'}
-                            </button>
-                        </div>
+                    </div>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                        <span className="small text-muted" role="status">
+                            {parsedRows ? `${parsedRows.length} employee rows ready to validate` : 'Choose a file to begin.'}
+                        </span>
+                        <button type="submit" className="btn btn-primary" disabled={checking || saving || !parsedRows || !sysrno}>
+                            <i className={`bi ${checking ? 'bi-hourglass-split' : 'bi-search'} me-1`} aria-hidden="true"></i>
+                            {checking ? 'Checking...' : 'CHECK'}
+                        </button>
                     </div>
                 </div>
             </form>
