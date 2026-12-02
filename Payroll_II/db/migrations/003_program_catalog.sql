@@ -47,6 +47,7 @@ BEGIN
         ('p_sysenterall', 'All Parameters', 'M'),
         ('a_sysm', 'Parameter Master', 'M'),
         ('p_lonm', 'Loan Master', 'M'),
+        ('p_lonm_all', 'Loan Master - All', 'M'),
         ('p_ptrenter', 'Permanent Transactions', 'M'),
         ('p_ptrenterall', 'Permanent Transactions - All', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),

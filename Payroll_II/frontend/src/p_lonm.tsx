@@ -637,7 +637,7 @@ export default function PLonm() {
                     <h4 className="mb-0 fw-semibold">Loan Master Maintenance</h4>
                     <div className="text-muted small">Manage employee loans and instalments (p_lonmast)</div>
                 </div>
-                {can('p_lonm', 'amend') ? <Link to="/p_lonm_all" className="btn btn-outline-primary">Update All Loans</Link> : null}
+                {can('p_lonm_all', 'view') ? <Link to="/p_lonm_all" className="btn btn-outline-primary">Update All Loans</Link> : null}
                 {canAdd ? (
                     <button type="button" className="btn btn-primary" onClick={openAdd} disabled={busy || !options}>
                         <i className="bi bi-plus-lg me-1"></i>Add Loan

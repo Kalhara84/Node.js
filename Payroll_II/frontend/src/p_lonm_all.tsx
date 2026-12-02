@@ -30,7 +30,7 @@ export default function PLonmAll() {
     const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
     const [type, setType] = useState('');
-    const amend = can('p_lonm', 'amend');
+    const amend = can('p_lonm_all', 'amend');
     useEffect(() => {
         void request<Loan[]>('/p_lonm_all').then(data => {
             if (alive()) setRows(data);
@@ -82,7 +82,7 @@ export default function PLonmAll() {
     return <div className="fade-in">
         <div className="d-flex justify-content-between align-items-center mb-3">
             <div><h4>Loan Master — Update All</h4><div className="text-muted small">Edit employee loans below, then save all changes together.</div></div>
-            <Link className="btn btn-light" to="/p_lonm">Loan Master</Link>
+            {can('p_lonm', 'view') && <Link className="btn btn-light" to="/p_lonm">Loan Master</Link>}
         </div>
         {error && <AlertBox message={error} />}
         {notice && <div className="alert alert-success">{notice}</div>}

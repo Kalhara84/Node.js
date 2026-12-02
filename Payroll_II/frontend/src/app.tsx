@@ -178,7 +178,7 @@ const ROUTES: Route[] = [
     { path: '/p_sysenterall', page: PSysenterall, screen: 'p_sysenterall' },
     { path: '/a_sysm', page: ASysm, screen: 'a_sysm' },
     { path: '/p_lonm', page: PLonm, screen: 'p_lonm' },
-    { path: '/p_lonm_all', page: PLonmAll, screen: 'p_lonm' },
+    { path: '/p_lonm_all', page: PLonmAll, screen: 'p_lonm_all' },
     { path: '/p_ptrenter', page: PPtrenter, screen: 'p_ptrenter' },
     { path: '/a_correctatt', page: ACorrectatt, screen: 'a_correctatt' },
     { path: '/p_payslipnew', page: PPayslipnew, screen: 'p_payslipnew' },

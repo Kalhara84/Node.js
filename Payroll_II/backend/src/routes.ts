@@ -137,8 +137,8 @@ router.put('/a_sysm/:id', requireScreen('a_sysm', 'amend'), wrap(ASysmController
 router.delete('/a_sysm/:id', requireScreen('a_sysm', 'delete'), wrap(ASysmController.remove));
 
 // Loan master
-router.get('/p_lonm_all', requireScreen('p_lonm'), wrap(PLonmAllController.list));
-router.put('/p_lonm_all', requireScreen('p_lonm', 'amend'), wrap(PLonmAllController.save));
+router.get('/p_lonm_all', requireScreen('p_lonm_all'), wrap(PLonmAllController.list));
+router.put('/p_lonm_all', requireScreen('p_lonm_all', 'amend'), wrap(PLonmAllController.save));
 router.use('/p_lonm_all', PLonmAllController.handleError);
 router.get('/p_lonm/options', requireScreen('p_lonm'), wrap(PLonmController.options));
 router.get('/p_lonm/employees', requireScreen('p_lonm'), wrap(PLonmController.employees));
