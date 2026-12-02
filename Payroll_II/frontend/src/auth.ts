@@ -204,7 +204,6 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.rights?.view) {
         return '/usrenter';
     }
-
     if (user.access?.rights?.view) {
         return '/blank'
     }
