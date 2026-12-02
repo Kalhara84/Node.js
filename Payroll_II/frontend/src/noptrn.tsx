@@ -44,12 +44,6 @@ type GridRow = {
 };
 
 // Shared API helper for direct transaction endpoints
-const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
-    return request<T>('/noptrn' + path, {
-        method,
-        ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-};
 
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
@@ -75,7 +69,17 @@ function amountLabel(sysrno: string): string {
 }
 
 // Render Entry Direct Transaction page
-export default function Noptrn() {
+export default function Noptrn({ screen = 'noptrn', apiPath = '/noptrn' }: {
+    screen?: string;
+    apiPath?: string;
+    params?: string[];
+} = {}) {
+    const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+        return request<T>(apiPath + path, {
+            method,
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+    };
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
     const [loadingOptions, setLoadingOptions] = useState(true);
@@ -104,8 +108,8 @@ export default function Noptrn() {
 
     function canSaveRow(row: GridRow): boolean {
         return (row.needs_add || row.needs_amend)
-            && (!row.needs_add || can('noptrn', 'add'))
-            && (!row.needs_amend || can('noptrn', 'amend'));
+            && (!row.needs_add || can(screen, 'add'))
+            && (!row.needs_amend || can(screen, 'amend'));
     }
     const editableRows = rows?.filter(canSaveRow) ?? [];
     const canSave = editableRows.length > 0;
@@ -580,7 +584,7 @@ export default function Noptrn() {
                             ref={saveBtnRef}
                             type="button"
                             className="btn btn-primary btn-sm"
-                            hidden={!can('noptrn', 'add') && !can('noptrn', 'amend')}
+                            hidden={!can(screen, 'add') && !can(screen, 'amend')}
                             disabled={saving || !canSave}
                             onClick={() => void handleSave()}
                         >

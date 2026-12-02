@@ -129,6 +129,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.noptrn?.view) {
         return '/noptrn';
     }
+    if (user.access?.p_noptrn?.view) {
+        return '/p_noptrn';
+    }
     if (user.access?.p_disppayslp_alllangempall?.view) {
         return '/p_disppayslpAllLangEmpAll';
     }

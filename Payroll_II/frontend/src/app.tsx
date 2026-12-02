@@ -29,6 +29,7 @@ import Inqurgr2 from './inqurgr2.tsx';
 import Blank from './blank.tsx';
 import Depm from './depm.tsx';
 import Noptrn from './noptrn.tsx';
+import PNoptrn from './p_noptrn.tsx';
 import Disppays from './disppays.tsx';
 import Sysenter from './p_sysenter.tsx';
 import PSysenterall from './p_sysenterall.tsx';
@@ -173,6 +174,7 @@ const ROUTES: Route[] = [
 
     // Direct transaction entry page
     { path: '/noptrn', page: Noptrn, screen: 'noptrn' },
+    { path: '/p_noptrn', page: PNoptrn, screen: 'p_noptrn' },
     { path: '/disppays', page: Disppays, screen: 'disppays' },
     { path: '/sysenter', page: Sysenter, screen: 'sysenter' },
     { path: '/p_sysenterall', page: PSysenterall, screen: 'p_sysenterall' },

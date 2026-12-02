@@ -39,6 +39,7 @@ BEGIN
         ('rights', 'User Rights', 'M'),
         ('depm', 'Department Master', 'M'),
         ('noptrn', 'Direct Transactions', 'M'),
+        ('p_noptrn', 'Direct Transactions - All Employees', 'M'),
         ('disppays', 'Display Pay Slip', 'S'),
         ('p_disppayslp', 'Employee Pay Slip', 'S'),
         ('p_disppayslp_alllangempall', 'Multilingual Pay Slips', 'S'),

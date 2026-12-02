@@ -12,6 +12,7 @@ import { AttendanceController } from './attendance.controller';
 import { HolidayController } from './holiday.controller';
 import { DepmController } from './depm.controller';
 import { NoptrnController } from './noptrn.controller';
+import { PNoptrnController } from './p_noptrn.controller';
 import { DisppaysController } from './disppays.controller';
 import { SysenterController } from './p_sysenter.controller';
 import { PSysenterallController } from './p_sysenterall.controller';
@@ -91,6 +92,9 @@ router.delete('/depm/:id', requireScreen('depm', 'delete'), wrap(DepmController.
 
 // Direct payroll transactions
 router.get('/noptrn/options', requireScreen('noptrn'), wrap(NoptrnController.options));
+router.get('/p_noptrn/options', requireScreen('p_noptrn'), wrap(PNoptrnController.options));
+router.get('/p_noptrn/display', requireScreen('p_noptrn'), wrap(PNoptrnController.display));
+router.post('/p_noptrn/save', requireScreen('p_noptrn'), wrap(PNoptrnController.save));
 router.get('/noptrn/display', requireScreen('noptrn'), wrap(NoptrnController.display));
 router.post('/noptrn/save', requireScreen('noptrn'), wrap(NoptrnController.save));
 
@@ -234,6 +238,7 @@ router.use('/attendance', AttendanceController.handleError);
 router.use('/holidays', HolidayController.handleError);
 router.use('/depm', DepmController.handleError);
 router.use('/noptrn', NoptrnController.handleError);
+router.use('/p_noptrn', PNoptrnController.handleError);
 router.use('/disppays', DisppaysController.handleError);
 router.use('/sysenter', SysenterController.handleError);
 router.use('/p_sysenterall', PSysenterallController.handleError);

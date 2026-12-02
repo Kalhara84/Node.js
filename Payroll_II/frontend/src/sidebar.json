@@ -153,6 +153,15 @@
                         "screen": "noptrn"
                     },
                     {
+                        "id": "payroll-direct-transaction-legacy",
+                        "label": "Enter Direct Transaction - All Employees",
+                        "icon": "bi-table",
+                        "href": "/p_noptrn",
+                        "title": "Enter Direct Transaction",
+                        "sub": "Enter employee amounts, days, minutes and ERO hours",
+                        "screen": "p_noptrn"
+                    },
+                    {
                         "id": "payroll-transfer-permanent",
                         "label": "Transfer Permanent Transactions",
                         "icon": "bi-arrow-repeat",
