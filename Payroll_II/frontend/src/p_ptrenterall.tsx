@@ -29,6 +29,7 @@ export default function PPtrenterall() {
     const [filters, setFilters] = useState<Filters>(emptyFilters);
     const [modes, setModes] = useState({ locsno: false, depsno: false, secsno: false });
     const [grid, setGrid] = useState<Grid | null>(null);
+    const [selectedType, setSelectedType] = useState('');
     const [amounts, setAmounts] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -62,6 +63,7 @@ export default function PPtrenterall() {
     }
 
     const originals = new Map((grid?.values ?? []).map(row => [key(row.ptrempsno, row.ptrtyp), Number(row.ptramt)]));
+    const visibleTypes = (grid?.types ?? []).filter(type => !selectedType || type.sysrno === selectedType);
     const cells = (grid?.employees ?? []).flatMap(employee => (grid?.types ?? []).flatMap(type => {
         const cellKey = key(employee.empsno, type.sysrno);
         const raw = (amounts[cellKey] ?? '').trim();
@@ -109,10 +111,10 @@ export default function PPtrenterall() {
     ];
     return <div className="fade-in">
         <div className="d-flex justify-content-between align-items-center mb-3">
-            <div><h4 className="mb-0 fw-semibold">Permanent Transactions ? All Employees</h4>
+            <div><h4 className="mb-0 fw-semibold">Permanent Transactions - All Employees</h4>
                 <div className="text-muted small">Check active employees and edit permanent transaction amounts together</div></div>
             <button className="btn btn-outline-secondary btn-sm" disabled={saving} onClick={() => {
-                invalidate(); setFilters(emptyFilters); setModes({ locsno: false, depsno: false, secsno: false });
+                invalidate(); setSelectedType(''); setFilters(emptyFilters); setModes({ locsno: false, depsno: false, secsno: false });
             }}><i className="bi bi-arrow-clockwise me-1"></i>Reload</button>
         </div>
         {error && <AlertBox message={error} />}
@@ -144,17 +146,24 @@ export default function PPtrenterall() {
         {grid && <div className="card-soft">
             <div className="card-head"><i className="bi bi-table"></i> Permanent Transactions <span className="badge bg-light text-dark ms-auto">{grid.employees.length} employees</span></div>
             <div className="card-body-pad">
+                <div className="row mb-3"><div className="col-md-4">
+                    <label className="form-label" htmlFor="permanent-transaction-type">Permanent Transaction Type</label>
+                    <Select id="permanent-transaction-type" value={selectedType} disabled={saving} onChange={e => setSelectedType(e.target.value)}>
+                        <option value="">All Types</option>
+                        {grid.types.map(type => <option key={type.sysrno} value={type.sysrno}>{type.sysrno} - {type.sysdes}</option>)}
+                    </Select>
+                </div></div>
                 <p className="text-muted small">Blank or zero removes an existing amount. Add, Amend and Delete permissions apply separately. Press Enter to move to the next amount.</p>
                 {!grid.types.length ? <div className="alert alert-info">No permanent transaction types are configured.</div>
                     : !grid.employees.length ? <div className="alert alert-info">No active employees match these filters.</div>
                     : <div ref={table} className="table-responsive" style={{ maxHeight: '65vh' }}>
                         <table className="table table-sm table-striped table-hover align-middle mb-0">
                             <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 2 }}><tr><th>#</th><th style={{ minWidth: 220 }}>Employee</th>
-                                {grid.types.map(type => <th key={type.sysrno} className="text-end" style={{ minWidth: 145 }}>{type.sysdes}<div className="small text-muted">{type.sysrno}</div></th>)}
+                                {visibleTypes.map(type => <th key={type.sysrno} className="text-end" style={{ minWidth: 145 }}>{type.sysdes}<div className="small text-muted">{type.sysrno}</div></th>)}
                             </tr></thead>
                             <tbody>{grid.employees.map((employee, index) => <tr key={employee.empsno}>
                                 <td>{index + 1}</td><td><span className="fw-medium">{employee.empepfno ?? employee.empeno} - {employee.empnam}</span><div className="small text-muted">EMP #{employee.empeno}</div></td>
-                                {grid.types.map(type => {
+                                {visibleTypes.map(type => {
                                     const cellKey = key(employee.empsno, type.sysrno);
                                     const existing = originals.has(cellKey);
                                     const allowed = existing ? can('p_ptrenterall', 'amend') || can('p_ptrenterall', 'delete') : can('p_ptrenterall', 'add');
@@ -168,7 +177,7 @@ export default function PPtrenterall() {
                         </table>
                     </div>}
                 {grid.employees.length > 0 && grid.types.length > 0 && <div className="d-flex justify-content-between align-items-center mt-3">
-                    <span className="text-muted small">{cells.length} changed amounts{!editable ? ' ? View only' : ''}</span>
+                    <span className="text-muted small">{cells.length} changed amounts across all types{!editable ? ' - View only' : ''}. SAVE includes changes hidden by the type filter.</span>
                     <div className="d-flex gap-2"><button className="btn btn-outline-secondary" disabled={saving || !cells.length} onClick={() => {
                         setAmounts(Object.fromEntries(grid.values.map(row => [key(row.ptrempsno, row.ptrtyp), String(row.ptramt)]))); setError(''); setNotice('');
                     }}>RESET</button><button ref={saveButton} className="btn btn-primary" disabled={saving || !editable || !cells.length} onClick={() => void save()}>
