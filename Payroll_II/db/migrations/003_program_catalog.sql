@@ -51,6 +51,7 @@ BEGIN
         ('p_lonm_all', 'Loan Master - All', 'M'),
         ('p_ptrenter', 'Permanent Transactions', 'M'),
         ('p_ptrenterall', 'Permanent Transactions - All', 'M'),
+        ('p_trnenter', 'Monthly Transactions', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('p_payslipnew', 'Pay Slip', 'S'),
         ('new_payslip', 'New Pay Slip', 'S'),

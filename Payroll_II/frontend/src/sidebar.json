@@ -144,6 +144,15 @@
                 "icon": "bi-pencil-square",
                 "children": [
                     {
+                        "id": "payroll-monthly-transactions",
+                        "label": "Monthly Transactions",
+                        "icon": "bi-journal-text",
+                        "href": "/p_trnenter",
+                        "title": "Monthly Transactions",
+                        "sub": "Enter monthly payroll transactions",
+                        "screen": "p_trnenter"
+                    },
+                    {
                         "id": "payroll-direct-transaction",
                         "label": "Enter Direct Transaction",
                         "icon": "bi-cash-coin",
