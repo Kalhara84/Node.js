@@ -205,6 +205,15 @@
                         "title": "Upload Transactions Given Type",
                         "sub": "Import transactions from Excel",
                         "screen": "updtrn_excel"
+                    },
+                    {
+                        "id": "payroll-calculation",
+                        "label": "Pay Calculation",
+                        "icon": "bi-calculator",
+                        "href": "/p_pclcmn",
+                        "title": "Pay Calculation",
+                        "sub": "Calculate monthly payroll for employees",
+                        "screen": "p_pclcmn"
                     }
                 ]
             },

@@ -207,6 +207,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.rights?.view) {
         return '/blank'
     }
+    if(user.access?.rights?.view){
+        return '/p_pclcmn'
+    }
 
     return '/account';
 }

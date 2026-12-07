@@ -21,6 +21,7 @@ import { PLonmController } from './p_lonm.controller';
 import { PLonmAllController } from './p_lonm_all.controller';
 import { PPtrenterController } from './p_ptrenter.controller';
 import { PTrnenterController } from './p_trnenter.controller';
+import { PPclcmnController } from './p_pclcmn.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { PPayslipnewController } from './p_payslipnew.controller';
 import { PLonenterController } from './p_lonenter.controller';
@@ -169,6 +170,11 @@ router.get('/p_trnenter/employees', requireScreen('p_trnenter'), wrap(PTrnenterC
 router.get('/p_trnenter/display', requireScreen('p_trnenter'), wrap(PTrnenterController.display));
 router.post('/p_trnenter/save', requireScreen('p_trnenter'), wrap(PTrnenterController.save));
 
+// Pay calculation
+router.get('/p_pclcmn/options', requireScreen('p_pclcmn'), wrap(PPclcmnController.options));
+router.get('/p_pclcmn/employees', requireScreen('p_pclcmn'), wrap(PPclcmnController.employees));
+router.post('/p_pclcmn/calculate', requireScreen('p_pclcmn'), wrap(PPclcmnController.calculate));
+
 // Attendance corrections
 router.get('/a_correctatt/options', requireScreen('a_correctatt'), wrap(ACorrectattController.options));
 router.get('/a_correctatt/display', requireScreen('a_correctatt'), wrap(ACorrectattController.display));
@@ -253,6 +259,7 @@ router.use('/a_sysm', ASysmController.handleError);
 router.use('/p_lonm', PLonmController.handleError);
 router.use('/p_ptrenter', PPtrenterController.handleError);
 router.use('/p_trnenter', PTrnenterController.handleError);
+router.use('/p_pclcmn', PPclcmnController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/p_payslipnew', PPayslipnewController.handleError);
 router.use('/p_lonenter', PLonenterController.handleError);
