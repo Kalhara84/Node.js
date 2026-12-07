@@ -192,6 +192,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_uploadatts?.view) {
         return '/a_uploadatts';
     }
+    if (user.access?.a_transfnigatt?.view) {
+        return '/a_transfnigatt';
+    }
     if (user.access?.updtrn_excel?.view) {
         return '/updtrn_excel';
     }

@@ -586,6 +586,7 @@ FROM a_sysmast m CROSS JOIN a_sysmast s CROSS JOIN (VALUES
     ('p_lonm', 'Loan Master', '014', 'M'),
     ('p_ptrenter', 'Permanent Transactions', '015', 'M'),
     ('a_correctatt', 'Correct Capture In/Out', '016', 'M'),
+    ('a_transfnigatt', 'Transfer Night Attendance INC Payroll', '030', 'M'),
     ('p_payslipnew', 'Pay Slip', '017', 'S'),
     ('p_lonenter', 'Transfer Loan', '018', 'M'),
     ('p_ptrenter1', 'Transfer Permanent Transactions', '019', 'M'),

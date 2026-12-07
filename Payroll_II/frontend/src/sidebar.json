@@ -60,6 +60,15 @@
                         "title": "Correct Capture In/Out",
                         "sub": "View and correct raw attendance punches",
                         "screen": "a_correctatt"
+                    },
+                    {
+                        "id": "attendance-transfer-night",
+                        "label": "Transfer Night Attendance INC Payroll",
+                        "icon": "bi-moon-stars",
+                        "href": "/a_transfnigatt",
+                        "title": "Transfer Night Attendance INC Payroll",
+                        "sub": "Check and transfer night attendance allowances",
+                        "screen": "a_transfnigatt"
                     }
                 ]
             },
