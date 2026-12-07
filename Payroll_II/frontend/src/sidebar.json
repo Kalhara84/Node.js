@@ -69,6 +69,15 @@
                         "title": "Transfer Night Attendance INC Payroll",
                         "sub": "Check and transfer night attendance allowances",
                         "screen": "a_transfnigatt"
+                    },
+                    {
+                        "id": "attendance-transfer-ot",
+                        "label": "Transfer OT Payroll",
+                        "icon": "bi-clock-history",
+                        "href": "/a_transferotpay",
+                        "title": "Transfer OT Payroll",
+                        "sub": "Check and transfer overtime to payroll",
+                        "screen": "a_transferotpay"
                     }
                 ]
             },

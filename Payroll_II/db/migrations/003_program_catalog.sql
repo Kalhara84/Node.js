@@ -55,6 +55,7 @@ BEGIN
         ('p_pclcmn', 'Pay Calculation', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('a_transfnigatt', 'Transfer Night Attendance INC Payroll', 'M'),
+        ('a_transferotpay', 'Transfer OT Payroll', 'M'),
         ('p_payslipnew', 'Pay Slip', 'S'),
         ('new_payslip', 'New Pay Slip', 'S'),
         ('p_payrolsht', 'Payroll Sheet', 'S'),

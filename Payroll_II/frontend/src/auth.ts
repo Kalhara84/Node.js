@@ -195,6 +195,9 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.a_transfnigatt?.view) {
         return '/a_transfnigatt';
     }
+    if (user.access?.a_transferotpay?.view) {
+        return '/a_transferotpay';
+    }
     if (user.access?.updtrn_excel?.view) {
         return '/updtrn_excel';
     }

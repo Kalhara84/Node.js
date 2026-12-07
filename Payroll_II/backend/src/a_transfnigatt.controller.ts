@@ -4,13 +4,25 @@ import { pool } from './db';
 import { fail } from './errors';
 
 function filters(input: Record<string, unknown>): Array<number | null> {
-    return ['locsno', 'depsno', 'secsno', 'aresno'].map(key => {
+    const keys = ['locsno', 'depsno', 'secsno', 'aresno'];
+    const selected: Array<number | null> = [];
+
+    for (let index = 0; index < keys.length; index += 1) {
+        const key = keys[index];
         const raw = String(input[key] ?? '').trim();
-        if (!raw) return null;
-        const n = Number(raw);
-        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < 1 || n > 2147483647) fail(`Invalid ${key}`);
-        return n;
-    });
+        if (!raw) {
+            selected.push(null);
+        }
+        else {
+            const n = Number(raw);
+            if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < 1 || n > 2147483647) {
+                fail(`Invalid ${key}`);
+            }
+            selected.push(n);
+        }
+    }
+
+    return selected;
 }
 
 async function period(db: Pick<PoolClient, 'query'>): Promise<string> {
@@ -77,9 +89,12 @@ export const ATransfnigattController = {
             // Serialize transfers and attendance edits so the preview and flags stay consistent.
             await client.query('LOCK TABLE a_nigtran IN SHARE ROW EXCLUSIVE MODE');
             const start = await period(client);
-            if (req.body?.period !== start) fail('Payroll period changed. Reload and CHECK again');
+            if (req.body?.period !== start) {
+                fail('Payroll period changed. Reload and CHECK again');
+            }
             const rows = await preview(client, start, selected);
-            for (const row of rows) {
+            for (let index = 0; index < rows.length; index += 1) {
+                const row = rows[index];
                 await client.query("DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = '010'", [row.empsno]);
                 await client.query(`INSERT INTO p_trnmast
                     (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
@@ -89,18 +104,27 @@ export const ATransfnigattController = {
                       AND nigddt < date_trunc('month', $2::date) + INTERVAL '1 month'`, [row.empsno, start]);
             }
             await client.query('COMMIT');
-            res.json({ transferred: rows.length, message: rows.length ? `${rows.length} employee(s) transferred to payroll` : 'No untransferred records found' });
-        } catch (error) {
+            let message = 'No untransferred records found';
+            if (rows.length > 0) {
+                message = `${rows.length} employee(s) transferred to payroll`;
+            }
+            res.json({ transferred: rows.length, message: message });
+        }
+        catch (error) {
             await client.query('ROLLBACK');
             throw error;
-        } finally {
+        }
+        finally {
             client.release();
         }
     },
 
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
-        if (e.status === 400) { res.status(400).json({ message: e.message }); return; }
+        if (e.status === 400) {
+            res.status(400).json({ message: e.message });
+            return;
+        }
         next(error);
     },
 };
