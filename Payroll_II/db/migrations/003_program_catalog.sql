@@ -58,6 +58,7 @@ BEGIN
         ('a_att_inq', 'Attendance Inquiry', 'S'),
         ('a_dlym', 'Daily Shift', 'M'),
         ('a_niginq', 'Inquire Night Data', 'S'),
+        ('p_incworkday', 'Department Wise Attendance Incentive Workingdays', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('a_transfnigatt', 'Transfer Night Attendance INC Payroll', 'M'),
         ('a_transferotpay', 'Transfer OT Payroll', 'M'),

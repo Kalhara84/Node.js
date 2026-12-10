@@ -243,14 +243,14 @@ export const PPclcmnController = {
             const te_wormon = monStr;
             const monthLabel = formatMonthLabel(te_frddt);
 
-            // Rounding Amount (sysrtp=10)
+            //------------------------ Rounding Amount (sysrtp='10')
             const ramtRes = await client.query('SELECT sysdes FROM p_sysmast WHERE sysrtp = 10 LIMIT 1');
             if (!ramtRes.rowCount) {
                 fail('Rounding Off Amount Not Found ...!');
             }
             const te_ramt = Number(ramtRes.rows[0].sysdes) || 0;
 
-            // Rounding Method (sysrtp=26)
+            //------------------------ Rounding Method (sysrtp='26')
             const rmtdRes = await client.query('SELECT sysdes FROM p_sysmast WHERE sysrtp = 26 LIMIT 1');
             if (!rmtdRes.rowCount) {
                 fail('Rounding Method Not Found ...!');
@@ -263,7 +263,7 @@ export const PPclcmnController = {
                 fail('Rounding Off Amount must be greater than zero');
             }
 
-            // EPF/ETF Rates (sysrtp=6)
+            //------------------------ EPF/ETF Rates (sysrtp='6')
             const epfrRes = await client.query(
                 'SELECT sysrno, sysdes FROM p_sysmast WHERE sysrtp = 6 ORDER BY sysrno'
             );
@@ -273,17 +273,17 @@ export const PPclcmnController = {
             for (const row of epfrRes.rows) {
                 const rno = String(row.sysrno ?? '').trim();
                 const des = String(row.sysdes ?? '').trim();
-                if (rno === '001') {
+                if (rno === '001') {        // EPF RATE(EMPLOYER)
                     if (!des) {
                         fail('Epf Rate(Employer) Not Found ...!');
                     }
                     epr_rate = Number(des);
-                } else if (rno === '002') {
+                } else if (rno === '002') { // EPF RATE(EMPLOYEE)
                     if (!des) {
                         fail('Epf Rate(Employee) Not Found ...!');
                     }
                     epe_rate = Number(des);
-                } else if (rno === '003') {
+                } else if (rno === '003') { // ETF RATE
                     if (!des) {
                         fail('Etf Rate Not Found ...!');
                     }
@@ -291,7 +291,7 @@ export const PPclcmnController = {
                 }
             }
 
-            // Equations
+            //------------------------ Equations
             const loadEq = async (rtp: number, missingMsg: string): Promise<string[]> => {
                 const r = await client.query(
                     'SELECT sysdes FROM p_sysmast WHERE sysrtp = $1 ORDER BY sysrno',
@@ -303,16 +303,26 @@ export const PPclcmnController = {
                 return r.rows.map((x) => String(x.sysdes ?? ''));
             };
 
+            //------------------------ EPF Equation (sysrtp='11')
             const ve_epf = await loadEq(11, 'EPF Equation Not Found ...!');
-            const ve_etf = ve_epf; // 12 -> 11 as in PHP
+            //------------------------ ETF Equation (12 -> 11)
+            const ve_etf = ve_epf;
+            //------------------------ Tax Regular Equation (sysrtp='13')
             const ve_payer = await loadEq(13, 'Tax Regular Equation Not Found ...!');
+            //------------------------ OT1(W) Equation (sysrtp='16')
             const ve_ot1w = await loadEq(16, 'OT1(W) Equation Not Found ...!');
+            //------------------------ No Pay(W) Equation (sysrtp='17')
             const ve_npw = await loadEq(17, 'No Pay(W) Equation Not Found ...!');
+            //------------------------ OT1(E) Equation (sysrtp='18')
             await loadEq(18, 'OT1(E) Equation Not Found ...!');
+            //------------------------ No Pay(E) Equation (sysrtp='19')
             await loadEq(19, 'No Pay(E) Equation Not Found ...!');
+            //------------------------ OT2(W) Equation (sysrtp='20')
             const ve_ot2w = await loadEq(20, 'OT2(W) Equation Not Found ...!');
+            //------------------------ OT2(E) Equation (sysrtp='21')
             await loadEq(21, 'OT2(E) Equation Not Found ...!');
 
+            //------------------------ Stamp Duty Rates (sysrtp='41')
             const sdrRes = await client.query(
                 'SELECT sysdes, sysdes1 FROM p_sysmast WHERE sysrtp = 41 ORDER BY sysrno DESC'
             );
@@ -320,7 +330,7 @@ export const PPclcmnController = {
                 fail('Stamp Duty Rates Not Found ...!');
             }
 
-            // Seek employees
+            //============================= seek empmast ===================================//
             const conditions = ['empeno >= $1', 'empeno <= $2', "empactflg = 'Y'"];
             const params: unknown[] = [te_empsno1, te_empsno2];
             if (locsno !== null) {
@@ -389,11 +399,13 @@ export const PPclcmnController = {
                     te_tempflg = 'Y';
                 }
 
-                // Basic Salary (001) & Per-day Rate (301)
+                // p_basic($te_empsno,$te_empsal) -> Basic Salary (001)
                 await mov_1(client, te_empsno, '001', te_empsal, username);
+                // p_perbasic($te_empsno,$te_empsalc1) -> Perday Rate (301)
                 await mov_1(client, te_empsno, '301', te_empsalc1, username);
 
-                // OT Normal (005)
+                // p_otpay(...) -> OT Amount
+                // 110 - OT HOURS - NORMAL
                 const ot1Eq =
                     te_tempflg === 'N'
                         ? [ve_ot1w[0], ve_ot1w[1], ve_ot1w[2], `/C${te_workdays}`, ve_ot1w[3], ve_ot1w[4], ve_ot1w[5]]
@@ -404,9 +416,9 @@ export const PPclcmnController = {
                 }
                 const te_oth1 = await seek_trn(client, te_empsno, '110');
                 te_ot1amt = roundTo(te_ot1amt * te_oth1, 2);
-                await mov_1(client, te_empsno, '005', te_ot1amt, username);
+                await mov_1(client, te_empsno, '005', te_ot1amt, username); // OT - NORMAL
 
-                // OT Double (006)
+                //-------------------------- OT DOUBLE (111 - OT HOURS - DOUBLE)
                 const ot2Eq =
                     te_tempflg === 'N'
                         ? [ve_ot2w[0], ve_ot2w[1], ve_ot2w[2], `/C${te_workdays}`, ve_ot2w[3], ve_ot2w[4], ve_ot2w[5]]
@@ -417,18 +429,18 @@ export const PPclcmnController = {
                 }
                 const te_oth2 = await seek_trn(client, te_empsno, '111');
                 te_ot2amt = roundTo(te_ot2amt * te_oth2, 2);
-                await mov_1(client, te_empsno, '006', te_ot2amt, username);
+                await mov_1(client, te_empsno, '006', te_ot2amt, username); // OT - DOUBLE
 
-                // No Pay (054)
+                // p_nopay(...) -> No Pay Amount (112 - No Pay Days)
                 const npEq = [ve_npw[0], ve_npw[1], ve_npw[2], `/C${te_workdays}`];
                 let te_nopamt = 0;
                 for (const eq of npEq) {
                     te_nopamt = await cal_equ(client, te_empsno, eq, te_nopamt);
                 }
                 te_nopamt = te_tempflg === 'Y' ? 0 : roundTo(te_nopamt * te_nopdays, 2);
-                await mov_1(client, te_empsno, '054', te_nopamt, username);
+                await mov_1(client, te_empsno, '054', te_nopamt, username); // No Pay
 
-                // PAYE Regular (061, 102, 105)
+                // p_payer(...) -> Tax 1 (P.A.Y.E. REGULAR)
                 if (te_empprl !== 0 && te_emptno !== 1) {
                     fail('If Tax Direction Exists --- Table Number Should Be One ...!');
                 }
@@ -486,11 +498,11 @@ export const PPclcmnController = {
                     }
                 }
 
-                await mov_1(client, te_empsno, '061', Math.trunc(te_taxamt), username);
-                await mov_1(client, te_empsno, '102', tot_ern, username);
-                await mov_1(client, te_empsno, '105', te_empprl, username);
+                await mov_1(client, te_empsno, '061', Math.trunc(te_taxamt), username); // P.A.Y.E. (REGULAR)
+                await mov_1(client, te_empsno, '102', tot_ern, username);             // GROSS - TAX REGULAR
+                await mov_1(client, te_empsno, '105', te_empprl, username);           // TAX DIRECTION (RELIEF)
 
-                // Late Deduction (063)
+                // p_latedic(...) -> late (063)
                 const te_latemin = await seek_trn(client, te_empsno, '115');
                 let te_lateamt = 0;
                 if (te_latemin > 15 && te_empsal > 0 && te_workdays > 0) {
@@ -498,16 +510,16 @@ export const PPclcmnController = {
                 }
                 await mov_1(client, te_empsno, '063', te_lateamt, username);
 
-                // EPF & ETF
+                // p_epf(...) & p_etf(...) -> EPF & ETF
                 if (te_empepfyn === 'Y') {
                     let epfBase = 0;
                     for (const eq of ve_epf) {
                         epfBase = await cal_equ(client, te_empsno, eq, epfBase);
                     }
                     const tot_epf = roundTo(epfBase, 2);
-                    await mov_1(client, te_empsno, '051', roundTo((tot_epf * epe_rate) / 100, 2), username);
-                    await mov_1(client, te_empsno, '094', roundTo((tot_epf * epr_rate) / 100, 2), username);
-                    await mov_1(client, te_empsno, '101', tot_epf, username);
+                    await mov_1(client, te_empsno, '051', roundTo((tot_epf * epe_rate) / 100, 2), username); // EPF - 8%
+                    await mov_1(client, te_empsno, '094', roundTo((tot_epf * epr_rate) / 100, 2), username); // EPF - 12%
+                    await mov_1(client, te_empsno, '101', tot_epf, username);                                // EPF GROSS
 
                     let etfBase = 0;
                     for (const eq of ve_etf) {
@@ -515,10 +527,10 @@ export const PPclcmnController = {
                     }
                     const tot_etf = roundTo(etfBase, 2);
                     const etfAmt = te_empbasisno === '660' ? 0 : roundTo((tot_etf * etr_rate) / 100, 2);
-                    await mov_1(client, te_empsno, '093', etfAmt, username);
+                    await mov_1(client, te_empsno, '093', etfAmt, username);                                 // ETF - 3%
                 }
 
-                // Net Pay (090, 091, 092)
+                // p_net(...) -> NET
                 const netRes = await client.query(
                     `SELECT trntyp, trnamt
                      FROM p_trnmast
@@ -571,14 +583,14 @@ export const PPclcmnController = {
                     }
                 }
 
-                await mov_1(client, te_empsno, '090', te_empcob, username);
-                await mov_1(client, te_empsno, '091', m_ccb, username);
-                await mov_1(client, te_empsno, '092', te_net, username);
+                await mov_1(client, te_empsno, '090', te_empcob, username); // LAST MONTH COIN
+                await mov_1(client, te_empsno, '091', m_ccb, username);     // THIS MONTH COIN
+                await mov_1(client, te_empsno, '092', te_net, username);    // NET PAY
 
                 count += 1;
             }
 
-            // Audit log
+            // log ----------------------------
             await client.query(
                 `INSERT INTO p_logmast (logucd, logddt, logtime, logprgnam, logaction, logdes)
                  VALUES ($1, CURRENT_DATE, LOCALTIME, 'p_pclcmn.php', 'PAYCALC', $2)`,

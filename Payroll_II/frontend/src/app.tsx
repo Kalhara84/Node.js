@@ -44,6 +44,7 @@ import PMenenter from './p_menenter.tsx';
 import AAttInq from './a_att_inq.tsx';
 import ADlym from './a_dlym.tsx';
 import ANiginq from './a_niginq.tsx';
+import PIncworkday from './p_incworkday.tsx';
 import ACorrectatt from './a_correctatt.tsx';
 import ATransfnigatt from './a_transfnigatt.tsx';
 import ATransferotpay from './a_transferotpay.tsx';
@@ -198,6 +199,7 @@ const ROUTES: Route[] = [
     { path: '/a_att_inq', page: AAttInq, screen: 'a_att_inq' },
     { path: '/a_dlym', page: ADlym, screen: 'a_dlym' },
     { path: '/a_niginq', page: ANiginq, screen: 'a_niginq' },
+    { path: '/p_incworkday', page: PIncworkday, screen: 'p_incworkday' },
     { path: '/a_correctatt', page: ACorrectatt, screen: 'a_correctatt' },
     { path: '/a_transfnigatt', page: ATransfnigatt, screen: 'a_transfnigatt' },
     { path: '/a_transferotpay', page: ATransferotpay, screen: 'a_transferotpay' },

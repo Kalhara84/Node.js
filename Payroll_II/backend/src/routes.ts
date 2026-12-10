@@ -27,6 +27,7 @@ import { PMenenterController } from './p_menenter.controller';
 import { AAttInqController } from './a_att_inq.controller';
 import { ADlymController } from './a_dlym.controller';
 import { ANiginqController } from './a_niginq.controller';
+import { PIncworkdayController } from './p_incworkday.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -205,6 +206,11 @@ router.delete('/a_dlym/:id', requireScreen('a_dlym', 'delete'), wrap(ADlymContro
 router.get('/a_niginq/options', requireScreen('a_niginq'), wrap(ANiginqController.options));
 router.get('/a_niginq/check', requireScreen('a_niginq'), wrap(ANiginqController.check));
 
+// Department Wise Attendance Incentive Workingdays
+router.get('/p_incworkday/options', requireScreen('p_incworkday'), wrap(PIncworkdayController.options));
+router.get('/p_incworkday/display', requireScreen('p_incworkday'), wrap(PIncworkdayController.display));
+router.post('/p_incworkday/save', requireScreen('p_incworkday'), wrap(PIncworkdayController.save));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -301,6 +307,7 @@ router.use('/p_menenter', PMenenterController.handleError);
 router.use('/a_att_inq', AAttInqController.handleError);
 router.use('/a_dlym', ADlymController.handleError);
 router.use('/a_niginq', ANiginqController.handleError);
+router.use('/p_incworkday', PIncworkdayController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);

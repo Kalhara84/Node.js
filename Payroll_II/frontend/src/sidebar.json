@@ -189,6 +189,15 @@
                         "title": "Permanent Transactions - All",
                         "sub": "Edit permanent amounts for all active employees",
                         "screen": "p_ptrenterall"
+                    },
+                    {
+                        "id": "payroll-incentive-workingdays",
+                        "label": "Attendance Incentive Workingdays",
+                        "icon": "bi-calendar2-week",
+                        "href": "/p_incworkday",
+                        "title": "Department Wise Attendance Incentive Workingdays",
+                        "sub": "Manage department incentive working days",
+                        "screen": "p_incworkday"
                     }
                 ]
             },
