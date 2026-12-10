@@ -198,8 +198,32 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.p_trfenter?.view) {
         return '/p_trfenter';
     }
+    if (user.access?.p_trnenter?.view) {
+        return '/p_trnenter';
+    }
+    if (user.access?.p_pclcmn?.view) {
+        return '/p_pclcmn';
+    }
+    if (user.access?.p_menenter?.view) {
+        return '/p_menenter';
+    }
+    if (user.access?.p_incworkday?.view) {
+        return '/p_incworkday';
+    }
     if (user.access?.a_uploadatts?.view) {
         return '/a_uploadatts';
+    }
+    if (user.access?.a_transfernop?.view) {
+        return '/a_transfernop';
+    }
+    if (user.access?.a_att_inq?.view) {
+        return '/a_att_inq';
+    }
+    if (user.access?.a_dlym?.view) {
+        return '/a_dlym';
+    }
+    if (user.access?.a_niginq?.view) {
+        return '/a_niginq';
     }
     if (user.access?.a_transfnigatt?.view) {
         return '/a_transfnigatt';
@@ -219,11 +243,8 @@ export function homeFor(user: AuthUser | null): string {
     if (user.access?.rights?.view) {
         return '/usrenter';
     }
-    if (user.access?.rights?.view) {
-        return '/blank'
-    }
-    if(user.access?.rights?.view){
-        return '/p_pclcmn'
+    if (user.access?.blank?.view) {
+        return '/blank';
     }
 
     return '/account';
