@@ -23,31 +23,30 @@ const money = (value: number) => value.toLocaleString('en-US', { minimumFraction
 
 // Native printing preserves complex-script shaping and searchable Unicode text.
 const printCss = `
-@page { size: A4 portrait; margin: 10mm; }
+@page { size: A4 portrait; margin: 5mm 7mm; }
 .ml-output { color:#000; background:#fff; font-family:Arial,'Nirmala UI',sans-serif; }
-.ml-sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14pt; padding:0; margin:0 0 18pt; }
-.ml-slip { min-width:0; font-size:6pt; line-height:1.35; }
+.ml-sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12pt; padding:0; margin:0 0 14pt; }
+.ml-slip { min-width:0; font-size:6pt; line-height:1.12; }
 .ml-slip table { width:100%; border-collapse:collapse; table-layout:fixed; }
-.ml-slip th,.ml-slip td { padding:1.5pt 0; border:0; vertical-align:top; font-size:inherit; color:#000; background:transparent; overflow-wrap:anywhere; text-align:left; }
+.ml-slip th,.ml-slip td { padding:0.5pt 0; border:0; vertical-align:top; font-size:inherit; color:#000; background:transparent; overflow-wrap:anywhere; text-align:left; }
 .ml-slip th { font-weight:700; }
-.ml-slip .ml-amount { width:21%; text-align:right; white-space:nowrap; padding-left:5pt; }
-.ml-slip .ml-details th { width:54%; }
-.ml-slip .ml-details th { padding-right:5pt; }
-.ml-title { font-size:10pt; font-weight:700; margin:0 0 3pt; line-height:1.4; }
-.ml-details { margin-top:5pt; margin-bottom:10pt; }
-.ml-details .ml-emp th,.ml-details .ml-emp td { font-size:9pt; font-weight:700; }
-.ml-category td { font-size:9pt; font-weight:700; padding-top:4pt; }
-.ml-total th { padding-top:3pt; }
-.ml-net td { border-top:1px solid #000; font-size:8.5pt; font-weight:700; padding-top:3pt; }
-.ml-bank { font-size:8pt; font-weight:700; margin-top:3pt; }
+.ml-slip .ml-amount { width:20%; text-align:right; white-space:nowrap; padding-left:4pt; }
+.ml-slip .ml-details th { width:58%; padding-right:4pt; }
+.ml-title { font-size:8pt; font-weight:700; margin:0 0 1pt; line-height:1.15; }
+.ml-details { margin-top:1.5pt; margin-bottom:3pt; }
+.ml-details .ml-emp th,.ml-details .ml-emp td { font-size:7pt; font-weight:700; }
+.ml-category td { font-size:7pt; font-weight:700; padding-top:2pt; }
+.ml-total th { padding-top:1pt; }
+.ml-net td { border-top:1px solid #000; font-size:7pt; font-weight:700; padding-top:1.5pt; }
+.ml-bank { font-size:6.5pt; font-weight:700; margin-top:1pt; line-height:1.15; }
 .ml-si { font-family:'Iskoola Pota','Nirmala UI',sans-serif; }
 .ml-ta { font-family:Latha,'Nirmala UI',sans-serif; }
 @media print {
-    .ml-output { width:190mm; }
-    .ml-sheet { width:190mm; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:5mm; break-inside:avoid; break-after:page; margin:0; }
-    .ml-sheet:last-child { break-after:auto; }
-    .ml-slip { break-inside:avoid; }
-    .ml-slip tr { break-inside:avoid; }
+    .ml-output { width:196mm; }
+    .ml-sheet { width:196mm; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:6mm; break-inside:avoid; page-break-inside:avoid; break-after:page; page-break-after:always; margin:0; }
+    .ml-sheet:last-child { break-after:auto; page-break-after:auto; }
+    .ml-slip { break-inside:avoid; page-break-inside:avoid; }
+    .ml-slip tr { break-inside:avoid; page-break-inside:avoid; }
 }
 @media screen and (max-width:700px) { .ml-sheet { grid-template-columns:1fr; } .ml-slip { font-size:9px; } }
 `;
