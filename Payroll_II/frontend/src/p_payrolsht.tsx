@@ -35,8 +35,10 @@ type PayrollReport = {
     period: string | null; company: string; username: string; generatedAt: string;
 };
 
+//------------------------ API call helper
 const call = <T,>(path: string): Promise<T> => request<T>('/p_payrolsht' + path);
 
+//------------------------ Period formatting helper
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -48,6 +50,7 @@ function formatPeriod(period: string | null): string {
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+//------------------------ Currency formatting helper
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -56,6 +59,7 @@ function fmtAmt(value: number): string {
 }
 
 // Earnings and deductions occupy two aligned rows per employee, as in the PHP report.
+//------------------------ Generate payroll sheet PDF
 function generatePayrollPdf(data: PayrollReport, filters: string): void {
     const count = Math.max(data.earnings.length, data.deductions.length);
     const width = Math.max(1190, 410 + count * 70);
@@ -118,6 +122,7 @@ function generatePayrollPdf(data: PayrollReport, filters: string): void {
 }
 
 // Current-month payroll sheet with a shared display and print calculation.
+//------------------------ Payroll Sheet (p_payrolsht) page
 export default function PPayrolsht() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
@@ -139,6 +144,7 @@ export default function PPayrolsht() {
     const [report, setReport] = useState<PayrollReport | null>(null);
     const [reportFilters, setReportFilters] = useState('');
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
@@ -163,6 +169,7 @@ export default function PPayrolsht() {
         })();
     }, [alive]);
 
+    //------------------------ Load employees for active filters
     useEffect(() => {
         if (!options) {
             return;
@@ -207,10 +214,12 @@ export default function PPayrolsht() {
         };
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Clear report when filters change
     useEffect(() => {
         setReport(null);
     }, [locMode, locsno, depMode, depsno, secMode, secsno, empsno1, empsno2]);
 
+    //------------------------ Display or print payroll sheet handler
     async function handleReport(print: boolean): Promise<void> {
         setError('');
 
@@ -285,6 +294,7 @@ export default function PPayrolsht() {
         }
     }
 
+    //------------------------ Reset filters handler
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -508,6 +518,7 @@ export default function PPayrolsht() {
 }
 
 // Match the paired earnings/deductions rows, padding either side when counts differ.
+//------------------------ Payroll sheet preview table
 function PayrollTable({ data, filters }: { data: PayrollReport; filters: string }) {
     const count = Math.max(data.earnings.length, data.deductions.length);
     const values = (amounts: Record<string, number>, columns: Column[]) => Array.from({ length: count }, (_, i) =>

@@ -42,6 +42,7 @@ type LoanRow = {
     loan_type_name: string | null;
 };
 
+//------------------------ API call helper
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_lonm' + path, {
         method,
@@ -49,6 +50,7 @@ const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Currency formatting helper
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -56,10 +58,12 @@ function fmtAmt(value: number): string {
     });
 }
 
+//------------------------ Current ISO date helper
 function todayIso(): string {
     return new Date().toISOString().slice(0, 10);
 }
 
+//------------------------ Loan add/edit/view form component
 function Editor({
     row,
     view,
@@ -102,10 +106,12 @@ function Editor({
     const [lontotinstol, setLontotinstol] = useState(row ? String(row.lontotinstol) : '0');
     const [londidinstol, setLondidinstol] = useState(row ? String(row.londidinstol) : '0');
 
+    //------------------------ Scroll editor card into view
     useEffect(() => {
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Load employees for add-mode filters
     useEffect(() => {
         if (row) {
             return;
@@ -142,6 +148,7 @@ function Editor({
         })();
     }, [alive, row, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Validate and submit loan form
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
         if (view || busy) {
@@ -527,6 +534,7 @@ function Editor({
 }
 
 // Render Loan Master Maintenance (p_lonmast) page
+//------------------------ Loan Master Maintenance (p_lonm) page
 export default function PLonm() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
@@ -539,6 +547,7 @@ export default function PLonm() {
     const [activeRow, setActiveRow] = useState<LoanRow | null>(null);
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Load loan options and records
     async function load(): Promise<void> {
         setLoading(true);
         setError('');
@@ -564,10 +573,12 @@ export default function PLonm() {
         }
     }
 
+    //------------------------ Initial data load
     useEffect(() => {
         void load();
     }, []);
 
+    //------------------------ Open add loan form
     function openAdd(): void {
         if (!can('p_lonm', 'add')) {
             return;
@@ -578,6 +589,7 @@ export default function PLonm() {
         setMode('add');
     }
 
+    //------------------------ Open edit or view loan form
     function openRow(row: LoanRow, nextMode: 'edit' | 'view'): void {
         if (!can('p_lonm', nextMode === 'edit' ? 'amend' : 'view')) {
             return;
@@ -588,6 +600,7 @@ export default function PLonm() {
         setMode(nextMode);
     }
 
+    //------------------------ Save loan record handler
     async function handleSave(body: Record<string, unknown>, setFormError: (m: string) => void): Promise<void> {
         if (!can('p_lonm', activeRow ? 'amend' : 'add')) {
             return;
@@ -623,6 +636,7 @@ export default function PLonm() {
         }
     }
 
+    //------------------------ Delete loan record handler
     async function handleDelete(row: LoanRow): Promise<void> {
         if (!can('p_lonm', 'delete')) {
             return;
@@ -662,6 +676,7 @@ export default function PLonm() {
         }
     }
 
+    //------------------------ Filter loan records
     const q = search.trim().toLowerCase();
     const filtered = q
         ? rows.filter((r) =>

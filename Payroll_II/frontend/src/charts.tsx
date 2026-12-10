@@ -5,6 +5,7 @@ export interface ChartItem {
 
 
 
+//------------------------ Shared chart color palette
 export const PALETTE = [
     '#6d4aff',
     '#ff7a3d',
@@ -22,6 +23,7 @@ export interface DonutItem {
     color?: string;
 }
 
+//------------------------ Donut chart SVG component
 /** donut chart (SVG) + legend */
 export function DonutChart({ items, centerLabel = 'Total' }: { items: DonutItem[]; centerLabel?: string }) {
     let total = 0;
@@ -89,6 +91,7 @@ export function DonutChart({ items, centerLabel = 'Total' }: { items: DonutItem[
     );
 }
 
+//------------------------ Horizontal bar list component
 /** horizontal bars */
 export function BarList({ items, format = String, color = PALETTE[0] }: {
     items: ChartItem[];
@@ -113,6 +116,7 @@ export function BarList({ items, format = String, color = PALETTE[0] }: {
     );
 }
 
+//------------------------ Column chart SVG component
 /** column chart (SVG) */
 export function ColumnChart({ items, color = PALETTE[0] }: { items: ChartItem[]; color?: string }) {
     if (!items.length) {

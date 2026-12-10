@@ -6,6 +6,7 @@ import { errMsg } from './ui.ts';
 import { AlertBox } from './ui.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ User account password change page
 // Render user account password change page
 export default function Account() {
     const alive = useAlive();
@@ -13,6 +14,7 @@ export default function Account() {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
+    //------------------------ Password change form submit handler
     // Handle password change form submission
     async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
@@ -27,6 +29,7 @@ export default function Account() {
         setBusy(true);
 
         try {
+            //------------------------ Send password update request
             await request('/auth/password', {
                 method: 'POST',
                 body: JSON.stringify(data)

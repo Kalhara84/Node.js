@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Transfer Fixed Amount
 type EmployeeOption = {
     empeno: number;
     empnam: string;
@@ -28,6 +29,7 @@ type OptionsData = {
     period: string | null;
 };
 
+//------------------------ API call helper for Transfer Fixed Amount
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_trfenter' + path, {
         method,
@@ -35,6 +37,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Format payroll period label
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -47,6 +50,7 @@ function formatPeriod(period: string | null): string {
 }
 
 // Render Transfer Fixed Amount (p_trfenter) page
+//------------------------ Transfer Fixed Amount (p_trfenter) page
 export default function PTrfenter() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
@@ -70,6 +74,7 @@ export default function PTrfenter() {
     const [trfselect, setTrfselect] = useState<'add' | 'ded' | 'nml'>('nml');
     const [sysamt, setSysamt] = useState('');
 
+    //------------------------ Load initial options and employees
     useEffect(() => {
         void (async () => {
             try {
@@ -94,6 +99,7 @@ export default function PTrfenter() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employee list when filters change
     useEffect(() => {
         if (!options) {
             return;
@@ -134,6 +140,7 @@ export default function PTrfenter() {
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Handle fixed amount transfer form submission
     async function handleTransfer(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -167,6 +174,7 @@ export default function PTrfenter() {
 
         setUpdating(true);
         try {
+            //------------------------ Submit fixed amount transfer request
             const res = await call<{ count: number; found: boolean; message: string }>('/transfer', 'POST', {
                 empsno1,
                 empsno2,
@@ -197,6 +205,7 @@ export default function PTrfenter() {
         }
     }
 
+    //------------------------ Handle form reset and reload
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -224,6 +233,7 @@ export default function PTrfenter() {
 
     const periodLabel = formatPeriod(options?.period ?? null);
 
+    //------------------------ Render Transfer Fixed Amount page and form
     return (
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -7,6 +7,7 @@ import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Parameter master record type
 type ParamMasterRow = {
     syssno: number;
     sysrtp: number;
@@ -21,6 +22,7 @@ type ParamMasterRow = {
     sysametime: string | null;
 };
 
+//------------------------ Parameter Master API helper
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/a_sysm' + path, {
         method,
@@ -28,6 +30,7 @@ const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Parameter record add/edit/view form
 function Editor({
     row,
     view,
@@ -52,6 +55,7 @@ function Editor({
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Validate and submit parameter form
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
         if (view || busy) {
@@ -170,6 +174,7 @@ function Editor({
     );
 }
 
+//------------------------ Parameter Master Maintenance (a_sysmast) page
 // Render Parameter Master Maintenance (a_sysmast) page
 export default function ASysm() {
     const alive = useAlive();
@@ -183,6 +188,7 @@ export default function ASysm() {
     const [activeRow, setActiveRow] = useState<ParamMasterRow | null>(null);
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Load all parameter master records
     async function load(): Promise<void> {
         setLoading(true);
         setError('');
@@ -208,6 +214,7 @@ export default function ASysm() {
         void load();
     }, []);
 
+    //------------------------ Open add parameter record form
     function openAdd(): void {
         if (!can('a_sysm', 'add')) {
             return;
@@ -218,6 +225,7 @@ export default function ASysm() {
         setMode('add');
     }
 
+    //------------------------ Open edit or view parameter record form
     function openRow(row: ParamMasterRow, nextMode: 'edit' | 'view'): void {
         if (!can('a_sysm', nextMode === 'edit' ? 'amend' : 'view')) {
             return;
@@ -228,6 +236,7 @@ export default function ASysm() {
         setMode(nextMode);
     }
 
+    //------------------------ Handle parameter record create/update
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
         if (!can('a_sysm', activeRow ? 'amend' : 'add')) {
             return;
@@ -236,12 +245,14 @@ export default function ASysm() {
         setNotice('');
         try {
             if (activeRow) {
+                //------------------------ Send update parameter request
                 await call(`/${activeRow.syssno}`, 'PUT', body);
                 if (!alive()) {
                     return;
                 }
                 setNotice('Parameter record updated.');
             } else {
+                //------------------------ Send insert parameter request
                 await call('', 'POST', body);
                 if (!alive()) {
                     return;
@@ -263,6 +274,7 @@ export default function ASysm() {
         }
     }
 
+    //------------------------ Handle parameter record deletion
     async function handleDelete(row: ParamMasterRow): Promise<void> {
         if (!can('a_sysm', 'delete')) {
             return;
@@ -280,6 +292,7 @@ export default function ASysm() {
         setNotice('');
         setError('');
         try {
+            //------------------------ Send delete parameter request
             await call(`/${row.syssno}`, 'DELETE');
             if (!alive()) {
                 return;
@@ -302,6 +315,7 @@ export default function ASysm() {
         }
     }
 
+    //------------------------ Filter records and resolve user permissions
     const recordTypes = Array.from(new Set(rows.map((r) => r.sysrtp))).sort((a, b) => a - b);
     const q = search.trim().toLowerCase();
     const filtered = rows.filter((r) => {

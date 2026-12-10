@@ -31,6 +31,7 @@ type OptionsData = {
     period: string | null;
 };
 
+//------------------------ API call helper
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_lonenter' + path, {
         method,
@@ -38,6 +39,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Period formatting helper
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -50,6 +52,7 @@ function formatPeriod(period: string | null): string {
 }
 
 // Render Transfer Loan (p_lonenter1) page
+//------------------------ Transfer Loan (p_lonenter) page
 export default function PLonenter() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
@@ -72,6 +75,7 @@ export default function PLonenter() {
     const [lontyp1, setLontyp1] = useState('');
     const [lontyp2, setLontyp2] = useState('');
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
@@ -98,6 +102,7 @@ export default function PLonenter() {
         })();
     }, [alive]);
 
+    //------------------------ Load employees for active filters
     useEffect(() => {
         if (!options) {
             return;
@@ -138,6 +143,7 @@ export default function PLonenter() {
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Transfer loan handler
     async function handleTransfer(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -170,6 +176,7 @@ export default function PLonenter() {
 
         setUpdating(true);
         try {
+            //------------------------ Submit loan transfer request
             const res = await call<{ count: number; found: boolean; message: string }>('/transfer', 'POST', {
                 lonempsno1,
                 lonempsno2,
@@ -199,6 +206,7 @@ export default function PLonenter() {
         }
     }
 
+    //------------------------ Reset filters handler
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');

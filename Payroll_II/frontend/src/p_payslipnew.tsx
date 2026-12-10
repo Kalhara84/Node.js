@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Pay Slip report
 type EmployeeOption = {
     empeno: number;
     empepfno: number | null;
@@ -55,8 +56,10 @@ type PrintResponse = {
     slips: PaySlipRecord[];
 };
 
+//------------------------ API call helper for Pay Slip
 const call = <T,>(path: string): Promise<T> => request<T>('/p_payslipnew' + path);
 
+//------------------------ Format payroll period label
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -68,6 +71,7 @@ function formatPeriod(period: string | null): string {
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+//------------------------ Format currency amount
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -75,6 +79,7 @@ function fmtAmt(value: number): string {
     });
 }
 
+//------------------------ Generate multi-column Landscape A4 Pay Slip PDF
 // Generate multi-column Landscape A4 Pay Slip PDF matching p_payslipnew.php
 function generateSlipsPdf(data: PrintResponse): void {
     const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
@@ -206,7 +211,9 @@ function generateSlipsPdf(data: PrintResponse): void {
 }
 
 // Render Pay Slip (p_payslipnew) multi-column report page
+//------------------------ Pay Slip (p_payslipnew) page
 export default function PPayslipnew() {
+    //------------------------ Component and filter states
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
     const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -226,9 +233,11 @@ export default function PPayslipnew() {
     const [empsno2, setEmpsno2] = useState('');
     const [noslp, setNoslp] = useState('4');
 
+    //------------------------ Load initial options and employees
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch initial pay slip options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -250,6 +259,7 @@ export default function PPayslipnew() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employee list when filters change
     useEffect(() => {
         if (!options) {
             return;
@@ -268,6 +278,7 @@ export default function PPayslipnew() {
                     params.set('secsno', secsno);
                 }
                 const qs = params.toString();
+                //------------------------ Fetch filtered employees
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
                 if (!alive()) {
                     return;
@@ -290,6 +301,7 @@ export default function PPayslipnew() {
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Handle pay slip print submission
     async function handlePrint(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -329,6 +341,7 @@ export default function PPayslipnew() {
                 params.set('secsno', secsno);
             }
 
+            //------------------------ Fetch pay slip print data
             const data = await call<PrintResponse>(`/print?${params.toString()}`);
             if (!alive()) {
                 return;
@@ -350,6 +363,7 @@ export default function PPayslipnew() {
         }
     }
 
+    //------------------------ Handle filter reset and reload
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -366,6 +380,7 @@ export default function PPayslipnew() {
         }
     }
 
+    //------------------------ Render loading state and Pay Slip form
     if (loadingOptions) {
         return <Loading />;
     }

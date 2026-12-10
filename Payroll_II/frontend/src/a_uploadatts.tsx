@@ -38,6 +38,7 @@ type UploadResponse = {
     message: string;
 };
 
+//------------------------ API POST helper for attendance upload endpoints
 const call = <T,>(path: string, body: unknown): Promise<T> => {
     return request<T>('/a_uploadatts' + path, {
         method: 'POST',
@@ -47,6 +48,7 @@ const call = <T,>(path: string, body: unknown): Promise<T> => {
 
 const MAX_BYTES = 8_000_000;
 
+//------------------------ Upload Attendance Data To Cloud (a_uploadatts) page
 // Render Upload Attendance Data To Cloud (a_uploadatts) page
 export default function AUploadatts() {
     const alive = useAlive();
@@ -60,6 +62,7 @@ export default function AUploadatts() {
     const [validation, setValidation] = useState<ValidateResponse | null>(null);
     const [statusFilter, setStatusFilter] = useState<'all' | 'valid' | 'duplicate' | 'error'>('all');
 
+    //------------------------ Read and validate selected attendance .txt file
     async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
         setError('');
         setNotice('');
@@ -104,6 +107,7 @@ export default function AUploadatts() {
         }
     }
 
+    //------------------------ Validate attendance file contents with server
     async function handleValidate(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -117,6 +121,7 @@ export default function AUploadatts() {
 
         setValidating(true);
         try {
+            //------------------------ Request server-side attendance validation
             const res = await call<ValidateResponse>('/validate', { fileName, content: fileContent });
             if (!alive()) {
                 return;
@@ -135,6 +140,7 @@ export default function AUploadatts() {
         }
     }
 
+    //------------------------ Upload validated attendance rows to server
     async function handleUpload(): Promise<void> {
         if (!fileName || !fileContent || !validation || validation.validCount === 0) {
             return;
@@ -143,11 +149,13 @@ export default function AUploadatts() {
         setNotice('');
         setUploading(true);
         try {
+            //------------------------ Submit valid attendance rows
             const res = await call<UploadResponse>('/upload', { fileName, content: fileContent });
             if (!alive()) {
                 return;
             }
             setNotice(res.message);
+            //------------------------ Re-validate file to refresh duplicate statuses
             // Refresh validation status so uploaded rows show as duplicates
             const refreshed = await call<ValidateResponse>('/validate', { fileName, content: fileContent });
             if (!alive()) {
@@ -166,6 +174,7 @@ export default function AUploadatts() {
         }
     }
 
+    //------------------------ Reset form state and file input
     function handleReload(): void {
         setFileName('');
         setFileContent('');
@@ -183,6 +192,7 @@ export default function AUploadatts() {
         statusFilter === 'all' ? true : r.status === statusFilter
     );
 
+    //------------------------ Render Upload Attendance page
     return (
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

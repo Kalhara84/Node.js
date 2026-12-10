@@ -36,6 +36,7 @@ const api = '/program/usrenter';
 
 type MatrixState = 'initial' | 'cleared' | 'loading' | 'error' | 'ready';
 
+//------------------------ User Rights inquiry page
 // Render User Rights inquiry page (view only)
 export default function Inqurgr() {
     const alive = useAlive();
@@ -51,8 +52,10 @@ export default function Inqurgr() {
     const [busy, setBusy] = useState(false);
     const version = useRef(0);
 
+    //------------------------ Load users list
     useEffect(() => {
         let cancelled = false;
+        //------------------------ Fetch users list
         request<Usd[]>(`${api}/users`).then(
             (data) => {
                 if (!cancelled) {
@@ -78,6 +81,7 @@ export default function Inqurgr() {
         return <Loading text="Loading users..." />;
     }
 
+    //------------------------ Reset user rights state
     // Reset table when the selected user changes
     function invalidate(): void {
         version.current++;
@@ -89,9 +93,11 @@ export default function Inqurgr() {
         setMatrix('cleared');
     }
 
+    //------------------------ Fetch user program rights
     // Load saved rights for the chosen user
     async function load(user: string): Promise<void> {
         const current = ++version.current;
+        //------------------------ Request user rights matrix
         const result = await request<Checked>(`${api}?${new URLSearchParams({ usrusdsno: user, modopt: 'A', smodopt: 'A' })}`);
         if (!alive() || current !== version.current) {
             return;
@@ -104,6 +110,7 @@ export default function Inqurgr() {
         setMatrix('ready');
     }
 
+    //------------------------ User selection change handler
     // Load rights immediately when a user is selected.
     async function onUser(value: string): Promise<void> {
         setUserId(value);
@@ -132,6 +139,7 @@ export default function Inqurgr() {
         }
     }
 
+    //------------------------ Rights matrix content rendering
     let body;
     if (matrix === 'initial') {
         body = (

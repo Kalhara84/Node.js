@@ -6,6 +6,7 @@ import { errMsg } from './ui.ts';
 import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Editable loan columns
 const columns = [
     ['lonamt', 'Amount'], ['londdt', 'Date'], ['lonins', 'Instalment Amount'],
     ['londedamt', 'Loan Deduction'], ['lonout', 'Outstanding'],
@@ -17,9 +18,11 @@ type Loan = Record<Field, string | number | null> & {
     depdes: string | null; lontyp: string; loan_type_name: string | null;
 };
 type Draft = Record<Field, string>;
+//------------------------ Draft row builder
 const draftOf = (row: Loan): Draft => Object.fromEntries(columns.map(([key]) =>
     [key, String(row[key] ?? (key === 'londdt' ? '' : 0))])) as Draft;
 
+//------------------------ Bulk Loan Master Update (p_lonm_all) page
 export default function PLonmAll() {
     const alive = useAlive();
     const [rows, setRows] = useState<Loan[]>([]);
@@ -31,6 +34,7 @@ export default function PLonmAll() {
     const [search, setSearch] = useState('');
     const [type, setType] = useState('');
     const amend = can('p_lonm_all', 'amend');
+    //------------------------ Load all loan records
     useEffect(() => {
         void request<Loan[]>('/p_lonm_all').then(data => {
             if (alive()) {
@@ -48,6 +52,7 @@ export default function PLonmAll() {
             });
     }, [alive]);
 
+    //------------------------ Update row draft handler
     function edit(row: Loan, field: Field, value: string) {
         setNotice('');
         setDrafts(previous => {
@@ -60,6 +65,7 @@ export default function PLonmAll() {
             return next;
         });
     }
+    //------------------------ Validate and save all loan changes
     async function save(event: FormEvent) {
         event.preventDefault();
         if (!amend || busy || !Object.keys(drafts).length) {
@@ -86,6 +92,7 @@ export default function PLonmAll() {
         setNotice('');
         try {
             const changes = rows.filter(row => drafts[row.lonsno]).map(row => ({ lonsno: row.lonsno, ...drafts[row.lonsno], original: draftOf(row) }));
+            //------------------------ Submit bulk loan updates
             const result = await request<{ updated: number }>('/p_lonm_all', { method: 'PUT', body: JSON.stringify({ rows: changes }) });
             if (!alive()) {
                 return;
@@ -104,6 +111,7 @@ export default function PLonmAll() {
             }
         }
     }
+    //------------------------ Filter loan records
     const q = search.trim().toLowerCase();
     const filtered = rows.filter(row => (!type || row.lontyp === type) &&
         [row.depdes, row.empnam, row.empepfno, row.loan_type_name ?? row.lontyp].some(value => String(value ?? '').toLowerCase().includes(q)));

@@ -39,8 +39,10 @@ type PrintResponse = {
     slips: PaySlipRecord[];
 };
 
+//------------------------ Historical payslip API call helper
 const call = <T,>(path: string): Promise<T> => request<T>('/hstnew_payslip' + path);
 
+//------------------------ Format payroll period label
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -52,6 +54,7 @@ function formatPeriod(period: string | null): string {
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+//------------------------ Format currency amount
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -59,6 +62,7 @@ function fmtAmt(value: number): string {
     });
 }
 
+//------------------------ Generate historical pay slips PDF
 // Paginate long slips without clipping transaction rows or employee details.
 function generateSlipsPdf(data: PrintResponse): void {
     const columns = data.noslp;
@@ -151,6 +155,7 @@ function generateSlipsPdf(data: PrintResponse): void {
     doc.save(`Historical_Pay_Slip_${data.period?.slice(0, 7) ?? ''}.pdf`);
 }
 
+//------------------------ Historical Pay Slip page
 // Historical pay slips use the same filters and card layout as current pay slips.
 export default function HstnewPayslip() {
     const alive = useAlive();
@@ -175,9 +180,11 @@ export default function HstnewPayslip() {
     const [month, setMonth] = useState('');
     const [status, setStatus] = useState('active');
 
+    //------------------------ Load filter options and periods
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch payslip options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -198,6 +205,7 @@ export default function HstnewPayslip() {
         })();
     }, [alive]);
 
+    //------------------------ Load employees for selected period and filters
     useEffect(() => {
         if (!options || !year || !month) {
             setEmployees([]);
@@ -220,6 +228,7 @@ export default function HstnewPayslip() {
                     params.set('secsno', secsno);
                 }
                 const qs = params.toString();
+                //------------------------ Fetch filtered employees list
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
                 if (cancelled || !alive()) {
                     return;
@@ -245,6 +254,7 @@ export default function HstnewPayslip() {
         };
     }, [alive, options, year, month, status, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Print pay slips handler
     async function handlePrint(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -305,6 +315,7 @@ export default function HstnewPayslip() {
                 params.set('secsno', secsno);
             }
 
+            //------------------------ Fetch payslip data for printing
             const data = await call<PrintResponse>(`/print?${params.toString()}`);
             if (!alive()) {
                 return;
@@ -326,6 +337,7 @@ export default function HstnewPayslip() {
         }
     }
 
+    //------------------------ Reload filters handler
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -346,6 +358,7 @@ export default function HstnewPayslip() {
         return <Loading />;
     }
 
+    //------------------------ Derive period labels and readiness
     const periodLabel = year && month ? formatPeriod(`${year}-${month.padStart(2, '0')}-01`) : '';
     const years = [...new Set((options?.periods ?? []).map(p => p.year))];
     const months = (options?.periods ?? []).filter(p => String(p.year) === year).map(p => p.month);

@@ -36,6 +36,7 @@ const api = '/program/usrenter';
 
 type MatrixState = 'initial' | 'cleared' | 'loading' | 'error' | 'ready';
 
+//------------------------ User Rights inquiry by program page
 // Render User Rights inquiry page (view only)
 export default function Inqurgr2() {
     const alive = useAlive();
@@ -52,8 +53,10 @@ export default function Inqurgr2() {
     const [busy, setBusy] = useState(false);
     const version = useRef(0);
 
+    //------------------------ Load users list
     useEffect(() => {
         let cancelled = false;
+        //------------------------ Fetch users list
         request<Usd[]>(`${api}/users`).then(
             (data) => {
                 if (!cancelled) {
@@ -79,6 +82,7 @@ export default function Inqurgr2() {
         return <Loading text="Loading users..." />;
     }
 
+    //------------------------ Reset user rights state
     // Reset table when the selected user changes
     function invalidate(): void {
         version.current++;
@@ -91,9 +95,11 @@ export default function Inqurgr2() {
         setMatrix('cleared');
     }
 
+    //------------------------ Fetch granted program rights
     // Load saved rights for the chosen user
     async function load(user: string): Promise<void> {
         const current = ++version.current;
+        //------------------------ Request user rights matrix
         const result = await request<Checked>(`${api}?${new URLSearchParams({ usrusdsno: user, modopt: 'A', smodopt: 'A' })}`);
         if (!alive() || current !== version.current) {
             return;
@@ -109,6 +115,7 @@ export default function Inqurgr2() {
         setMatrix('ready');
     }
 
+    //------------------------ User selection change handler
     // Load rights immediately when a user is selected.
     async function onUser(value: string): Promise<void> {
         setUserId(value);
@@ -139,6 +146,7 @@ export default function Inqurgr2() {
 
     const rows = program && program !== 'all' ? allRows.filter((row) => row.prgnam === program) : allRows;
 
+    //------------------------ Rights matrix content rendering
     let body;
     if (matrix === 'initial') {
         body = (

@@ -51,8 +51,10 @@ type PaySlipData = {
     user: string;
 };
 
+//------------------------ Pay Slip API helper
 const call = <T,>(path: string): Promise<T> => request<T>('/disppays' + path);
 
+//------------------------ Formatting helpers
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
     if (!period) {
@@ -73,6 +75,7 @@ function formatAmount(value: number): string {
     });
 }
 
+//------------------------ Generate Pay Slip PDF
 // Generate Pay_Slip.pdf matching p_disppayslp.php layout and open in a new tab
 function printPaySlipPdf(data: PaySlipData): void {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
@@ -175,6 +178,7 @@ function printPaySlipPdf(data: PaySlipData): void {
     window.open(blobUrl, '_blank', 'noopener,noreferrer');
 }
 
+//------------------------ Display Pay Slip component
 // Render Display Pay Slip page
 export default function Disppays() {
     const alive = useAlive();

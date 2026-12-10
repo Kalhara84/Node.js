@@ -35,6 +35,7 @@ type Filters = {
 const emptyFilters: Filters = { locsno: '', depsno: '', secsno: '', aresno: '' };
 const allModes = { locsno: false, depsno: false, secsno: false, aresno: false };
 
+//------------------------ Amount column label helper
 function amountLabel(type: string): string {
     if (type === '112') {
         return 'Days';
@@ -47,6 +48,7 @@ function amountLabel(type: string): string {
     }
 }
 
+//------------------------ Period formatting helper
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -58,6 +60,7 @@ function formatPeriod(period: string | null): string {
     return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+//------------------------ API call helper
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_noptrn' + path, {
         method,
@@ -65,6 +68,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Enter Direct Transaction - All Employees (p_noptrn) page
 export default function PNoptrn() {
     const alive = useAlive();
     const [options, setOptions] = useState<Options | null>(null);
@@ -82,6 +86,7 @@ export default function PNoptrn() {
     const inputs = useRef<Array<HTMLInputElement | null>>([]);
     const saveButton = useRef<HTMLButtonElement | null>(null);
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
@@ -101,6 +106,7 @@ export default function PNoptrn() {
         })();
     }, [alive]);
 
+    //------------------------ Reset displayed transaction rows
     function invalidate(): void {
         revision.current++;
         setRows(null);
@@ -110,6 +116,7 @@ export default function PNoptrn() {
         setNotice('');
     }
 
+    //------------------------ Row edit permission check
     function canEdit(row: EmployeeRow): boolean {
         const primary = can('p_noptrn', row.existing ? 'amend' : 'add');
         if (type === '444') {
@@ -118,6 +125,7 @@ export default function PNoptrn() {
         return primary;
     }
 
+    //------------------------ Fetch and display employee transactions
     async function display(event?: FormEvent): Promise<void> {
         event?.preventDefault();
         if (!type) {
@@ -157,6 +165,7 @@ export default function PNoptrn() {
         }
     }
 
+    //------------------------ Validate and save direct transactions
     async function save(): Promise<void> {
         if (saving || !rows) {
             return;
@@ -207,6 +216,7 @@ export default function PNoptrn() {
         }
     }
 
+    //------------------------ Keyboard Enter navigation handler
     function enter(event: KeyboardEvent<HTMLInputElement>, index: number): void {
         if (event.key !== 'Enter') {
             return;

@@ -10,6 +10,7 @@ import type { Employee } from './employees.tsx';
 import type { Lookups, SysItem } from './employee-form.tsx';
 import type { PageProps } from './App.tsx';
 
+//------------------------ Detail item and section helpers
 // Detail field display helper
 function Item({ label, value }: { label: string; value: string | number | null | undefined }) {
     let displayValue: string | number = '-';
@@ -41,6 +42,7 @@ const name = (list: SysItem[] | undefined, key: number | null, field: 'sysdes' |
 
 type Loaded = { emp: Employee; lookups: Lookups | null };
 
+//------------------------ EmployeeView component
 // Render single employee details view page
 export default function EmployeeView({ params }: PageProps) {
     const navigate = useNavigate();
@@ -49,6 +51,7 @@ export default function EmployeeView({ params }: PageProps) {
     const [loadError, setLoadError] = useState('');
     const [msg, setMsg] = useState('');
 
+    //------------------------ Load employee details and lookups
     useEffect(() => {
         let cancelled = false;
         Promise.all([
@@ -83,6 +86,7 @@ export default function EmployeeView({ params }: PageProps) {
     const statusText = emp.empactflg === 'Y' ? 'Active' : 'Inactive';
     const gender = emp.empmof === 'M' ? 'Male' : emp.empmof === 'F' ? 'Female' : emp.empmof;
 
+    //------------------------ Handle employee delete
     // Handle delete button click
     async function onDelete(): Promise<void> {
         const confirmed = await confirmModal({

@@ -8,6 +8,7 @@ import Select from './Select.tsx';
 import DateInput from './DateInput.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Attendance correction data types
 type EmployeeOption = {
     empsno: number;
     empeno: number;
@@ -52,6 +53,7 @@ type EntryRow = {
     attoutmm: string;
 };
 
+//------------------------ Correct Capture In/Out API helper
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/a_correctatt' + path, {
         method,
@@ -59,6 +61,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Build blank correction entry rows
 function makeEmptyEntries(macNo: string): EntryRow[] {
     return [0, 1, 2].map(() => ({
         attmacsno: macNo,
@@ -69,6 +72,7 @@ function makeEmptyEntries(macNo: string): EntryRow[] {
     }));
 }
 
+//------------------------ Correct Capture In/Out (a_correctatt) page
 // Render Correct Capture In/Out (a_correctatt) page
 export default function ACorrectatt() {
     const alive = useAlive();
@@ -87,6 +91,7 @@ export default function ACorrectatt() {
     const [displayData, setDisplayData] = useState<DisplayData | null>(null);
     const [entries, setEntries] = useState<EntryRow[]>(makeEmptyEntries(''));
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
@@ -111,6 +116,7 @@ export default function ACorrectatt() {
         })();
     }, [alive]);
 
+    //------------------------ Handle attendance lookup submit
     async function handleCheck(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -127,6 +133,7 @@ export default function ACorrectatt() {
 
         setLoadingData(true);
         try {
+            //------------------------ Fetch employee punch display data
             const data = await call<DisplayData>(
                 `/display?attddt=${encodeURIComponent(attddt)}&empmapcode=${encodeURIComponent(empmapcode)}`
             );
@@ -147,6 +154,7 @@ export default function ACorrectatt() {
         }
     }
 
+    //------------------------ Update correction row field value
     function updateEntry(index: number, field: keyof EntryRow, value: string): void {
         const digitsOnly = value.replace(/\D/g, '');
         setEntries((prev) => {
@@ -156,6 +164,7 @@ export default function ACorrectatt() {
         });
     }
 
+    //------------------------ Handle attendance correction save
     async function handleSave(): Promise<void> {
         if (!displayData || !displayData.employee) {
             return;
@@ -180,6 +189,7 @@ export default function ACorrectatt() {
 
         setSaving(true);
         try {
+            //------------------------ Save corrected punch entries
             const res = await call<{ inserted: number; message: string }>('/save', 'POST', {
                 attddt: displayData.attddt,
                 empmapcode: displayData.empmapcode,
@@ -190,6 +200,7 @@ export default function ACorrectatt() {
                 return;
             }
             setNotice(`Date: ${displayData.attddt} — ${res.message}`);
+            //------------------------ Reload refreshed punch display data
             const refreshed = await call<DisplayData>(
                 `/display?attddt=${encodeURIComponent(displayData.attddt)}&empmapcode=${encodeURIComponent(String(displayData.empmapcode))}`
             );
@@ -210,6 +221,7 @@ export default function ACorrectatt() {
         }
     }
 
+    //------------------------ Handle page filter and state reset
     function handleReload(): void {
         setAttddt(options?.dates[0] ?? '');
         setEmpmapcode('');

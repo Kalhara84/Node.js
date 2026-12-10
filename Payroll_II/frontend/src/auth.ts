@@ -3,6 +3,7 @@ const BASE: string = import.meta.env.VITE_API_URL || '/api';
 export const TOKEN_KEY = 'payroll_token';
 export const USER_KEY = 'payroll_user';
 
+//------------------------ Authenticated API request helper
 // Core HTTP request wrapper with automatic Authorization header
 export async function request<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -43,6 +44,7 @@ export async function request<T>(path: string, init: RequestInit = {}, auth = tr
 }
 
 
+//------------------------ Auth and permission types
 export type Rights = { view: boolean; add: boolean; amend: boolean; delete: boolean };
 
 export type Screen = string;
@@ -59,6 +61,7 @@ export interface AuthUser {
 
 
 
+//------------------------ Read current user from storage
 // Get current logged-in user from localStorage
 export function currentUser(): AuthUser | null {
     try {
@@ -71,6 +74,7 @@ export function currentUser(): AuthUser | null {
     }
 }
 
+//------------------------ User login request and session persistence
 // Authenticate user and persist credentials
 export async function login(username: string, password: string): Promise<AuthUser> {
     const res = await request<{ token: string; user: AuthUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }, false);
@@ -79,12 +83,14 @@ export async function login(username: string, password: string): Promise<AuthUse
     return res.user;
 }
 
+//------------------------ Clear stored session credentials
 // Log out user and clear stored token and profile
 export function logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
 }
 
+//------------------------ Refresh signed-in user profile and rights
 // Refresh current user permissions from backend /auth/me
 export async function refreshUser(): Promise<AuthUser> {
     const result = await request<AuthUser>('/auth/me');
@@ -93,16 +99,19 @@ export async function refreshUser(): Promise<AuthUser> {
     return user;
 }
 
+//------------------------ Employee screen permission helper
 // Check employee permission flags (view, add, amend, delete)
 export function canEmployee(action: 'view' | 'add' | 'amend' | 'delete'): boolean {
     return can('employees', action);
 }
 
+//------------------------ Screen action permission check
 // Check the user's right (view, add, amend, delete) on a screen
 export function can(screen: Screen, action: keyof Rights = 'view'): boolean {
     return currentUser()?.access?.[screen]?.[action] === true;
 }
 
+//------------------------ Resolve default landing route for user
 // First page the user is allowed to open after sign-in
 export function homeFor(user: AuthUser | null): string {
     if (!user) {

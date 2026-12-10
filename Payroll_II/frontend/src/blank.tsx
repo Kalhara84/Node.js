@@ -6,6 +6,7 @@ import { AlertBox } from './ui.tsx';
 import { useAlive } from './App.tsx';
 import { useNavigate } from 'react-router-dom';
 
+//------------------------ Blank starter page component
 // Example blank starter page following the project's page pattern
 export default function Blank() {
     const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function Blank() {
     const [submitted, setSubmitted] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Handle example form submission
     // Example form submit handler showing alive() and error handling pattern
     async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
@@ -42,6 +44,7 @@ export default function Blank() {
         }
     }
 
+    //------------------------ Render Blank page layout
     return (
         <>
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

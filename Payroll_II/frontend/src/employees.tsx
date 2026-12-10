@@ -71,6 +71,7 @@ import { Link } from 'react-router-dom';
 import Select from './Select.tsx';
 
 
+//------------------------ Employee table row
 // Generate single employee table row
 function EmployeeRow({ e, onDelete: _onDelete }: { e: Employee; onDelete: (e: Employee) => void }) {
     const isActive = e.empactflg === 'Y';
@@ -110,6 +111,7 @@ function EmployeeRow({ e, onDelete: _onDelete }: { e: Employee; onDelete: (e: Em
     );
 }
 
+//------------------------ Employees list page
 // Render employee list page with search and pagination
 export default function Employees() {
     const [search, setSearch] = useState('');
@@ -121,6 +123,7 @@ export default function Employees() {
     const [err, setErr] = useState('');
     const timer = useRef<number | undefined>(undefined);
 
+    //------------------------ Load employees list
     // Fetch employee data from API
     useEffect(() => {
         let cancelled = false;
@@ -149,6 +152,7 @@ export default function Employees() {
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
+    //------------------------ Search input handler
     // Debounced search input handler
     function onSearch(value: string): void {
         clearTimeout(timer.current);
@@ -160,6 +164,7 @@ export default function Employees() {
         }, 350);
     }
 
+    //------------------------ Delete employee handler
     // Delete button click handler
     async function onDelete(emp: Employee): Promise<void> {
         const confirmed = await confirmModal({
@@ -171,6 +176,7 @@ export default function Employees() {
         }
 
         try {
+            //------------------------ Delete employee request
             await api.remove(emp.empsno);
             if (result && result.data.length === 1 && page > 1) {
                 setPage(page - 1);
@@ -182,6 +188,7 @@ export default function Employees() {
         }
     }
 
+    //------------------------ Table body rendering
     // Rows body: loading, error (empty), rows or empty state
     let body;
     if (loading) {
@@ -265,11 +272,14 @@ export default function Employees() {
     );
 }
 
+//------------------------ Employee API requests
 // Requests used by this page.
 const api = {
+    //------------------------ Fetch paged employee list
     list: (search: string, page: number, status: string, limit = 10) => {
         return request<Paged<Employee>>(`/employees?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}&status=${encodeURIComponent(status)}`);
     },
+    //------------------------ Delete employee by ID
     remove: (id: number) => {
         return request<{ message: string }>(`/employees/${id}`, {
             method: 'DELETE'

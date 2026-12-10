@@ -44,6 +44,7 @@ interface Option {
     label: string;
 }
 
+//------------------------ Form options and field definitions
 // Predefined option lists for radio choices
 const YN: Option[] = [{ value: 'Y', label: 'Yes' }, { value: 'N', label: 'No' }];
 const SEX: Option[] = [{ value: 'M', label: 'Male' }, { value: 'F', label: 'Female' }];
@@ -92,6 +93,7 @@ const depText = (x: Lookups['departments'][number]): string => x.depdes ?? x.dep
 const desText = (x: Lookups['sections'][number]): string => x.sysdes;
 const rnoText = (x: Lookups['sections'][number]): string => x.sysrno;
 
+//------------------------ Employee form sections
 // Form section groupings
 const SECTIONS: { icon: string; title: string; fields: Item[] }[] = [
     {
@@ -195,6 +197,7 @@ for (const section of SECTIONS) {
 
 type Values = Partial<Record<FieldKey, string>>;
 
+//------------------------ Default employee form values
 // Default form initial values
 const DEFAULTS: Values = {
     empcat: 'W',
@@ -218,6 +221,7 @@ const DEFAULTS: Values = {
     empepfno: '0',
 };
 
+//------------------------ Render individual form field
 // Form field (input, radio group or dropdown)
 function FieldInput({ fd, value, lookups, onChange }: {
     fd: Field;

@@ -56,6 +56,7 @@ import AUploadatts from './a_uploadatts.tsx';
 import UpdtrnExcel from './updtrn_excel.tsx';
 import sidebarMenuData from './sidebar.json';
 
+//------------------------ Mount-status hook for async callbacks
 // Same idea as the old ctx.alive(): false once the page was left (ignore late API answers)
 export function useAlive(): () => boolean {
     const ref = useRef(true);
@@ -68,6 +69,7 @@ export function useAlive(): () => boolean {
     return useCallback(() => ref.current, []);
 }
 
+//------------------------ Sidebar menu types and configuration
 /**
  * Sidebar menu item definition.
  * - Add `href` for a clickable page link.
@@ -90,6 +92,7 @@ interface MenuItem {
 // Loaded from sidebar-menu.json (edit that file to add, remove, or reorder sidebar items)
 const SIDEBAR_MENU: MenuItem[] = sidebarMenuData as MenuItem[];
 
+//------------------------ Filter sidebar menu by user access rights
 // Filter menu tree recursively based on the signed-in user's view rights
 function filterMenuByAccess(items: MenuItem[], user: AuthUser): MenuItem[] {
     const result: MenuItem[] = [];
@@ -117,6 +120,7 @@ function matchesMenuPath(path: string, href: string): boolean {
     return path === href || (href !== '/' && path.startsWith(`${href}/`));
 }
 
+//------------------------ Resolve active sidebar item and ancestor groups
 // Find the active leaf item and all of its ancestor group IDs for a given path
 function findActiveTrail(
     items: MenuItem[],
@@ -146,6 +150,7 @@ interface Route {
     requiredAction?: keyof Rights;
 }
 
+//------------------------ Application route table
 // Application routes
 const ROUTES: Route[] = [
     { path: '/p_sysm', page: PSysm, screen: 'p_sysm' },
@@ -228,6 +233,7 @@ interface View {
     user: AuthUser | null;
 }
 
+//------------------------ Recursive sidebar navigation node
 // Recursive sidebar item (supports direct links, logout action, and collapsible nested groups)
 function SidebarNode({
     item,
@@ -306,6 +312,7 @@ function SidebarNode({
     );
 }
 
+//------------------------ Main application shell layout
 // Main shell layout (Sidebar + Header + Page content)
 function Shell({ user, path, children }: { user: AuthUser; path: string; children: ReactNode }) {
     const navigate = useNavigate();
@@ -341,6 +348,7 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
         setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
     }, []);
 
+    //------------------------ Sign-out handler
     const handleLogout = useCallback(() => {
         logout();
         navigate('/login', { replace: true });
@@ -360,6 +368,7 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
         setMobileMenuOpen(false);
     }, [path]);
 
+    //------------------------ Sidebar collapse/mobile drawer toggle
     const toggleSidebar = useCallback(() => {
         if (window.innerWidth < 992) {
             setMobileMenuOpen((prev) => !prev);
@@ -468,6 +477,7 @@ function Shell({ user, path, children }: { user: AuthUser; path: string; childre
     );
 }
 
+//------------------------ Active page host wrapper
 // Scroll to the top every time a page is shown
 function PageHost({ view }: { view: View }) {
     useEffect(() => {
@@ -478,12 +488,14 @@ function PageHost({ view }: { view: View }) {
     return <Page params={view.params} />;
 }
 
+//------------------------ Route guard and view resolver
 function AppRoutes() {
     const location = useLocation();
     const navigate = useNavigate();
     const [view, setView] = useState<View | null>(null);
     const [failed, setFailed] = useState(false);
 
+    //------------------------ Verify session, route access, and rights
     // Same checks as the old show(): session, route, login and rights
     useEffect(() => {
         let cancelled = false;
@@ -572,6 +584,7 @@ function AppRoutes() {
     );
 }
 
+//------------------------ Root application component
 export default function App() {
     return (
         <BrowserRouter>

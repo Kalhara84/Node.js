@@ -3,6 +3,7 @@ import type { ChangeEvent, InputHTMLAttributes } from 'react';
 
 type DateInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
+//------------------------ Date validation helpers
 // Check the format and reject dates such as February 30.
 function isDate(value: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) === 0) {
@@ -30,6 +31,7 @@ function dateError(value: string, min?: string | number, max?: string | number):
     return '';
 }
 
+//------------------------ DateInput component
 // Date field with YYYY-MM-DD text and a calendar picker.
 export default function DateInput({ className, value, defaultValue, onChange, min, max, disabled, readOnly, ...props }: DateInputProps) {
     const [localValue, setLocalValue] = useState(String(defaultValue ?? ''));
@@ -44,6 +46,7 @@ export default function DateInput({ className, value, defaultValue, onChange, mi
         inputRef.current?.setCustomValidity(message);
     }, [message]);
 
+    //------------------------ Date change and calendar handlers
     // Keep typed and selected dates in sync with the parent form.
     function onDateChange(e: ChangeEvent<HTMLInputElement>): void {
         setLocalValue(e.target.value);

@@ -6,6 +6,7 @@ import PSysenterall from './p_sysenterall.tsx';
 type Tab = 'add' | 'amend' | 'all' | 'delete';
 
 // The PHP tab strip is rendered inside the app with the existing parameter editors.
+//------------------------ Parameter Master Maintenance (p_sysm) page
 export default function PSysm() {
     const [tab, setTab] = useState<Tab>('all');
     const tabs: Array<{ key: Tab; label: string; allowed: boolean }> = [

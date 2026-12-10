@@ -5,8 +5,10 @@ import { login, homeFor } from './auth.ts';
 import { errMsg } from './ui.ts';
 import { useNavigate } from 'react-router-dom';
 
+//------------------------ Login page component
 // Render user login page
 export default function Login() {
+    //------------------------ Component state
     const navigate = useNavigate();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -14,6 +16,7 @@ export default function Login() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Handle sign-in submission
     // Handle sign-in submission
     async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
@@ -29,6 +32,7 @@ export default function Login() {
         setBusy(true);
 
         try {
+            //------------------------ Request user login
             const user = await login(name, password);
             navigate(homeFor(user), { replace: true });
         } catch (err) {

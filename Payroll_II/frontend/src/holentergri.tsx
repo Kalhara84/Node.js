@@ -30,6 +30,7 @@ type BulkResponse = {
 type GridRow = { type: string; rate: string };
 type Grid = { from: string; to: string; dates: string[]; existing: Map<string, RangeHoliday>; values: Record<string, GridRow> };
 
+//------------------------ Holiday API call helper
 // Shared API helper for holiday endpoints
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/holidays' + path, {
@@ -38,6 +39,7 @@ const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Date range generator
 // Generate inclusive YYYY-MM-DD date list between from and to dates
 function dateRange(from: string, to: string): string[] {
     const dates: string[] = [];
@@ -52,6 +54,7 @@ function dateRange(from: string, to: string): string[] {
     return dates;
 }
 
+//------------------------ Bulk holiday entry grid page
 // Render bulk holiday entry grid page (a_holentergrid)
 export default function Holentergri() {
     const navigate = useNavigate();
@@ -77,8 +80,10 @@ export default function Holentergri() {
         setBusyState(value);
     };
 
+    //------------------------ Load holiday types
     useEffect(() => {
         let cancelled = false;
+        //------------------------ Fetch holiday types
         call<HolidayType[]>('/types').then(
             (data) => {
                 if (!cancelled) {
@@ -111,9 +116,11 @@ export default function Holentergri() {
         }
     }
 
+    //------------------------ Load holidays for date range
     // Load existing holidays for the selected range and render the grid
     async function loadRange(f: string, t: string): Promise<void> {
         const query = new URLSearchParams({ from: f, to: t });
+        //------------------------ Fetch holidays in range
         const rows = await call<RangeHoliday[]>('/range?' + query.toString());
         if (!alive()) {
             return;
@@ -129,6 +136,7 @@ export default function Holentergri() {
         setGrid({ from: f, to: t, dates, existing, values });
     }
 
+    //------------------------ Reload grid handler
     // Reload button
     async function onReload(): Promise<void> {
         if (busyRef.current) {
@@ -154,6 +162,7 @@ export default function Holentergri() {
         }
     }
 
+    //------------------------ Display date range handler
     // Handle date range display form submit
     async function onRange(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
@@ -185,6 +194,7 @@ export default function Holentergri() {
         }
     }
 
+    //------------------------ Bulk save holidays handler
     // Handle bulk save of all selected holiday rows
     async function onBulk(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
@@ -224,6 +234,7 @@ export default function Holentergri() {
         setBusy(true);
 
         try {
+            //------------------------ Save bulk holidays request
             const result = await call<BulkResponse>('/bulk', 'POST', { items });
             if (!alive()) {
                 return;
@@ -240,6 +251,7 @@ export default function Holentergri() {
         }
     }
 
+    //------------------------ Update grid cell handler
     // Change one cell of the grid
     function setCell(date: string, change: Partial<GridRow>): void {
         setGrid((prev) => (prev ? { ...prev, values: { ...prev.values, [date]: { ...prev.values[date], ...change } } } : prev));

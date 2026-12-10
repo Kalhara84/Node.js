@@ -18,6 +18,7 @@ type DepartmentRow = {
     depametime: string | null;
 };
 
+//------------------------ Department API helper
 // Shared API helper for department endpoints
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/depm' + path, {
@@ -26,6 +27,7 @@ const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Department editor form
 // Add, edit, or view department form
 function Editor({
     row,
@@ -50,6 +52,7 @@ function Editor({
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Validate and submit department form
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
         if (view || busy) {
@@ -139,6 +142,7 @@ function Editor({
     );
 }
 
+//------------------------ Department Master component
 // Render Department Master page
 export default function Depm() {
     const alive = useAlive();

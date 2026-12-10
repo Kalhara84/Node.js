@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { empty } from './assets/index.ts';
 
 // Loading spinner
+//------------------------ Loading spinner component
 export function Loading({ text = 'Loading...' }: { text?: string }) {
     return (
         <div className="text-center text-muted py-5">
@@ -12,11 +13,13 @@ export function Loading({ text = 'Loading...' }: { text?: string }) {
 }
 
 // Error alert box
+//------------------------ Error alert banner component
 export function AlertBox({ message }: { message: string }) {
     return <div className="alert alert-danger py-2">{message}</div>;
 }
 
 // Empty state placeholder
+//------------------------ Empty state placeholder component
 export function EmptyState({ title, sub = '' }: { title: string; sub?: string }) {
     return (
         <div className="empty-state">
@@ -33,6 +36,7 @@ interface ConfirmOptions {
     confirmText?: string;
 }
 
+//------------------------ Confirmation modal body component
 function ConfirmBox({ title, message, confirmText = 'Delete', onDone }: ConfirmOptions & { onDone: (v: boolean) => void }) {
     return (
         <div
@@ -57,6 +61,7 @@ function ConfirmBox({ title, message, confirmText = 'Delete', onDone }: ConfirmO
 }
 
 // Simple confirmation modal dialog (promise based, same as before)
+//------------------------ Imperative confirmation modal helper
 export function confirmModal(opts: ConfirmOptions): Promise<boolean> {
     return new Promise((resolve) => {
         const host = document.createElement('div');

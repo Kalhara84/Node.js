@@ -8,6 +8,7 @@ import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 import { Link } from 'react-router-dom';
 
+//------------------------ Types and permission flag constants
 type Lookup = { syssno: number; sysdes: string };
 type Usd = { usdsno: number; usdusd: string; usdnam: string };
 type UsrFlag = 'usryn' | 'usraddyn' | 'usrameyn' | 'usrdelyn';
@@ -44,6 +45,7 @@ const labels = ['View', 'Add', 'Amend', 'Delete'];
 const api = '/program/usrenter';
 
 // Check if permission flag is editable based on Single or Multiple program level
+//------------------------ Permission level and option label helpers
 const editable = (row: Prg, flag: UsrFlag): boolean =>
     row.prglvl === 'M' || (row.prglvl === 'S' && flag === 'usryn');
 
@@ -52,6 +54,7 @@ const optionText = (rows: Lookup[], value: string): string =>
     value ? rows.find((row) => String(row.syssno) === value)?.sysdes ?? '' : 'Select...';
 
 // Scope filter component (All vs Select radio buttons with dropdown)
+//------------------------ Scope filter picker component
 function ScopePicker({ name, field, label, rows, option, value, onOption, onValue }: {
     name: string;
     field: string;
@@ -81,6 +84,7 @@ function ScopePicker({ name, field, label, rows, option, value, onOption, onValu
 }
 
 // Column header checkbox (select all / indeterminate)
+//------------------------ Column select-all checkbox component
 function ColumnCheck({ flag, index, rows, onChange }: { flag: UsrFlag; index: number; rows: Prg[]; onChange: (checked: boolean) => void }) {
     const applicable = rows.filter((row) => editable(row, flag));
     const checkedCount = applicable.filter((row) => row[flag] === 'y').length;
@@ -108,6 +112,7 @@ function ColumnCheck({ flag, index, rows, onChange }: { flag: UsrFlag; index: nu
 }
 
 // Render legacy User Rights permission matrix page
+//------------------------ User Rights (usrenter) page
 export default function Usrenter() {
     const alive = useAlive();
     const [data, setData] = useState<{ lookups: { modules: Lookup[]; submodules: Lookup[] }; users: Usd[] } | null>(null);
@@ -142,6 +147,7 @@ export default function Usrenter() {
         setRows(next);
     };
 
+    //------------------------ Load module lookups and user list
     useEffect(() => {
         let cancelled = false;
         Promise.all([
@@ -176,6 +182,7 @@ export default function Usrenter() {
     const user = users.find((row) => String(row.usdsno) === userId);
 
     // Reset table when filter changes
+    //------------------------ Clear loaded rights matrix on filter change
     function invalidate(): void {
         version.current++;
         scopeRef.current = null;
@@ -189,6 +196,7 @@ export default function Usrenter() {
     }
 
     // Build scope object from current form values
+    //------------------------ Build current selection scope payload
     function selectedScope(): Scope {
         return {
             usrusdsno: userId,
@@ -203,6 +211,7 @@ export default function Usrenter() {
     }
 
     // Load rights for the chosen scope
+    //------------------------ Fetch user rights for selected scope
     async function load(next: Scope): Promise<void> {
         const current = ++version.current;
         const result = await request<Checked>(`${api}?${new URLSearchParams(next)}`);
@@ -220,12 +229,14 @@ export default function Usrenter() {
     }
 
     // Any filter control changed
+    //------------------------ Filter change handler wrapper
     const onFilter = (change: () => void) => (): void => {
         change();
         invalidate();
     };
 
     // Handle form submit (CHECK action)
+    //------------------------ Handle CHECK form submission
     async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
         if (busyRef.current || !event.currentTarget.reportValidity()) {
@@ -251,6 +262,7 @@ export default function Usrenter() {
     }
 
     // Check or uncheck an entire column
+    //------------------------ Toggle all editable rights in a column
     function checkCol(checkyn: boolean, colnam: UsrFlag): void {
         if (!can('rights', 'amend')) {
             return;
@@ -259,6 +271,7 @@ export default function Usrenter() {
     }
 
     // Check or uncheck all applicable flags
+    //------------------------ Toggle all editable rights across matrix
     function checkAll(checkyn: boolean): void {
         if (!can('rights', 'amend')) {
             return;
@@ -275,11 +288,13 @@ export default function Usrenter() {
     }
 
     // Single permission checkbox
+    //------------------------ Update single program permission flag
     function setFlag(index: number, flag: UsrFlag, checked: boolean): void {
         putRows(rows.map((row, i) => (i === index ? { ...row, [flag]: checked ? 'y' : 'n' } : row)));
     }
 
     // Save or delete permissions
+    //------------------------ Save or delete assigned user rights
     async function save(remove: boolean): Promise<void> {
         if (!can('rights', remove ? 'delete' : 'amend')) {
             return;
@@ -323,6 +338,7 @@ export default function Usrenter() {
         setNotice(null);
 
         try {
+            //------------------------ Submit user rights update request
             const result = await request<{ message: string }>(api, {
                 method: 'POST',
                 body: JSON.stringify(payload)
@@ -354,6 +370,7 @@ export default function Usrenter() {
     }
 
     // Number of programs with unsaved changes
+    //------------------------ Compute unsaved change count and matrix body
     let changed = 0;
     for (const [index, row] of rows.entries()) {
         if (flags.some((flag) => editable(row, flag) && (row[flag] === 'y') !== (saved[index]?.[flag] === 'y'))) {
@@ -427,6 +444,7 @@ export default function Usrenter() {
         );
     }
 
+    //------------------------ Render User Rights page layout
     return (
         <>
             <div className="program-banner d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

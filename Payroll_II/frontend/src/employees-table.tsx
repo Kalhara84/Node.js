@@ -9,6 +9,7 @@ import { useAlive } from './App.tsx';
 import { useNavigate } from 'react-router-dom';
 import type { Employee, Paged } from './employees.tsx';
 
+//------------------------ Table column definitions
 // Employee table column headings
 const labels: Record<keyof Employee, string> = {
     empeno: 'Emp No',
@@ -73,6 +74,7 @@ const flags = new Set<keyof Employee>([
 ]);
 const amounts = new Set<keyof Employee>(['empsal', 'empprl', 'empgin', 'emptax', 'empcob', 'empscgpcn']);
 
+//------------------------ Format employee cell value
 // Format employee field values for display
 function display(employee: Employee, key: keyof Employee): string {
     const value = employee[key];
@@ -104,6 +106,7 @@ function display(employee: Employee, key: keyof Employee): string {
 }
 
 
+//------------------------ Export helpers (Copy, PDF, Excel, Print)
 // Build shared headers and formatted rows for export operations
 function buildExportData(employees: Employee[]): { headers: string[]; rows: string[][] } {
     const headers = columns.map((key) => labels[key]);
@@ -223,6 +226,7 @@ tr { page-break-inside: avoid; }
 }
 
 
+//------------------------ EmployeesTable component
 // Render all employee details without row actions
 export default function EmployeesTable() {
     const navigate = useNavigate();

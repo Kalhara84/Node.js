@@ -2,16 +2,19 @@ import $ from 'jquery';
 import select2Factory from 'select2';
 
 // Attach jQuery to global window object
+//------------------------ Attach jQuery globally for Select2
 (window as unknown as { $: typeof $; jQuery: typeof $ }).$ = $;
 (window as unknown as { $: typeof $; jQuery: typeof $ }).jQuery = $;
 
 // Initialize Select2 on our jQuery instance (handles Vite CJS/UMD interop)
+//------------------------ Initialize Select2 plugin on jQuery
 const initPlugin = (select2Factory as unknown as { default?: (root?: unknown, jq?: unknown) => void })?.default ?? select2Factory;
 if (typeof $.fn.select2 !== 'function' && typeof initPlugin === 'function') {
     (initPlugin as (root?: unknown, jq?: unknown) => void)(window, $);
 }
 
 // Focus search input immediately upon dropdown opening
+//------------------------ Focus Select2 search box when opened
 $(document).on('select2:open', () => {
     const focusSearch = () => {
         const input = document.querySelector<HTMLInputElement>('.select2-container--open .select2-search__field');
@@ -23,6 +26,7 @@ $(document).on('select2:open', () => {
     setTimeout(focusSearch, 0);
 });
 
+//------------------------ Enhance select element with Select2
 /**
  * Enhance a single <select> element with Select2.
  */
@@ -53,6 +57,7 @@ export function enhanceSelect(select: HTMLSelectElement): void {
     }
 }
 
+//------------------------ Refresh Select2 UI after React state change
 /**
  * Refresh the Select2 display after React changed the value or the options.
  */
@@ -62,6 +67,7 @@ export function refreshSelect2(select: HTMLSelectElement): void {
     }
 }
 
+//------------------------ Destroy Select2 instance and close open dropdowns
 /**
  * Safely closes any open Select2 dropdown and removes the Select2 instance of one select.
  */

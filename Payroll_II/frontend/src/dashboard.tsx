@@ -37,6 +37,7 @@ import { useAlive } from './App.tsx';
 import { Link } from 'react-router-dom';
 
 
+//------------------------ Stat card helper component
 // Stat card helper
 function Stat({ icon, tone, label, value }: { icon: string; tone: string; label: string; value: string | number }) {
     return (
@@ -52,6 +53,7 @@ function Stat({ icon, tone, label, value }: { icon: string; tone: string; label:
     );
 }
 
+//------------------------ Chart card wrapper component
 // Chart container card helper
 function ChartCard({ title, icon, children }: { title: string; icon: string; children: ReactNode }) {
     return (
@@ -62,6 +64,7 @@ function ChartCard({ title, icon, children }: { title: string; icon: string; chi
     );
 }
 
+//------------------------ Dashboard data view component
 // Dashboard data view
 function DashboardView({ d }: { d: DashboardData }) {
     const t = d.totals;
@@ -167,6 +170,7 @@ function DashboardView({ d }: { d: DashboardData }) {
 
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; data: DashboardData };
 
+//------------------------ Main Dashboard page component
 // Render main dashboard page
 export default function Dashboard() {
     const alive = useAlive();
@@ -182,12 +186,14 @@ export default function Dashboard() {
         year: 'numeric'
     });
 
+    //------------------------ Load dashboard metrics and charts
     // Fetch and display dashboard stats and charts
     const load = useCallback(async (): Promise<void> => {
         const currentRequest = ++requestNumber.current;
         setSpin(true);
         setState({ kind: 'loading' });
         try {
+            //------------------------ Request dashboard summary data
             const data = await api.dashboard();
             if (!alive() || currentRequest !== requestNumber.current) {
                 return;
@@ -204,6 +210,7 @@ export default function Dashboard() {
         }
     }, [alive]);
 
+    //------------------------ Fetch dashboard data on mount
     useEffect(() => {
         void load();
     }, [load]);
@@ -212,6 +219,7 @@ export default function Dashboard() {
         return null;
     }
 
+    //------------------------ Render Dashboard header and body
     return (
         <>
             <div className="hero-banner d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 fade-in">
@@ -238,9 +246,11 @@ export default function Dashboard() {
     );
 }
 
+//------------------------ Dashboard API request helpers
 // Requests used by this page.
 const api = {
     dashboard: () => {
+        //------------------------ Fetch dashboard overview payload
         return request<DashboardData>('/dashboard');
     },
 };

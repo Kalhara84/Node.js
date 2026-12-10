@@ -37,6 +37,7 @@ const filterKeys: FilterKey[] = ['locsno', 'depsno', 'secsno', 'aresno'];
 const filterLabels = ['Location', 'Department', 'Section', 'Area'];
 const emptyFilters: FilterValues = { locsno: '', depsno: '', secsno: '', aresno: '' };
 
+//------------------------ Transfer Night Attendance INC Payroll (a_transfnigatt) page
 export default function ATransfnigatt() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
@@ -49,12 +50,14 @@ export default function ATransfnigatt() {
     const [notice, setNotice] = useState('');
     const [reload, setReload] = useState(0);
 
+    //------------------------ Load filter options on mount or reload
     useEffect(() => {
         let cancelled = false;
 
         async function loadOptions(): Promise<void> {
             setLoading(true);
             try {
+                //------------------------ Request night attendance filter options
                 const data = await request<OptionsData>('/a_transfnigatt/options');
                 if (!cancelled) {
                     setOptions(data);
@@ -78,6 +81,7 @@ export default function ATransfnigatt() {
         };
     }, [reload]);
 
+    //------------------------ Collect and validate selected filters
     function getFilters(): FilterValues {
         const params = { ...emptyFilters };
         for (let index = 0; index < filterKeys.length; index += 1) {
@@ -92,6 +96,7 @@ export default function ATransfnigatt() {
         return params;
     }
 
+    //------------------------ Check night attendance records matching selected filters
     async function handleCheck(event: FormEvent): Promise<void> {
         event.preventDefault();
         setError('');
@@ -100,6 +105,7 @@ export default function ATransfnigatt() {
         setBusy(true);
         try {
             const params = new URLSearchParams(getFilters());
+            //------------------------ Request night attendance preview rows
             const result = await request<PreviewData>(`/a_transfnigatt/check?${params}`);
             if (alive()) {
                 setPreview(result);
@@ -117,6 +123,7 @@ export default function ATransfnigatt() {
         }
     }
 
+    //------------------------ Save night attendance payroll transfer
     async function handleSave(): Promise<void> {
         if (!preview || preview.rows.length === 0 || busy) {
             return;
@@ -127,6 +134,7 @@ export default function ATransfnigatt() {
         setBusy(true);
         try {
             const params = getFilters();
+            //------------------------ Submit night attendance payroll transfer
             const result = await request<{ message: string }>('/a_transfnigatt/save', {
                 method: 'POST',
                 body: JSON.stringify({ ...params, period: preview.period }),
@@ -148,6 +156,7 @@ export default function ATransfnigatt() {
         }
     }
 
+    //------------------------ Reset filters and reload page data
     function handleReload(): void {
         setSelected(emptyFilters);
         setModes(emptyFilters);
@@ -158,6 +167,7 @@ export default function ATransfnigatt() {
         setReload(reload + 1);
     }
 
+    //------------------------ Toggle filter mode between all and select
     function changeMode(key: FilterKey, mode: string): void {
         setModes({ ...modes, [key]: mode });
         setSelected({ ...selected, [key]: '' });
@@ -165,12 +175,14 @@ export default function ATransfnigatt() {
         setNotice('');
     }
 
+    //------------------------ Update selected filter value
     function changeSelection(key: FilterKey, value: string): void {
         setSelected({ ...selected, [key]: value });
         setPreview(null);
         setNotice('');
     }
 
+    //------------------------ Build dropdown options for a filter key
     function getOptions(key: FilterKey): FilterOption[] {
         const items: FilterOption[] = [];
         if (!options) {
@@ -204,6 +216,7 @@ export default function ATransfnigatt() {
         return items;
     }
 
+    //------------------------ Render single filter row
     function renderFilter(key: FilterKey, label: string): ReactNode {
         let dropdown: ReactNode = null;
         if (modes[key] === 'select') {
@@ -247,6 +260,7 @@ export default function ATransfnigatt() {
         );
     }
 
+    //------------------------ Render night attendance preview table
     function renderPreview(): ReactNode {
         if (!preview) {
             return null;
@@ -356,6 +370,7 @@ export default function ATransfnigatt() {
         );
     }
 
+    //------------------------ Render Transfer Night Attendance page
     return (
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

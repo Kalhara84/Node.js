@@ -16,6 +16,8 @@ type Slip = {
 };
 type Report = { period: string | null; slips: Slip[] };
 const screen = 'p_disppayslp_alllangempall';
+
+//------------------------ API call helper
 const call = <T,>(path: string) => request<T>('/p_disppayslpAllLangEmpAll' + path);
 const money = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -50,6 +52,7 @@ const printCss = `
 @media screen and (max-width:700px) { .ml-sheet { grid-template-columns:1fr; } .ml-slip { font-size:9px; } }
 `;
 
+//------------------------ Single pay slip card view
 function SlipView({ slip, period }: { slip: Slip; period: string | null }) {
     const year = period?.slice(0, 4) ?? '';
     const month = period && /^\d{4}-\d{2}/.test(period) ? new Date(Number(year), Number(period.slice(5, 7)) - 1, 1).toLocaleDateString('en-US', { month: 'short' }) : '';
@@ -74,6 +77,7 @@ function SlipView({ slip, period }: { slip: Slip; period: string | null }) {
     </article>;
 }
 
+//------------------------ Pay slip category section rows
 function Section({ section }: { section: Slip['sections'][number] }) {
     return <>
         <tr className="ml-category"><td colSpan={2}>{section.category}</td></tr>
@@ -85,6 +89,7 @@ function Section({ section }: { section: Slip['sections'][number] }) {
     </>;
 }
 
+//------------------------ Multilingual Pay Slips (p_disppayslp_alllangempall) page
 export default function PDisppayslpAllLangEmpAll() {
     const alive = useAlive();
     const [options, setOptions] = useState<Options | null>(null);
@@ -99,6 +104,7 @@ export default function PDisppayslpAllLangEmpAll() {
     const [error, setError] = useState('');
     const output = useRef<HTMLDivElement>(null);
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         call<Options>('/options').then(data => {
             if (alive()) {
@@ -110,6 +116,7 @@ export default function PDisppayslpAllLangEmpAll() {
             }
         });
     }, [alive]);
+    //------------------------ Load employees for selected department
     useEffect(() => {
         if (!options) {
             return;
@@ -145,6 +152,7 @@ export default function PDisppayslpAllLangEmpAll() {
         };
     }, [alive, options, selected, department]);
 
+    //------------------------ Display pay slips handler
     async function display() {
         setError('');
         setReport(null);
@@ -166,6 +174,7 @@ export default function PDisppayslpAllLangEmpAll() {
             if (selected) {
                 params.set('depsno', department);
             }
+            //------------------------ Request multilingual pay slips
             const data = await call<Report>('/display?' + params);
             if (alive()) {
                 setReport(data);
@@ -182,6 +191,7 @@ export default function PDisppayslpAllLangEmpAll() {
         }
     }
 
+    //------------------------ Print pay slips handler
     async function printSlips() {
         if (!output.current || !report?.slips.length || !can(screen)) {
             return;

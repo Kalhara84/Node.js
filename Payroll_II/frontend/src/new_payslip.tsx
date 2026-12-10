@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Types and interfaces
 type EmployeeOption = {
     empeno: number;
     empepfno: number | null;
@@ -40,8 +41,10 @@ type PrintResponse = {
     slips: PaySlipRecord[];
 };
 
+//------------------------ New payslip API helper
 const call = <T,>(path: string): Promise<T> => request<T>('/new_payslip' + path);
 
+//------------------------ Formatting helpers
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -60,6 +63,7 @@ function fmtAmt(value: number): string {
     });
 }
 
+//------------------------ Generate payslips PDF
 // Paginate long slips without clipping transaction rows or employee details.
 function generateSlipsPdf(data: PrintResponse): void {
     const columns = data.noslp;
@@ -154,6 +158,7 @@ function generateSlipsPdf(data: PrintResponse): void {
     doc.save(`New_Pay_Slip_${data.period?.slice(0, 7) ?? ''}.pdf`);
 }
 
+//------------------------ New Payslip page component
 // Current payroll slips with Basic, B.R.A and Total Basic details.
 export default function NewPayslip() {
     const alive = useAlive();
@@ -177,9 +182,11 @@ export default function NewPayslip() {
     const [areaMode, setAreaMode] = useState<'all' | 'select'>('all');
     const [aresno, setAresno] = useState('');
 
+    //------------------------ Load initial options
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch payslip options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -201,6 +208,7 @@ export default function NewPayslip() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employees on filter change
     useEffect(() => {
         if (!options) {
             return;
@@ -223,6 +231,7 @@ export default function NewPayslip() {
                     params.set('secsno', secsno);
                 }
                 const qs = params.toString();
+                //------------------------ Fetch filtered employees
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
                 if (cancelled || !alive()) {
                     return;
@@ -248,6 +257,7 @@ export default function NewPayslip() {
         };
     }, [alive, options, areaMode, aresno, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Handle payslip print submission
     async function handlePrint(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -310,6 +320,7 @@ export default function NewPayslip() {
                 params.set('secsno', secsno);
             }
 
+            //------------------------ Fetch payslip print data
             const data = await call<PrintResponse>(`/print?${params.toString()}`);
             if (!alive()) {
                 return;
@@ -331,6 +342,7 @@ export default function NewPayslip() {
         }
     }
 
+    //------------------------ Handle filter reset
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -349,6 +361,7 @@ export default function NewPayslip() {
         }
     }
 
+    //------------------------ Render loading and page view
     if (loadingOptions) {
         return <Loading />;
     }

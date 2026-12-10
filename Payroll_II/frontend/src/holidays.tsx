@@ -28,6 +28,7 @@ type HolidayType = {
     sysdes: string;
 };
 
+//------------------------ Holiday API call helper
 // Shared API helper for holiday endpoints
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/holidays' + path, {
@@ -36,6 +37,7 @@ const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Holiday editor form component
 // Add, edit, or view holiday form
 function Editor({ row, view, rows, types, busy, onSubmit, onCancel }: {
     row: Holiday | null;
@@ -57,6 +59,7 @@ function Editor({ row, view, rows, types, busy, onSubmit, onCancel }: {
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Form submit handler
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
         if (view || busy) {
@@ -125,6 +128,7 @@ function Editor({ row, view, rows, types, busy, onSubmit, onCancel }: {
     );
 }
 
+//------------------------ Holiday Master page
 // Render holiday master management page
 export default function Holidays() {
     const navigate = useNavigate();
@@ -145,8 +149,10 @@ export default function Holidays() {
         setBusyState(value);
     };
 
+    //------------------------ Load holidays and holiday types
     useEffect(() => {
         let cancelled = false;
+        //------------------------ Fetch holidays and types list
         Promise.all([
             call<Holiday[]>(),
             call<HolidayType[]>('/types'),
@@ -190,6 +196,7 @@ export default function Holidays() {
         .reverse() as string[];
     const selectedYear = years.includes(year) ? year : '';
 
+    //------------------------ Filter holidays by search and year
     // Filter holiday rows
     const needle = search.toLowerCase().trim();
     const list = rows.filter(
@@ -198,6 +205,7 @@ export default function Holidays() {
             `${r.holddt ?? ''} ${r.sysdes ?? ''}`.toLowerCase().includes(needle)
     );
 
+    //------------------------ Refresh holiday list
     // Reload holidays from backend
     async function refresh(): Promise<void> {
         const data = await call<Holiday[]>();
@@ -206,12 +214,14 @@ export default function Holidays() {
         }
     }
 
+    //------------------------ Save holiday handler
     // Save the holiday form
     async function onSave(row: Holiday | null, body: Record<string, FormDataEntryValue>, formError: (m: string) => void): Promise<void> {
         setBusy(true);
 
         let saved = false;
         try {
+            //------------------------ Create or update holiday request
             await call(row ? '/' + row.holsno : '', row ? 'PUT' : 'POST', body);
             saved = true;
             if (!alive()) {
@@ -236,6 +246,7 @@ export default function Holidays() {
         }
     }
 
+    //------------------------ Reload holidays handler
     // Handle reload button click
     async function onReload(): Promise<void> {
         if (busyRef.current) {
@@ -253,6 +264,7 @@ export default function Holidays() {
         }
     }
 
+    //------------------------ Open holiday editor handler
     // Open add, edit, or view holiday form
     function openEditor(row: Holiday | null, view = false): void {
         if (busyRef.current) {
@@ -261,6 +273,7 @@ export default function Holidays() {
         setEditor((prev) => ({ row, view, n: (prev?.n ?? 0) + 1 }));
     }
 
+    //------------------------ Delete holiday handler
     // Handle row delete button
     async function onDelete(row: Holiday): Promise<void> {
         if (busyRef.current) {
@@ -279,6 +292,7 @@ export default function Holidays() {
                 return;
             }
 
+            //------------------------ Delete holiday request
             await call('/' + row.holsno, 'DELETE');
             deleted = true;
             if (!alive()) {

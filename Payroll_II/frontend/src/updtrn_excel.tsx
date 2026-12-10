@@ -7,6 +7,7 @@ import { errMsg } from './ui.ts';
 import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Excel transaction upload
 type TypeOption = {
     sysrno: string;
     sysdes: string;
@@ -29,6 +30,7 @@ type CheckResponse = {
     rows: CheckedRow[];
 };
 
+//------------------------ API call helper for Excel transaction upload
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/updtrn_excel' + path, {
         method,
@@ -36,6 +38,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Format payroll period label
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -47,6 +50,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
+//------------------------ Format numeric amount with two decimal places
 function fmtAmt(value: number): string {
     return Number(value ?? 0).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -55,6 +59,7 @@ function fmtAmt(value: number): string {
 }
 
 // Render Upload Transactions Given Type (updtrn_excel) page
+//------------------------ Upload Transactions Given Type (updtrn_excel) page
 export default function UpdtrnExcel() {
     const alive = useAlive();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -78,6 +83,7 @@ export default function UpdtrnExcel() {
     const [checkedSysdes, setCheckedSysdes] = useState('');
     const [rows, setRows] = useState<CheckedRow[] | null>(null);
 
+    //------------------------ Load transaction types and payroll period
     useEffect(() => {
         void (async () => {
             try {
@@ -100,6 +106,7 @@ export default function UpdtrnExcel() {
         })();
     }, [alive]);
 
+    //------------------------ Handle Excel file selection and parsing
     async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
         const revision = ++fileRevision.current;
         setError('');
@@ -164,6 +171,7 @@ export default function UpdtrnExcel() {
         }
     }
 
+    //------------------------ Handle Excel rows validation check
     async function handleCheck(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -182,6 +190,7 @@ export default function UpdtrnExcel() {
 
         setChecking(true);
         try {
+            //------------------------ Request server-side Excel row check
             const res = await call<CheckResponse>('/check', 'POST', {
                 sysrno,
                 headerType,
@@ -206,6 +215,7 @@ export default function UpdtrnExcel() {
         }
     }
 
+    //------------------------ Update single checked row state
     function updateRow(index: number, patch: Partial<CheckedRow>): void {
         setRows((prev) => {
             if (!prev) {
@@ -217,10 +227,12 @@ export default function UpdtrnExcel() {
         });
     }
 
+    //------------------------ Toggle selection across all checked rows
     function toggleAll(selected: boolean): void {
         setRows((prev) => (prev ? prev.map((r) => ({ ...r, selected })) : prev));
     }
 
+    //------------------------ Handle saving selected transactions
     async function handleSave(): Promise<void> {
         if (!rows || !checkedSysrno) {
             return;
@@ -244,6 +256,7 @@ export default function UpdtrnExcel() {
         setNotice('');
         setSaving(true);
         try {
+            //------------------------ Submit selected transactions to server
             const res = await call<{ updatedCount: number; message: string }>('/save', 'POST', {
                 sysrno: checkedSysrno,
                 headerType,
@@ -269,6 +282,7 @@ export default function UpdtrnExcel() {
         }
     }
 
+    //------------------------ Handle form and preview reset
     function handleReload(): void {
         fileRevision.current++;
         setSysrno('');
@@ -292,6 +306,7 @@ export default function UpdtrnExcel() {
         return <Loading />;
     }
 
+    //------------------------ Render Excel upload form and preview table
     return (
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

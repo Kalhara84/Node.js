@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Types and interfaces
 type TypeOption = {
     sysrno: string;
     sysdes: string
@@ -43,6 +44,7 @@ type GridRow = {
     needs_amend: boolean;
 };
 
+//------------------------ Direct transaction API helper
 // Shared API helper for direct transaction endpoints
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/noptrn' + path, {
@@ -51,6 +53,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Formatting helpers
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
     if (!period) {
@@ -74,6 +77,7 @@ function amountLabel(sysrno: string): string {
     return 'Amount';
 }
 
+//------------------------ Entry Direct Transaction page component
 // Render Entry Direct Transaction page
 export default function Noptrn() {
     const alive = useAlive();
@@ -102,6 +106,7 @@ export default function Noptrn() {
     const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
     const saveBtnRef = useRef<HTMLButtonElement | null>(null);
 
+    //------------------------ Row permission helpers
     function canSaveRow(row: GridRow): boolean {
         return (row.needs_add || row.needs_amend)
             && (!row.needs_add || can('noptrn', 'add'))
@@ -110,9 +115,11 @@ export default function Noptrn() {
     const editableRows = rows?.filter(canSaveRow) ?? [];
     const canSave = editableRows.length > 0;
 
+    //------------------------ Load initial options
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch transaction options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -131,11 +138,13 @@ export default function Noptrn() {
         })();
     }, [alive]);
 
+    //------------------------ Clear displayed grid
     function clearGrid(): void {
         setRows(null);
         setDisplayedType('');
     }
 
+    //------------------------ Handle display grid submission
     async function handleDisplay(event: FormEvent): Promise<void> {
         event.preventDefault();
         setNotice('');
@@ -178,6 +187,7 @@ export default function Noptrn() {
 
         setLoadingGrid(true);
         try {
+            //------------------------ Fetch employee transaction rows
             const list = await call<GridRow[]>(`/display?${params.toString()}`);
             if (!alive()) {
                 return;
@@ -202,6 +212,7 @@ export default function Noptrn() {
         }
     }
 
+    //------------------------ Handle save transactions
     async function handleSave(): Promise<void> {
         if (!rows || !canSave || !displayedType || saving) {
             return;
@@ -234,6 +245,7 @@ export default function Noptrn() {
                     trnamt: amounts[r.empsno] ?? '',
                 })),
             };
+            //------------------------ Submit saved transactions
             const res = await call<{ count: number; message: string }>('/save', 'POST', payload);
             if (!alive()) {
                 return;
@@ -255,6 +267,7 @@ export default function Noptrn() {
         }
     }
 
+    //------------------------ Handle keyboard navigation in amount grid
     function handleAmountKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>): void {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -266,6 +279,7 @@ export default function Noptrn() {
         }
     }
 
+    //------------------------ Render loading and page view
     if (loadingOptions) {
         return <Loading />;
     }

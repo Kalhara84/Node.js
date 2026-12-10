@@ -11,6 +11,7 @@ import { useAlive } from './App.tsx';
 type Row = Record<string, string | number | null>;
 type Selection = { employee: string; year: string; month: string };
 
+//------------------------ Attendance API request helper
 // Shared API helper for attendance endpoints
 const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/attendance' + path, {
@@ -27,6 +28,7 @@ const time = (row: Row, prefix: string): string => {
     return `${String(row[prefix + 'hh'] ?? 0).padStart(2, '0')}:${String(row[prefix + 'mm'] ?? 0).padStart(2, '0')}`;
 };
 
+//------------------------ Attendance form field renderer
 // One input of the record form
 function Field({ name, label, type, value, ...attrs }: {
     name: string;
@@ -49,6 +51,7 @@ function Field({ name, label, type, value, ...attrs }: {
     );
 }
 
+//------------------------ Attendance record add/edit/view form
 // Add, edit, or view attendance record form
 function Editor({ row, view, selection, busy, onSubmit, onCancel }: {
     row: Row | null;
@@ -126,6 +129,7 @@ function Editor({ row, view, selection, busy, onSubmit, onCancel }: {
     );
 }
 
+//------------------------ Monthly attendance correction page
 // Render monthly attendance correction page
 export default function Attendance() {
     const alive = useAlive();
@@ -146,6 +150,7 @@ export default function Attendance() {
         setBusyState(value);
     };
 
+    //------------------------ Load employees for filter dropdown
     useEffect(() => {
         let cancelled = false;
         call<Row[]>('/employees').then(
@@ -182,6 +187,7 @@ export default function Attendance() {
         }
     }
 
+    //------------------------ Fetch monthly attendance records
     // Load attendance records for the given selection
     async function load(sel: Selection): Promise<void> {
         const current = ++version.current;
@@ -195,6 +201,7 @@ export default function Attendance() {
         setCaption(`${employee?.empnam ?? ''} · ${sel.year}-${sel.month.padStart(2, '0')}`);
     }
 
+    //------------------------ Filter form submit handler
     // Handle filter form submit
     async function onFilters(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
@@ -219,6 +226,7 @@ export default function Attendance() {
         }
     }
 
+    //------------------------ Open add/edit/view record editor
     // Open add, edit, or view attendance record form
     function openEditor(row: Row | null, view = false): void {
         if (!selection || busyRef.current) {
@@ -227,6 +235,7 @@ export default function Attendance() {
         setEditor((prev) => ({ row, view, n: (prev?.n ?? 0) + 1 }));
     }
 
+    //------------------------ Save attendance record handler
     // Save the record form
     async function onSave(row: Row | null, form: HTMLFormElement, formError: (m: string) => void): Promise<void> {
         const sel = selectionRef.current;
@@ -246,6 +255,7 @@ export default function Attendance() {
         setBusy(true);
 
         try {
+            //------------------------ Send create/update attendance request
             await call(row ? '/' + row.densno : '', row ? 'PUT' : 'POST', {
                 ...data,
                 employee: sel.employee,
@@ -269,6 +279,7 @@ export default function Attendance() {
         }
     }
 
+    //------------------------ Delete attendance record handler
     // Handle row delete button
     async function onDelete(row: Row): Promise<void> {
         const sel = selectionRef.current;
@@ -287,6 +298,7 @@ export default function Attendance() {
                 return;
             }
 
+            //------------------------ Send delete attendance request
             await call('/' + row.densno, 'DELETE');
             if (!alive()) {
                 return;
