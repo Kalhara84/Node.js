@@ -23,6 +23,7 @@ import { PPtrenterController } from './p_ptrenter.controller';
 import { PTrnenterController } from './p_trnenter.controller';
 import { PPclcmnController } from './p_pclcmn.controller';
 import { ATransfernopController } from './a_transfernop.controller';
+import { PMenenterController } from './p_menenter.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -183,6 +184,10 @@ router.get('/a_transfernop/options', requireScreen('a_transfernop'), wrap(ATrans
 router.get('/a_transfernop/check', requireScreen('a_transfernop'), wrap(ATransfernopController.check));
 router.post('/a_transfernop/save', requireScreen('a_transfernop'), wrap(ATransfernopController.save));
 
+// Month End Programme
+router.get('/p_menenter/options', requireScreen('p_menenter'), wrap(PMenenterController.options));
+router.post('/p_menenter/run', requireScreen('p_menenter'), wrap(PMenenterController.run));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -275,6 +280,7 @@ router.use('/p_ptrenter', PPtrenterController.handleError);
 router.use('/p_trnenter', PTrnenterController.handleError);
 router.use('/p_pclcmn', PPclcmnController.handleError);
 router.use('/a_transfernop', ATransfernopController.handleError);
+router.use('/p_menenter', PMenenterController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);

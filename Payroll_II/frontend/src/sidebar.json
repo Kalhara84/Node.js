@@ -241,6 +241,15 @@
                         "title": "Pay Calculation",
                         "sub": "Calculate monthly payroll for employees",
                         "screen": "p_pclcmn"
+                    },
+                    {
+                        "id": "payroll-month-end",
+                        "label": "Month End Programme",
+                        "icon": "bi-calendar2-check",
+                        "href": "/p_menenter",
+                        "title": "Month End Programme",
+                        "sub": "Archive monthly payroll and advance period",
+                        "screen": "p_menenter"
                     }
                 ]
             },

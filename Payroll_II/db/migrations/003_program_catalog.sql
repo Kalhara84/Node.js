@@ -54,6 +54,7 @@ BEGIN
         ('p_trnenter', 'Monthly Transactions', 'M'),
         ('p_pclcmn', 'Pay Calculation', 'M'),
         ('a_transfernop', 'Transfer Nopay Days Payroll', 'M'),
+        ('p_menenter', 'Month End Programme', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('a_transfnigatt', 'Transfer Night Attendance INC Payroll', 'M'),
         ('a_transferotpay', 'Transfer OT Payroll', 'M'),
