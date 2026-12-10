@@ -502,6 +502,7 @@ const api = {
     },
 };
 
+//------------------------ Cached lookups request
 // Cached lookup promise to avoid redundant network calls
 let lookupsPromise: Promise<Lookups> | null = null;
 export const getLookups = (): Promise<Lookups> => {

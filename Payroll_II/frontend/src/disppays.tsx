@@ -518,6 +518,7 @@ export default function Disppays() {
     );
 }
 
+//------------------------ Pay slip section rows
 function SectionRows({ section }: { section: PaySlipSection }) {
     return (
         <>
