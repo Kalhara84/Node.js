@@ -39,6 +39,7 @@ import PLonmAll from './p_lonm_all.tsx';
 import PPtrenter from './p_ptrenter.tsx';
 import PTrnenter from './p_trnenter.tsx';
 import PPclcmn from './p_pclcmn.tsx';
+import ATransfernop from './a_transfernop.tsx';
 import ACorrectatt from './a_correctatt.tsx';
 import ATransfnigatt from './a_transfnigatt.tsx';
 import ATransferotpay from './a_transferotpay.tsx';
@@ -188,6 +189,7 @@ const ROUTES: Route[] = [
     { path: '/p_ptrenter', page: PPtrenter, screen: 'p_ptrenter' },
     { path: '/p_trnenter', page: PTrnenter, screen: 'p_trnenter' },
     { path: '/p_pclcmn', page: PPclcmn, screen: 'p_pclcmn' },
+    { path: '/a_transfernop', page: ATransfernop, screen: 'a_transfernop' },
     { path: '/a_correctatt', page: ACorrectatt, screen: 'a_correctatt' },
     { path: '/a_transfnigatt', page: ATransfnigatt, screen: 'a_transfnigatt' },
     { path: '/a_transferotpay', page: ATransferotpay, screen: 'a_transferotpay' },

@@ -22,6 +22,7 @@ import { PLonmAllController } from './p_lonm_all.controller';
 import { PPtrenterController } from './p_ptrenter.controller';
 import { PTrnenterController } from './p_trnenter.controller';
 import { PPclcmnController } from './p_pclcmn.controller';
+import { ATransfernopController } from './a_transfernop.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -177,6 +178,11 @@ router.get('/p_pclcmn/options', requireScreen('p_pclcmn'), wrap(PPclcmnControlle
 router.get('/p_pclcmn/employees', requireScreen('p_pclcmn'), wrap(PPclcmnController.employees));
 router.post('/p_pclcmn/calculate', requireScreen('p_pclcmn'), wrap(PPclcmnController.calculate));
 
+// Transfer nopay days to payroll
+router.get('/a_transfernop/options', requireScreen('a_transfernop'), wrap(ATransfernopController.options));
+router.get('/a_transfernop/check', requireScreen('a_transfernop'), wrap(ATransfernopController.check));
+router.post('/a_transfernop/save', requireScreen('a_transfernop'), wrap(ATransfernopController.save));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -268,6 +274,7 @@ router.use('/p_lonm', PLonmController.handleError);
 router.use('/p_ptrenter', PPtrenterController.handleError);
 router.use('/p_trnenter', PTrnenterController.handleError);
 router.use('/p_pclcmn', PPclcmnController.handleError);
+router.use('/a_transfernop', ATransfernopController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);

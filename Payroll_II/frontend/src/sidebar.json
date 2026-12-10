@@ -62,6 +62,15 @@
                         "screen": "a_correctatt"
                     },
                     {
+                        "id": "attendance-transfer-nopay",
+                        "label": "Transfer Nopay Days Payroll",
+                        "icon": "bi-calendar-x",
+                        "href": "/a_transfernop",
+                        "title": "Transfer Nopay Days Payroll",
+                        "sub": "Transfer no-pay leave days to payroll",
+                        "screen": "a_transfernop"
+                    },
+                    {
                         "id": "attendance-transfer-night",
                         "label": "Transfer Night Attendance INC Payroll",
                         "icon": "bi-moon-stars",
