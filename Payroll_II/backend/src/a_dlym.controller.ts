@@ -63,36 +63,10 @@ function requiredDate(value: unknown, label: string): string {
     return raw;
 }
 
-// Validate cmdopt ('add' | 'ame' | 'del')
-function requiredCmdopt(value: unknown): 'add' | 'ame' | 'del' {
-    const raw = String(value ?? '').trim();
-    if (raw === 'add') {
-        return 'add';
-    } else if (raw === 'ame') {
-        return 'ame';
-    } else if (raw === 'del') {
-        return 'del';
-    } else {
-        fail('Invalid mode (cmdopt)');
-    }
-}
-
-// Pad a number to 2 digits
-function pad2(val: unknown): string {
-    const n = Number(val) || 0;
-    return String(n).padStart(2, '0');
-}
-
 export const ADlymController = {
-    // Load dropdown options for ADD/AMEND/DELETE and existing summary rows
+    // Load dropdown options and all daily shift rows
     async options(_req: Request, res: Response): Promise<void> {
-        const [dates, companies, areas, departments, rows] = await Promise.all([
-            pool.query(
-                `SELECT DISTINCT dlyddt::text AS dlyddt
-                 FROM a_dlymast
-                 WHERE dlyddt IS NOT NULL
-                 ORDER BY dlyddt`
-            ),
+        const [companies, areas, departments, rows] = await Promise.all([
             pool.query(
                 `SELECT locsno, locnam
                  FROM s_locmast
@@ -131,7 +105,7 @@ export const ADlymController = {
                  LEFT JOIN s_locmast l ON d.dlycomsno = l.locsno
                  LEFT JOIN p_depmast p ON d.dlydepsno = p.depsno
                  LEFT JOIN a_sysmast s ON d.dlyaresno = s.syssno
-                 ORDER BY d.dlyddt, l.locnam`
+                 ORDER BY d.dlyddt DESC, l.locnam`
             ),
         ]);
 
@@ -141,7 +115,6 @@ export const ADlymController = {
         const dd = String(now.getDate()).padStart(2, '0');
 
         res.json({
-            dates: dates.rows.map((r) => String(r.dlyddt)),
             companies: companies.rows,
             areas: areas.rows,
             departments: departments.rows,
@@ -150,165 +123,23 @@ export const ADlymController = {
         });
     },
 
-    // Cascading companies for AMEND/DELETE given dlyddt
-    async companies(req: Request, res: Response): Promise<void> {
-        const teDlyddt = requiredDate(req.query.dlyddt, 'Date');
-        const result = await pool.query(
-            `SELECT DISTINCT l.locsno, l.locnam
-             FROM a_dlymast d
-             LEFT JOIN s_locmast l ON d.dlycomsno = l.locsno
-             WHERE d.dlyddt = $1::date AND l.locsno IS NOT NULL
-             ORDER BY l.locnam`,
-            [teDlyddt]
-        );
-        res.json({ companies: result.rows });
-    },
-
-    // Cascading areas for AMEND/DELETE given dlyddt and dlycomsno
-    async areas(req: Request, res: Response): Promise<void> {
-        const teDlyddt = requiredDate(req.query.dlyddt, 'Date');
-        const teDlycomsno = requiredId(req.query.dlycomsno, 'Com');
-        const result = await pool.query(
-            `SELECT DISTINCT s.syssno, s.sysrno, s.sysdes
-             FROM a_dlymast d
-             LEFT JOIN a_sysmast s ON d.dlyaresno = s.syssno
-             WHERE d.dlyddt = $1::date
-               AND d.dlycomsno = $2
-               AND s.syssno IS NOT NULL
-             ORDER BY s.sysrno`,
-            [teDlyddt, teDlycomsno]
-        );
-        res.json({ areas: result.rows });
-    },
-
-    // Cascading departments for AMEND/DELETE given dlyddt, dlycomsno, and dlyaresno
-    async departments(req: Request, res: Response): Promise<void> {
-        const teDlyddt = requiredDate(req.query.dlyddt, 'Date');
-        const teDlycomsno = requiredId(req.query.dlycomsno, 'Com');
-        const teDlyaresno = requiredId(req.query.dlyaresno, 'Area');
-        const result = await pool.query(
-            `SELECT DISTINCT p.depsno, p.depdes
-             FROM a_dlymast d
-             LEFT JOIN p_depmast p ON d.dlydepsno = p.depsno
-             WHERE d.dlyddt = $1::date
-               AND d.dlycomsno = $2
-               AND d.dlyaresno = $3
-               AND p.depsno IS NOT NULL
-             ORDER BY p.depdes`,
-            [teDlyddt, teDlycomsno, teDlyaresno]
-        );
-        res.json({ departments: result.rows });
-    },
-
-    // Check key before ADD / AMEND / DELETE
-    async check(req: Request, res: Response): Promise<void> {
-        const teCmdopt = requiredCmdopt(req.query.cmdopt);
-        const teDlyddtchk = requiredDate(req.query.dlyddt, 'Date');
-        const teDlycomsno = requiredId(req.query.dlycomsno, 'Com');
-        const teDlyaresno = requiredId(req.query.dlyaresno, 'Area');
-        const teDlydepsno = requiredId(req.query.dlydepsno, 'Dep');
-
-        const resultOk = await pool.query(
-            `SELECT
-                d.dlyddt::text AS dlyddt,
-                d.dlycomsno,
-                l.locnam,
-                d.dlydepsno,
-                p.depdes,
-                d.dlysthh,
-                d.dlystmm,
-                d.dlyfnhh,
-                d.dlyfnmm,
-                d.dlyholsthh,
-                d.dlyholstmm,
-                d.dlyholfnhh,
-                d.dlyholfnmm
-             FROM a_dlymast d
-             LEFT JOIN s_locmast l ON d.dlycomsno = l.locsno
-             LEFT JOIN p_depmast p ON d.dlydepsno = p.depsno
-             WHERE d.dlyddt = $1::date
-               AND d.dlycomsno = $2
-               AND d.dlydepsno = $3
-               AND d.dlyaresno = $4
-             ORDER BY d.dlyddt, l.locnam`,
-            [teDlyddtchk, teDlycomsno, teDlydepsno, teDlyaresno]
-        );
-
-        if (resultOk.rows.length > 0) {
-            if (teCmdopt === 'add') {
-                fail(`Records already found for Date : ${teDlyddtchk}`);
-            } else {
-                const fields = resultOk.rows[0];
-                res.json({
-                    found: true,
-                    record: {
-                        dlyddt: String(fields.dlyddt),
-                        dlysthh: pad2(fields.dlysthh),
-                        dlystmm: pad2(fields.dlystmm),
-                        dlyfnhh: pad2(fields.dlyfnhh),
-                        dlyfnmm: pad2(fields.dlyfnmm),
-                        dlyholsthh: pad2(fields.dlyholsthh),
-                        dlyholstmm: pad2(fields.dlyholstmm),
-                        dlyholfnhh: pad2(fields.dlyholfnhh),
-                        dlyholfnmm: pad2(fields.dlyholfnmm),
-                    },
-                });
-            }
-        } else {
-            if (teCmdopt === 'ame' || teCmdopt === 'del') {
-                fail(`Records not found for Date : ${teDlyddtchk}`);
-            } else {
-                res.json({
-                    found: false,
-                    record: null,
-                });
-            }
-        }
-    },
-
-    // Save (ADD / AMEND / DELETE) daily shift record
-    async save(req: Request, res: Response): Promise<void> {
+    // Create a new daily shift record
+    async create(req: Request, res: Response): Promise<void> {
         const body = req.body ?? {};
-        const teCmdopt = requiredCmdopt(body.cmdopt);
         const teDlyddtchk = requiredDate(body.dlyddt, 'Date');
         const teDlycomsno = requiredId(body.dlycomsno, 'Com');
         const teDlyaresno = requiredId(body.dlyaresno, 'Area');
         const teDlydepsno = requiredId(body.dlydepsno, 'Dep');
+
+        const teDlysthh = requiredIntInRange(body.dlysthh, 'Start HH', 0, 23);
+        const teDlystmm = requiredIntInRange(body.dlystmm, 'Start MM', 0, 59);
+        const teDlyfnhh = requiredIntInRange(body.dlyfnhh, 'Finish HH', 0, 23);
+        const teDlyfnmm = requiredIntInRange(body.dlyfnmm, 'Finish MM', 0, 59);
+        const teDlyholsthh = requiredIntInRange(body.dlyholsthh, 'Hol Start HH', 0, 23);
+        const teDlyholstmm = requiredIntInRange(body.dlyholstmm, 'Hol Start MM', 0, 59);
+        const teDlyholfnhh = requiredIntInRange(body.dlyholfnhh, 'Hol Finish HH', 0, 23);
+        const teDlyholfnmm = requiredIntInRange(body.dlyholfnmm, 'Hol Finish MM', 0, 59);
         const teDlyucdnew = req.user!.usr;
-
-        const rights = res.locals.access?.a_dlym;
-        if (teCmdopt === 'add' && !rights?.add) {
-            res.status(403).json({ message: 'You do not have permission to add Daily Shift' });
-            return;
-        }
-        if (teCmdopt === 'ame' && !rights?.amend) {
-            res.status(403).json({ message: 'You do not have permission to amend Daily Shift' });
-            return;
-        }
-        if (teCmdopt === 'del' && !rights?.delete) {
-            res.status(403).json({ message: 'You do not have permission to delete Daily Shift' });
-            return;
-        }
-
-        let teDlysthh = 0;
-        let teDlystmm = 0;
-        let teDlyfnhh = 0;
-        let teDlyfnmm = 0;
-        let teDlyholsthh = 0;
-        let teDlyholstmm = 0;
-        let teDlyholfnhh = 0;
-        let teDlyholfnmm = 0;
-
-        if (teCmdopt === 'add' || teCmdopt === 'ame') {
-            teDlysthh = requiredIntInRange(body.dlysthh, 'Start HH', 0, 23);
-            teDlystmm = requiredIntInRange(body.dlystmm, 'Start MM', 0, 59);
-            teDlyfnhh = requiredIntInRange(body.dlyfnhh, 'Finish HH', 0, 23);
-            teDlyfnmm = requiredIntInRange(body.dlyfnmm, 'Finish MM', 0, 59);
-            teDlyholsthh = requiredIntInRange(body.dlyholsthh, 'Hol Start HH', 0, 23);
-            teDlyholstmm = requiredIntInRange(body.dlyholstmm, 'Hol Start MM', 0, 59);
-            teDlyholfnhh = requiredIntInRange(body.dlyholfnhh, 'Hol Finish HH', 0, 23);
-            teDlyholfnmm = requiredIntInRange(body.dlyholfnmm, 'Hol Finish MM', 0, 59);
-        }
 
         const existing = await pool.query(
             `SELECT dlysno
@@ -320,95 +151,111 @@ export const ADlymController = {
             [teDlyddtchk, teDlycomsno, teDlydepsno, teDlyaresno]
         );
 
-        let message = '';
-
         if (existing.rows.length > 0) {
-            if (teCmdopt === 'add') {
-                fail(`Records already found for Date : ${teDlyddtchk}`);
-            } else if (teCmdopt === 'ame') {
-                await pool.query(
-                    `UPDATE a_dlymast
-                     SET dlysthh = $1,
-                         dlystmm = $2,
-                         dlyfnhh = $3,
-                         dlyfnmm = $4,
-                         dlyholsthh = $5,
-                         dlyholstmm = $6,
-                         dlyholfnhh = $7,
-                         dlyholfnmm = $8,
-                         dlyucdame = $9,
-                         dlyameddt = CURRENT_DATE,
-                         dlyametime = LOCALTIME
-                     WHERE dlyddt = $10::date
-                       AND dlycomsno = $11
-                       AND dlyaresno = $12
-                       AND dlydepsno = $13`,
-                    [
-                        teDlysthh,
-                        teDlystmm,
-                        teDlyfnhh,
-                        teDlyfnmm,
-                        teDlyholsthh,
-                        teDlyholstmm,
-                        teDlyholfnhh,
-                        teDlyholfnmm,
-                        teDlyucdnew,
-                        teDlyddtchk,
-                        teDlycomsno,
-                        teDlyaresno,
-                        teDlydepsno,
-                    ]
-                );
-                message = `Updated Date : ${teDlyddtchk}`;
-            } else if (teCmdopt === 'del') {
-                await pool.query(
-                    `DELETE FROM a_dlymast
-                     WHERE dlyddt = $1::date
-                       AND dlycomsno = $2
-                       AND dlyaresno = $3
-                       AND dlydepsno = $4`,
-                    [teDlyddtchk, teDlycomsno, teDlyaresno, teDlydepsno]
-                );
-                message = `Deleted Date : ${teDlyddtchk}`;
-            }
-        } else {
-            if (teCmdopt === 'add') {
-                await pool.query(
-                    `INSERT INTO a_dlymast (
-                        dlyddt, dlycomsno, dlyaresno, dlydepsno,
-                        dlysthh, dlystmm, dlyfnhh, dlyfnmm,
-                        dlyholsthh, dlyholstmm, dlyholfnhh, dlyholfnmm,
-                        dlyucdnew, dlyentddt, dlyenttime
-                     )
-                     VALUES (
-                        $1::date, $2, $3, $4,
-                        $5, $6, $7, $8,
-                        $9, $10, $11, $12,
-                        $13, CURRENT_DATE, LOCALTIME
-                     )`,
-                    [
-                        teDlyddtchk,
-                        teDlycomsno,
-                        teDlyaresno,
-                        teDlydepsno,
-                        teDlysthh,
-                        teDlystmm,
-                        teDlyfnhh,
-                        teDlyfnmm,
-                        teDlyholsthh,
-                        teDlyholstmm,
-                        teDlyholfnhh,
-                        teDlyholfnmm,
-                        teDlyucdnew,
-                    ]
-                );
-                message = `Inserted Date : ${teDlyddtchk}`;
-            } else {
-                fail(`Records not found for Date : ${teDlyddtchk}`);
-            }
+            fail(`Records already found for Date : ${teDlyddtchk}`);
         }
 
-        res.status(200).json({ message });
+        await pool.query(
+            `INSERT INTO a_dlymast (
+                dlyddt, dlycomsno, dlyaresno, dlydepsno,
+                dlysthh, dlystmm, dlyfnhh, dlyfnmm,
+                dlyholsthh, dlyholstmm, dlyholfnhh, dlyholfnmm,
+                dlyucdnew, dlyentddt, dlyenttime
+             )
+             VALUES (
+                $1::date, $2, $3, $4,
+                $5, $6, $7, $8,
+                $9, $10, $11, $12,
+                $13, CURRENT_DATE, LOCALTIME
+             )`,
+            [
+                teDlyddtchk,
+                teDlycomsno,
+                teDlyaresno,
+                teDlydepsno,
+                teDlysthh,
+                teDlystmm,
+                teDlyfnhh,
+                teDlyfnmm,
+                teDlyholsthh,
+                teDlyholstmm,
+                teDlyholfnhh,
+                teDlyholfnmm,
+                teDlyucdnew,
+            ]
+        );
+
+        res.status(201).json({ message: `Inserted Date : ${teDlyddtchk}` });
+    },
+
+    // Update an existing daily shift record by dlysno
+    async update(req: Request, res: Response): Promise<void> {
+        const dlysno = requiredId(req.params.id, 'Daily Shift ID');
+        const body = req.body ?? {};
+
+        const teDlysthh = requiredIntInRange(body.dlysthh, 'Start HH', 0, 23);
+        const teDlystmm = requiredIntInRange(body.dlystmm, 'Start MM', 0, 59);
+        const teDlyfnhh = requiredIntInRange(body.dlyfnhh, 'Finish HH', 0, 23);
+        const teDlyfnmm = requiredIntInRange(body.dlyfnmm, 'Finish MM', 0, 59);
+        const teDlyholsthh = requiredIntInRange(body.dlyholsthh, 'Hol Start HH', 0, 23);
+        const teDlyholstmm = requiredIntInRange(body.dlyholstmm, 'Hol Start MM', 0, 59);
+        const teDlyholfnhh = requiredIntInRange(body.dlyholfnhh, 'Hol Finish HH', 0, 23);
+        const teDlyholfnmm = requiredIntInRange(body.dlyholfnmm, 'Hol Finish MM', 0, 59);
+        const teDlyucdame = req.user!.usr;
+
+        const result = await pool.query(
+            `UPDATE a_dlymast
+             SET dlysthh = $1,
+                 dlystmm = $2,
+                 dlyfnhh = $3,
+                 dlyfnmm = $4,
+                 dlyholsthh = $5,
+                 dlyholstmm = $6,
+                 dlyholfnhh = $7,
+                 dlyholfnmm = $8,
+                 dlyucdame = $9,
+                 dlyameddt = CURRENT_DATE,
+                 dlyametime = LOCALTIME
+             WHERE dlysno = $10
+             RETURNING dlyddt::text AS dlyddt`,
+            [
+                teDlysthh,
+                teDlystmm,
+                teDlyfnhh,
+                teDlyfnmm,
+                teDlyholsthh,
+                teDlyholstmm,
+                teDlyholfnhh,
+                teDlyholfnmm,
+                teDlyucdame,
+                dlysno,
+            ]
+        );
+
+        if (result.rows.length === 0) {
+            res.status(404).json({ message: 'Daily shift record not found' });
+            return;
+        }
+
+        res.status(200).json({ message: `Updated Date : ${result.rows[0].dlyddt}` });
+    },
+
+    // Delete a daily shift record by dlysno
+    async remove(req: Request, res: Response): Promise<void> {
+        const dlysno = requiredId(req.params.id, 'Daily Shift ID');
+        const result = await pool.query(
+            `DELETE FROM a_dlymast
+             WHERE dlysno = $1
+             RETURNING dlyddt::text AS dlyddt`,
+            [dlysno]
+        );
+
+        if (result.rows.length === 0) {
+            res.status(404).json({ message: 'Daily shift record not found' });
+            return;
+        }
+
+        res.status(200).json({ message: `Deleted Date : ${result.rows[0].dlyddt}` });
     },
 
     // Map validation errors to HTTP 400

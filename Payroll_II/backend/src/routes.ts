@@ -196,11 +196,9 @@ router.get('/a_att_inq/check', requireScreen('a_att_inq'), wrap(AAttInqControlle
 
 // Daily Shift (Working Hours Master)
 router.get('/a_dlym/options', requireScreen('a_dlym'), wrap(ADlymController.options));
-router.get('/a_dlym/companies', requireScreen('a_dlym'), wrap(ADlymController.companies));
-router.get('/a_dlym/areas', requireScreen('a_dlym'), wrap(ADlymController.areas));
-router.get('/a_dlym/departments', requireScreen('a_dlym'), wrap(ADlymController.departments));
-router.get('/a_dlym/check', requireScreen('a_dlym'), wrap(ADlymController.check));
-router.post('/a_dlym/save', requireScreen('a_dlym'), wrap(ADlymController.save));
+router.post('/a_dlym', requireScreen('a_dlym', 'add'), wrap(ADlymController.create));
+router.put('/a_dlym/:id', requireScreen('a_dlym', 'amend'), wrap(ADlymController.update));
+router.delete('/a_dlym/:id', requireScreen('a_dlym', 'delete'), wrap(ADlymController.remove));
 
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));

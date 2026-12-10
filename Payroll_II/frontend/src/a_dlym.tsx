@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { request, can } from './auth.ts';
 import { errMsg } from './ui.ts';
-import { AlertBox, Loading } from './ui.tsx';
+import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import Select from './Select.tsx';
 import DateInput from './DateInput.tsx';
 import { useAlive } from './App.tsx';
@@ -31,7 +31,6 @@ type SummaryRow = {
 };
 
 type OptionsData = {
-    dates: string[];
     companies: CompanyOption[];
     areas: AreaOption[];
     departments: DepartmentOption[];
@@ -57,40 +56,25 @@ function pad2(val: number | string): string {
     return String(n).padStart(2, '0');
 }
 
-// Render Daily Shift / Working Hours Master (a_dlym) page with ADD / AMEND / DELETE tabs
+// Render Daily Shift / Working Hours Master (a_dlym) single-page CRUD
 export default function ADlym() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
     const [loadingOptions, setLoadingOptions] = useState(true);
-    const [checking, setChecking] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+    const [search, setSearch] = useState('');
 
-    // Determine initial permitted tab
-    let initialTab: 'add' | 'ame' | 'del' = 'add';
-    if (!can('a_dlym', 'add')) {
-        if (can('a_dlym', 'amend')) {
-            initialTab = 'ame';
-        } else if (can('a_dlym', 'delete')) {
-            initialTab = 'del';
-        }
-    }
-    const [cmdopt, setCmdopt] = useState<'add' | 'ame' | 'del'>(initialTab);
+    // Form state (null activeRow = Add mode, non-null = Edit mode)
+    const [editorOpen, setEditorOpen] = useState(false);
+    const [activeRow, setActiveRow] = useState<SummaryRow | null>(null);
 
-    // Key fields
     const [dlyddt, setDlyddt] = useState('');
     const [dlycomsno, setDlycomsno] = useState('');
     const [dlyaresno, setDlyaresno] = useState('');
     const [dlydepsno, setDlydepsno] = useState('');
 
-    // Cascading lists for AMEND / DELETE
-    const [cascadeCompanies, setCascadeCompanies] = useState<CompanyOption[]>([]);
-    const [cascadeAreas, setCascadeAreas] = useState<AreaOption[]>([]);
-    const [cascadeDepartments, setCascadeDepartments] = useState<DepartmentOption[]>([]);
-
-    // Detail visibility and time fields
-    const [valKey, setValKey] = useState(false);
     const [dlysthh, setDlysthh] = useState('');
     const [dlystmm, setDlystmm] = useState('');
     const [dlyfnhh, setDlyfnhh] = useState('');
@@ -100,6 +84,7 @@ export default function ADlym() {
     const [dlyholfnhh, setDlyholfnhh] = useState('');
     const [dlyholfnmm, setDlyholfnmm] = useState('');
 
+    const editorRef = useRef<HTMLDivElement | null>(null);
     const sthhRef = useRef<HTMLInputElement | null>(null);
     const stmmRef = useRef<HTMLInputElement | null>(null);
     const fnhhRef = useRef<HTMLInputElement | null>(null);
@@ -110,20 +95,13 @@ export default function ADlym() {
     const holfnmmRef = useRef<HTMLInputElement | null>(null);
     const saveBtnRef = useRef<HTMLButtonElement | null>(null);
 
-    async function loadOptions(resetDate: boolean): Promise<void> {
+    async function loadOptions(): Promise<void> {
         try {
             const data = await call<OptionsData>('/options');
             if (!alive()) {
                 return;
             }
             setOptions(data);
-            if (resetDate) {
-                if (cmdopt === 'add') {
-                    setDlyddt(data.defaultDate);
-                } else {
-                    setDlyddt('');
-                }
-            }
         } catch (e) {
             if (!alive()) {
                 return;
@@ -137,11 +115,24 @@ export default function ADlym() {
     }
 
     useEffect(() => {
-        void loadOptions(true);
+        void loadOptions();
     }, [alive]);
 
-    function clearDetail(): void {
-        setValKey(false);
+    function openAdd(): void {
+        if (!can('a_dlym', 'add')) {
+            return;
+        }
+        setError('');
+        setNotice('');
+        setActiveRow(null);
+        if (options) {
+            setDlyddt(options.defaultDate);
+        } else {
+            setDlyddt('');
+        }
+        setDlycomsno('');
+        setDlyaresno('');
+        setDlydepsno('');
         setDlysthh('');
         setDlystmm('');
         setDlyfnhh('');
@@ -150,210 +141,48 @@ export default function ADlym() {
         setDlyholstmm('');
         setDlyholfnhh('');
         setDlyholfnmm('');
+        setEditorOpen(true);
+        setTimeout(() => {
+            if (editorRef.current) {
+                editorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }, 0);
     }
 
-    function switchTab(next: 'add' | 'ame' | 'del'): void {
-        setCmdopt(next);
+    function openEdit(row: SummaryRow): void {
+        if (!can('a_dlym', 'amend')) {
+            return;
+        }
         setError('');
         setNotice('');
-        clearDetail();
-        setDlycomsno('');
-        setDlyaresno('');
-        setDlydepsno('');
-        setCascadeCompanies([]);
-        setCascadeAreas([]);
-        setCascadeDepartments([]);
-        if (next === 'add' && options) {
-            setDlyddt(options.defaultDate);
-        } else {
-            setDlyddt('');
-        }
+        setActiveRow(row);
+        setDlyddt(row.dlyddt);
+        setDlycomsno(String(row.dlycomsno));
+        setDlyaresno(String(row.dlyaresno));
+        setDlydepsno(String(row.dlydepsno));
+        setDlysthh(pad2(row.dlysthh));
+        setDlystmm(pad2(row.dlystmm));
+        setDlyfnhh(pad2(row.dlyfnhh));
+        setDlyfnmm(pad2(row.dlyfnmm));
+        setDlyholsthh(pad2(row.dlyholsthh));
+        setDlyholstmm(pad2(row.dlyholstmm));
+        setDlyholfnhh(pad2(row.dlyholfnhh));
+        setDlyholfnmm(pad2(row.dlyholfnmm));
+        setEditorOpen(true);
+        setTimeout(() => {
+            if (editorRef.current) {
+                editorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            if (sthhRef.current) {
+                sthhRef.current.focus();
+            }
+        }, 0);
     }
 
-    async function handleDateSelectChange(nextDate: string): Promise<void> {
-        setDlyddt(nextDate);
-        setDlycomsno('');
-        setDlyaresno('');
-        setDlydepsno('');
-        setCascadeCompanies([]);
-        setCascadeAreas([]);
-        setCascadeDepartments([]);
-        clearDetail();
-
-        if (!nextDate || cmdopt === 'add') {
-            return;
-        }
-
-        try {
-            const res = await call<{ companies: CompanyOption[] }>(
-                `/companies?dlyddt=${encodeURIComponent(nextDate)}`
-            );
-            if (!alive()) {
-                return;
-            }
-            setCascadeCompanies(res.companies);
-        } catch (e) {
-            if (alive()) {
-                setError(errMsg(e));
-            }
-        }
-    }
-
-    async function handleCompanyChange(nextCom: string): Promise<void> {
-        setDlycomsno(nextCom);
-        clearDetail();
-
-        if (cmdopt === 'add') {
-            return;
-        }
-
-        setDlyaresno('');
-        setDlydepsno('');
-        setCascadeAreas([]);
-        setCascadeDepartments([]);
-
-        if (!dlyddt || !nextCom) {
-            return;
-        }
-
-        try {
-            const res = await call<{ areas: AreaOption[] }>(
-                `/areas?dlyddt=${encodeURIComponent(dlyddt)}&dlycomsno=${encodeURIComponent(nextCom)}`
-            );
-            if (!alive()) {
-                return;
-            }
-            setCascadeAreas(res.areas);
-        } catch (e) {
-            if (alive()) {
-                setError(errMsg(e));
-            }
-        }
-    }
-
-    async function handleAreaChange(nextArea: string): Promise<void> {
-        setDlyaresno(nextArea);
-        clearDetail();
-
-        if (cmdopt === 'add') {
-            return;
-        }
-
-        setDlydepsno('');
-        setCascadeDepartments([]);
-
-        if (!dlyddt || !dlycomsno || !nextArea) {
-            return;
-        }
-
-        try {
-            const res = await call<{ departments: DepartmentOption[] }>(
-                `/departments?dlyddt=${encodeURIComponent(dlyddt)}&dlycomsno=${encodeURIComponent(dlycomsno)}&dlyaresno=${encodeURIComponent(nextArea)}`
-            );
-            if (!alive()) {
-                return;
-            }
-            setCascadeDepartments(res.departments);
-        } catch (e) {
-            if (alive()) {
-                setError(errMsg(e));
-            }
-        }
-    }
-
-    function validateKey(): boolean {
-        if (!dlyddt) {
-            setError('Please select Date');
-            return false;
-        }
-        if (!dlycomsno) {
-            setError('Please select Com');
-            return false;
-        }
-        if (!dlyaresno) {
-            setError('Please select Area');
-            return false;
-        }
-        if (!dlydepsno) {
-            setError('Please select Dep');
-            return false;
-        }
-        return true;
-    }
-
-    async function handleCheck(e: FormEvent): Promise<void> {
-        e.preventDefault();
+    function closeEditor(): void {
+        setEditorOpen(false);
+        setActiveRow(null);
         setError('');
-        setNotice('');
-
-        if (!validateKey()) {
-            return;
-        }
-
-        setChecking(true);
-        try {
-            const params = new URLSearchParams();
-            params.set('cmdopt', cmdopt);
-            params.set('dlyddt', dlyddt);
-            params.set('dlycomsno', dlycomsno);
-            params.set('dlyaresno', dlyaresno);
-            params.set('dlydepsno', dlydepsno);
-
-            const res = await call<{
-                found: boolean;
-                record: {
-                    dlysthh: string;
-                    dlystmm: string;
-                    dlyfnhh: string;
-                    dlyfnmm: string;
-                    dlyholsthh: string;
-                    dlyholstmm: string;
-                    dlyholfnhh: string;
-                    dlyholfnmm: string;
-                } | null;
-            }>(`/check?${params.toString()}`);
-
-            if (!alive()) {
-                return;
-            }
-
-            if (res.record) {
-                setDlysthh(res.record.dlysthh);
-                setDlystmm(res.record.dlystmm);
-                setDlyfnhh(res.record.dlyfnhh);
-                setDlyfnmm(res.record.dlyfnmm);
-                setDlyholsthh(res.record.dlyholsthh);
-                setDlyholstmm(res.record.dlyholstmm);
-                setDlyholfnhh(res.record.dlyholfnhh);
-                setDlyholfnmm(res.record.dlyholfnmm);
-            } else {
-                setDlysthh('');
-                setDlystmm('');
-                setDlyfnhh('');
-                setDlyfnmm('');
-                setDlyholsthh('');
-                setDlyholstmm('');
-                setDlyholfnhh('');
-                setDlyholfnmm('');
-            }
-
-            setValKey(true);
-            setTimeout(() => {
-                if (sthhRef.current) {
-                    sthhRef.current.focus();
-                }
-            }, 0);
-        } catch (err) {
-            if (!alive()) {
-                return;
-            }
-            setValKey(false);
-            setError(errMsg(err));
-        } finally {
-            if (alive()) {
-                setChecking(false);
-            }
-        }
     }
 
     function validateTimeRange(value: string, label: string, min: number, max: number): boolean {
@@ -370,45 +199,58 @@ export default function ADlym() {
         return true;
     }
 
-    async function handleSave(): Promise<void> {
+    async function handleSave(e: FormEvent): Promise<void> {
+        e.preventDefault();
         setError('');
         setNotice('');
 
-        if (!validateKey()) {
-            return;
+        if (!activeRow) {
+            if (!dlyddt) {
+                setError('Please select Date');
+                return;
+            }
+            if (!dlycomsno) {
+                setError('Please select Com');
+                return;
+            }
+            if (!dlyaresno) {
+                setError('Please select Area');
+                return;
+            }
+            if (!dlydepsno) {
+                setError('Please select Dep');
+                return;
+            }
         }
 
-        if (cmdopt === 'add' || cmdopt === 'ame') {
-            if (!validateTimeRange(dlysthh, 'Start HH', 0, 23)) {
-                return;
-            }
-            if (!validateTimeRange(dlystmm, 'Start MM', 0, 59)) {
-                return;
-            }
-            if (!validateTimeRange(dlyfnhh, 'Finish HH', 0, 23)) {
-                return;
-            }
-            if (!validateTimeRange(dlyfnmm, 'Finish MM', 0, 59)) {
-                return;
-            }
-            if (!validateTimeRange(dlyholsthh, 'Hol Start HH', 0, 23)) {
-                return;
-            }
-            if (!validateTimeRange(dlyholstmm, 'Hol Start MM', 0, 59)) {
-                return;
-            }
-            if (!validateTimeRange(dlyholfnhh, 'Hol Finish HH', 0, 23)) {
-                return;
-            }
-            if (!validateTimeRange(dlyholfnmm, 'Hol Finish MM', 0, 59)) {
-                return;
-            }
+        if (!validateTimeRange(dlysthh, 'Start HH', 0, 23)) {
+            return;
+        }
+        if (!validateTimeRange(dlystmm, 'Start MM', 0, 59)) {
+            return;
+        }
+        if (!validateTimeRange(dlyfnhh, 'Finish HH', 0, 23)) {
+            return;
+        }
+        if (!validateTimeRange(dlyfnmm, 'Finish MM', 0, 59)) {
+            return;
+        }
+        if (!validateTimeRange(dlyholsthh, 'Hol Start HH', 0, 23)) {
+            return;
+        }
+        if (!validateTimeRange(dlyholstmm, 'Hol Start MM', 0, 59)) {
+            return;
+        }
+        if (!validateTimeRange(dlyholfnhh, 'Hol Finish HH', 0, 23)) {
+            return;
+        }
+        if (!validateTimeRange(dlyholfnmm, 'Hol Finish MM', 0, 59)) {
+            return;
         }
 
         setSaving(true);
         try {
-            const res = await call<{ message: string }>('/save', 'POST', {
-                cmdopt,
+            const payload = {
                 dlyddt,
                 dlycomsno,
                 dlyaresno,
@@ -421,23 +263,63 @@ export default function ADlym() {
                 dlyholstmm,
                 dlyholfnhh,
                 dlyholfnmm,
-            });
+            };
+
+            let res: { message: string };
+            if (activeRow) {
+                res = await call<{ message: string }>(`/${activeRow.dlysno}`, 'PUT', payload);
+            } else {
+                res = await call<{ message: string }>('', 'POST', payload);
+            }
+
             if (!alive()) {
                 return;
             }
 
             setNotice(res.message);
-            clearDetail();
-            setDlycomsno('');
-            setDlyaresno('');
-            setDlydepsno('');
-            setCascadeCompanies([]);
-            setCascadeAreas([]);
-            setCascadeDepartments([]);
-            if (cmdopt !== 'add') {
-                setDlyddt('');
+            setEditorOpen(false);
+            setActiveRow(null);
+            await loadOptions();
+        } catch (err) {
+            if (!alive()) {
+                return;
             }
-            await loadOptions(false);
+            setError(errMsg(err));
+        } finally {
+            if (alive()) {
+                setSaving(false);
+            }
+        }
+    }
+
+    async function handleDelete(row: SummaryRow): Promise<void> {
+        if (!can('a_dlym', 'delete')) {
+            return;
+        }
+
+        const ok = await confirmModal({
+            title: 'Delete Daily Shift',
+            message: `Delete daily shift for ${row.dlyddt} (${row.locnam ?? ''} / ${row.sysdes ?? ''} / ${row.depdes ?? ''})?`,
+            confirmText: 'Delete',
+        });
+        if (!ok) {
+            return;
+        }
+
+        setSaving(true);
+        setError('');
+        setNotice('');
+        try {
+            const res = await call<{ message: string }>(`/${row.dlysno}`, 'DELETE');
+            if (!alive()) {
+                return;
+            }
+            if (activeRow && activeRow.dlysno === row.dlysno) {
+                setEditorOpen(false);
+                setActiveRow(null);
+            }
+            setNotice(res.message);
+            await loadOptions();
         } catch (err) {
             if (!alive()) {
                 return;
@@ -470,54 +352,46 @@ export default function ADlym() {
     const canAmend = can('a_dlym', 'amend');
     const canDelete = can('a_dlym', 'delete');
 
-    let companyList: CompanyOption[] = [];
-    let areaList: AreaOption[] = [];
-    let departmentList: DepartmentOption[] = [];
+    const companyList: CompanyOption[] = [];
+    const areaList: AreaOption[] = [];
+    const departmentList: DepartmentOption[] = [];
+    const allRows: SummaryRow[] = [];
 
-    if (cmdopt === 'add') {
-        if (options) {
-            companyList = options.companies;
-            areaList = options.areas;
-            departmentList = options.departments;
+    if (options) {
+        for (let i = 0; i < options.companies.length; i++) {
+            companyList.push(options.companies[i]);
         }
-    } else {
-        companyList = cascadeCompanies;
-        areaList = cascadeAreas;
-        departmentList = cascadeDepartments;
+        for (let i = 0; i < options.areas.length; i++) {
+            areaList.push(options.areas[i]);
+        }
+        for (let i = 0; i < options.departments.length; i++) {
+            departmentList.push(options.departments[i]);
+        }
+        for (let i = 0; i < options.rows.length; i++) {
+            allRows.push(options.rows[i]);
+        }
     }
 
-    let dateInputField = null;
-    if (cmdopt === 'add') {
-        dateInputField = (
-            <DateInput
-                id="dlyddt"
-                value={dlyddt}
-                onChange={(e) => {
-                    setDlyddt(e.target.value);
-                    clearDetail();
-                }}
-            />
-        );
-    } else {
-        const dateList: string[] = [];
-        if (options && options.dates) {
-            for (let i = 0; i < options.dates.length; i++) {
-                dateList.push(options.dates[i]);
+    const q = search.trim().toLowerCase();
+    const filteredRows: SummaryRow[] = [];
+    for (let i = 0; i < allRows.length; i++) {
+        const r = allRows[i];
+        if (q === '') {
+            filteredRows.push(r);
+        } else {
+            const hay = `${r.dlyddt} ${r.locnam ?? ''} ${r.sysdes ?? ''} ${r.depdes ?? ''}`.toLowerCase();
+            if (hay.includes(q)) {
+                filteredRows.push(r);
             }
         }
-        dateInputField = (
-            <Select
-                id="dlyddt"
-                value={dlyddt}
-                onChange={(e) => void handleDateSelectChange(e.target.value)}
-            >
-                <option value="">-- Select Date --</option>
-                {dateList.map((dt) => (
-                    <option key={dt} value={dt}>
-                        {dt}
-                    </option>
-                ))}
-            </Select>
+    }
+
+    let addButton = null;
+    if (canAdd) {
+        addButton = (
+            <button type="button" className="btn btn-primary" onClick={openAdd}>
+                <i className="bi bi-plus-lg me-1"></i>Add Daily Shift
+            </button>
         );
     }
 
@@ -531,249 +405,37 @@ export default function ADlym() {
         noticeAlert = <div className="alert alert-success py-2">{notice}</div>;
     }
 
-    let checkLabel = 'CHECK';
-    if (checking) {
-        checkLabel = 'Checking...';
-    }
-
-    let saveLabel = 'SAVE';
-    if (cmdopt === 'del') {
-        saveLabel = 'DELETE';
-    }
-    if (saving) {
-        saveLabel = 'Saving...';
-    }
-
-    let detailSection = null;
-    if (valKey) {
-        const isReadOnly = cmdopt === 'del';
-        let saveBtnClass = 'btn btn-primary';
-        if (cmdopt === 'del') {
-            saveBtnClass = 'btn btn-danger';
+    let editorSection = null;
+    if (editorOpen) {
+        let editorTitle = 'Add Daily Shift';
+        let submitLabel = 'Save';
+        if (activeRow) {
+            editorTitle = 'Edit Daily Shift';
+            submitLabel = 'Update';
+        }
+        if (saving) {
+            submitLabel = 'Saving...';
         }
 
-        detailSection = (
-            <div className="card-soft mb-4">
+        const isKeyLocked = activeRow !== null;
+
+        editorSection = (
+            <div className="card-soft mb-4" ref={editorRef}>
                 <div className="card-head">
-                    <i className="bi bi-clock"></i> Working Hours
+                    <i className="bi bi-clock"></i> {editorTitle}
                 </div>
-                <div className="card-body-pad">
+                <form className="card-body-pad" onSubmit={(e) => void handleSave(e)}>
                     <div className="row g-3 mb-3">
-                        <div className="col-md-6">
-                            <label className="form-label">Start (HH : MM)</label>
-                            <div className="d-flex align-items-center gap-2">
-                                <input
-                                    ref={sthhRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="HH"
-                                    value={dlysthh}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlysthh(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, stmmRef.current)}
-                                />
-                                <span>:</span>
-                                <input
-                                    ref={stmmRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="MM"
-                                    value={dlystmm}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlystmm(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, fnhhRef.current)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="col-md-6">
-                            <label className="form-label">Finish (HH : MM)</label>
-                            <div className="d-flex align-items-center gap-2">
-                                <input
-                                    ref={fnhhRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="HH"
-                                    value={dlyfnhh}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyfnhh(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, fnmmRef.current)}
-                                />
-                                <span>:</span>
-                                <input
-                                    ref={fnmmRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="MM"
-                                    value={dlyfnmm}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyfnmm(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, holsthhRef.current)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="col-md-6">
-                            <label className="form-label">Hol Start (HH : MM)</label>
-                            <div className="d-flex align-items-center gap-2">
-                                <input
-                                    ref={holsthhRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="HH"
-                                    value={dlyholsthh}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyholsthh(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, holstmmRef.current)}
-                                />
-                                <span>:</span>
-                                <input
-                                    ref={holstmmRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="MM"
-                                    value={dlyholstmm}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyholstmm(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, holfnhhRef.current)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="col-md-6">
-                            <label className="form-label">Hol Finish (HH : MM)</label>
-                            <div className="d-flex align-items-center gap-2">
-                                <input
-                                    ref={holfnhhRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="HH"
-                                    value={dlyholfnhh}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyholfnhh(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, holfnmmRef.current)}
-                                />
-                                <span>:</span>
-                                <input
-                                    ref={holfnmmRef}
-                                    type="text"
-                                    maxLength={2}
-                                    className="form-control text-center"
-                                    style={{ width: '76px' }}
-                                    placeholder="MM"
-                                    value={dlyholfnmm}
-                                    readOnly={isReadOnly}
-                                    onChange={(e) => setDlyholfnmm(e.target.value)}
-                                    onKeyDown={(e) => handleEnterNext(e, saveBtnRef.current)}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="d-flex justify-content-end">
-                        <button
-                            ref={saveBtnRef}
-                            type="button"
-                            className={saveBtnClass}
-                            disabled={saving}
-                            onClick={() => void handleSave()}
-                        >
-                            <i className="bi bi-save me-1"></i>
-                            {saveLabel}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    const summaryRows: SummaryRow[] = [];
-    if (options && options.rows) {
-        for (let i = 0; i < options.rows.length; i++) {
-            summaryRows.push(options.rows[i]);
-        }
-    }
-
-    return (
-        <div className="fade-in">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                    <h4 className="mb-0 fw-semibold">Daily Shift</h4>
-                    <div className="text-muted small">Manage daily shift working hours (a_dlymast)</div>
-                </div>
-                <button
-                    type="button"
-                    className="btn btn-outline-secondary btn-sm"
-                    onClick={() => switchTab(cmdopt)}
-                >
-                    <i className="bi bi-arrow-clockwise me-1"></i>Reload
-                </button>
-            </div>
-
-            <ul className="nav nav-tabs mb-3">
-                {canAdd ? (
-                    <li className="nav-item">
-                        <button
-                            type="button"
-                            className={cmdopt === 'add' ? 'nav-link active' : 'nav-link'}
-                            onClick={() => switchTab('add')}
-                        >
-                            ADD
-                        </button>
-                    </li>
-                ) : null}
-                {canAmend ? (
-                    <li className="nav-item">
-                        <button
-                            type="button"
-                            className={cmdopt === 'ame' ? 'nav-link active' : 'nav-link'}
-                            onClick={() => switchTab('ame')}
-                        >
-                            AMEND
-                        </button>
-                    </li>
-                ) : null}
-                {canDelete ? (
-                    <li className="nav-item">
-                        <button
-                            type="button"
-                            className={cmdopt === 'del' ? 'nav-link active' : 'nav-link'}
-                            onClick={() => switchTab('del')}
-                        >
-                            DELETE
-                        </button>
-                    </li>
-                ) : null}
-            </ul>
-
-            {errorAlert}
-            {noticeAlert}
-
-            <form className="card-soft mb-4" onSubmit={(e) => void handleCheck(e)}>
-                <div className="card-head">
-                    <i className="bi bi-key"></i> Shift Key
-                </div>
-                <div className="card-body-pad">
-                    <div className="row g-3">
                         <div className="col-md-3">
                             <label className="form-label" htmlFor="dlyddt">
                                 Date *
                             </label>
-                            {dateInputField}
+                            <DateInput
+                                id="dlyddt"
+                                value={dlyddt}
+                                disabled={isKeyLocked}
+                                onChange={(e) => setDlyddt(e.target.value)}
+                            />
                         </div>
 
                         <div className="col-md-3">
@@ -783,7 +445,8 @@ export default function ADlym() {
                             <Select
                                 id="dlycomsno"
                                 value={dlycomsno}
-                                onChange={(e) => void handleCompanyChange(e.target.value)}
+                                disabled={isKeyLocked}
+                                onChange={(e) => setDlycomsno(e.target.value)}
                             >
                                 <option value="">-- Select Com --</option>
                                 {companyList.map((c) => (
@@ -801,7 +464,8 @@ export default function ADlym() {
                             <Select
                                 id="dlyaresno"
                                 value={dlyaresno}
-                                onChange={(e) => void handleAreaChange(e.target.value)}
+                                disabled={isKeyLocked}
+                                onChange={(e) => setDlyaresno(e.target.value)}
                             >
                                 <option value="">-- Select Area --</option>
                                 {areaList.map((a) => (
@@ -819,10 +483,8 @@ export default function ADlym() {
                             <Select
                                 id="dlydepsno"
                                 value={dlydepsno}
-                                onChange={(e) => {
-                                    setDlydepsno(e.target.value);
-                                    clearDetail();
-                                }}
+                                disabled={isKeyLocked}
+                                onChange={(e) => setDlydepsno(e.target.value)}
                             >
                                 <option value="">-- Select Dep --</option>
                                 {departmentList.map((d) => (
@@ -834,23 +496,228 @@ export default function ADlym() {
                         </div>
                     </div>
 
-                    <div className="d-flex justify-content-end mt-3">
-                        <button type="submit" className="btn btn-primary" disabled={checking || saving}>
-                            <i className="bi bi-search me-1"></i>
-                            {checkLabel}
+                    <div className="row g-3 mb-3">
+                        <div className="col-md-3">
+                            <label className="form-label">Start (HH : MM)</label>
+                            <div className="d-flex align-items-center gap-2">
+                                <input
+                                    ref={sthhRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="HH"
+                                    value={dlysthh}
+                                    onChange={(e) => setDlysthh(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, stmmRef.current)}
+                                />
+                                <span>:</span>
+                                <input
+                                    ref={stmmRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="MM"
+                                    value={dlystmm}
+                                    onChange={(e) => setDlystmm(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, fnhhRef.current)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <label className="form-label">Finish (HH : MM)</label>
+                            <div className="d-flex align-items-center gap-2">
+                                <input
+                                    ref={fnhhRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="HH"
+                                    value={dlyfnhh}
+                                    onChange={(e) => setDlyfnhh(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, fnmmRef.current)}
+                                />
+                                <span>:</span>
+                                <input
+                                    ref={fnmmRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="MM"
+                                    value={dlyfnmm}
+                                    onChange={(e) => setDlyfnmm(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, holsthhRef.current)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <label className="form-label">Hol Start (HH : MM)</label>
+                            <div className="d-flex align-items-center gap-2">
+                                <input
+                                    ref={holsthhRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="HH"
+                                    value={dlyholsthh}
+                                    onChange={(e) => setDlyholsthh(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, holstmmRef.current)}
+                                />
+                                <span>:</span>
+                                <input
+                                    ref={holstmmRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="MM"
+                                    value={dlyholstmm}
+                                    onChange={(e) => setDlyholstmm(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, holfnhhRef.current)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <label className="form-label">Hol Finish (HH : MM)</label>
+                            <div className="d-flex align-items-center gap-2">
+                                <input
+                                    ref={holfnhhRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="HH"
+                                    value={dlyholfnhh}
+                                    onChange={(e) => setDlyholfnhh(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, holfnmmRef.current)}
+                                />
+                                <span>:</span>
+                                <input
+                                    ref={holfnmmRef}
+                                    type="text"
+                                    maxLength={2}
+                                    className="form-control text-center"
+                                    placeholder="MM"
+                                    value={dlyholfnmm}
+                                    onChange={(e) => setDlyholfnmm(e.target.value)}
+                                    onKeyDown={(e) => handleEnterNext(e, saveBtnRef.current)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="d-flex justify-content-end gap-2">
+                        <button type="button" className="btn btn-light" onClick={closeEditor} disabled={saving}>
+                            Cancel
+                        </button>
+                        <button ref={saveBtnRef} type="submit" className="btn btn-primary" disabled={saving}>
+                            <i className="bi bi-save me-1"></i>
+                            {submitLabel}
                         </button>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
+        );
+    }
 
-            {detailSection}
+    let tableBody = null;
+    if (filteredRows.length === 0) {
+        tableBody = (
+            <tr>
+                <td colSpan={10} className="text-center text-muted py-4">
+                    No daily shift records found
+                </td>
+            </tr>
+        );
+    } else {
+        tableBody = filteredRows.map((r, idx) => {
+            let editBtn = null;
+            if (canAmend) {
+                editBtn = (
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        title="Update"
+                        onClick={() => openEdit(r)}
+                    >
+                        <i className="bi bi-pencil"></i>
+                    </button>
+                );
+            }
+
+            let deleteBtn = null;
+            if (canDelete) {
+                deleteBtn = (
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        title="Delete"
+                        onClick={() => void handleDelete(r)}
+                    >
+                        <i className="bi bi-trash"></i>
+                    </button>
+                );
+            }
+
+            return (
+                <tr key={r.dlysno}>
+                    <td className="text-end text-muted">{idx + 1}</td>
+                    <td>{r.dlyddt}</td>
+                    <td>{r.locnam}</td>
+                    <td>{r.sysdes}</td>
+                    <td>{r.depdes}</td>
+                    <td>
+                        {pad2(r.dlysthh)} : {pad2(r.dlystmm)}
+                    </td>
+                    <td>
+                        {pad2(r.dlyfnhh)} : {pad2(r.dlyfnmm)}
+                    </td>
+                    <td>
+                        {pad2(r.dlyholsthh)} : {pad2(r.dlyholstmm)}
+                    </td>
+                    <td>
+                        {pad2(r.dlyholfnhh)} : {pad2(r.dlyholfnmm)}
+                    </td>
+                    <td className="text-end">
+                        <div className="d-inline-flex gap-1">
+                            {editBtn}
+                            {deleteBtn}
+                        </div>
+                    </td>
+                </tr>
+            );
+        });
+    }
+
+    return (
+        <div className="fade-in">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h4 className="page-title">Daily Shift</h4>
+                    <div className="page-sub">Manage daily shift working hours (a_dlymast)</div>
+                </div>
+                <div className="d-flex gap-2">{addButton}</div>
+            </div>
+
+            {errorAlert}
+            {noticeAlert}
+            {editorSection}
 
             <div className="card-soft">
-                <div className="card-head">
-                    <i className="bi bi-table me-1"></i>
-                    Daily Shift Records ({summaryRows.length})
+                <div className="card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>
+                        <i className="bi bi-table me-2"></i>Daily Shift Records ({filteredRows.length})
+                    </span>
+                    <input
+                        type="search"
+                        className="form-control form-control-sm"
+                        style={{ maxWidth: '260px' }}
+                        placeholder="Search date, com, area, dep..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
                 </div>
-                <div className="table-responsive" style={{ maxHeight: '420px', overflowY: 'auto' }}>
+                <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
                     <table className="table table-sm table-hover align-middle mb-0">
                         <thead className="sticky-top bg-white">
                             <tr>
@@ -863,39 +730,10 @@ export default function ADlym() {
                                 <th>FINISH</th>
                                 <th>HOL START</th>
                                 <th>HOL FINISH</th>
+                                <th className="text-end" style={{ width: '110px' }}>Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {summaryRows.length === 0 ? (
-                                <tr>
-                                    <td colSpan={9} className="text-center text-muted py-4">
-                                        No daily shift records found
-                                    </td>
-                                </tr>
-                            ) : (
-                                summaryRows.map((r, idx) => (
-                                    <tr key={r.dlysno}>
-                                        <td className="text-end text-muted">{idx + 1}</td>
-                                        <td>{r.dlyddt}</td>
-                                        <td>{r.locnam}</td>
-                                        <td>{r.sysdes}</td>
-                                        <td>{r.depdes}</td>
-                                        <td>
-                                            {pad2(r.dlysthh)} : {pad2(r.dlystmm)}
-                                        </td>
-                                        <td>
-                                            {pad2(r.dlyfnhh)} : {pad2(r.dlyfnmm)}
-                                        </td>
-                                        <td>
-                                            {pad2(r.dlyholsthh)} : {pad2(r.dlyholstmm)}
-                                        </td>
-                                        <td>
-                                            {pad2(r.dlyholfnhh)} : {pad2(r.dlyholfnmm)}
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
+                        <tbody>{tableBody}</tbody>
                     </table>
                 </div>
             </div>
