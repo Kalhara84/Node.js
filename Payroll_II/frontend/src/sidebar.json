@@ -121,6 +121,15 @@
                         "title": "Attendance Inquiry",
                         "sub": "View raw attendance punches by date range",
                         "screen": "a_att_inq"
+                    },
+                    {
+                        "id": "attendance-night-inquiry",
+                        "label": "Inquire Night Data",
+                        "icon": "bi-moon-stars",
+                        "href": "/a_niginq",
+                        "title": "Inquire Night Data",
+                        "sub": "View night attendance records",
+                        "screen": "a_niginq"
                     }
                 ]
             }

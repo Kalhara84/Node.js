@@ -26,6 +26,7 @@ import { ATransfernopController } from './a_transfernop.controller';
 import { PMenenterController } from './p_menenter.controller';
 import { AAttInqController } from './a_att_inq.controller';
 import { ADlymController } from './a_dlym.controller';
+import { ANiginqController } from './a_niginq.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -200,6 +201,10 @@ router.post('/a_dlym', requireScreen('a_dlym', 'add'), wrap(ADlymController.crea
 router.put('/a_dlym/:id', requireScreen('a_dlym', 'amend'), wrap(ADlymController.update));
 router.delete('/a_dlym/:id', requireScreen('a_dlym', 'delete'), wrap(ADlymController.remove));
 
+// Inquire Night Data
+router.get('/a_niginq/options', requireScreen('a_niginq'), wrap(ANiginqController.options));
+router.get('/a_niginq/check', requireScreen('a_niginq'), wrap(ANiginqController.check));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -295,6 +300,7 @@ router.use('/a_transfernop', ATransfernopController.handleError);
 router.use('/p_menenter', PMenenterController.handleError);
 router.use('/a_att_inq', AAttInqController.handleError);
 router.use('/a_dlym', ADlymController.handleError);
+router.use('/a_niginq', ANiginqController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);
