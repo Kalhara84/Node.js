@@ -242,6 +242,7 @@ export default function EmployeesTable() {
     const allCache = useRef<Employee[] | null>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
 
+    //------------------------ Load paged employees
     // Fetch only the requested page so the first records appear immediately
     async function load(page: number): Promise<void> {
         if (busyRef.current) {
@@ -284,6 +285,7 @@ export default function EmployeesTable() {
         }
     }, [result]);
 
+    //------------------------ Fetch all employees for export
     // Fetch all employee records once and cache for Copy/PDF/Excel/Print
     async function getAllEmployees(): Promise<Employee[]> {
         if (allCache.current) {
@@ -294,6 +296,7 @@ export default function EmployeesTable() {
         return all;
     }
 
+    //------------------------ Handle export and print actions
     // Run export/print/copy action using all database records
     async function runExport(action: string): Promise<void> {
         if (exportingRef.current) {

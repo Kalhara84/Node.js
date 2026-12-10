@@ -8,6 +8,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Types and interfaces
 type DepartmentOption = {
     depsno: number;
     depdes: string | null;
@@ -53,8 +54,10 @@ type PaySlipData = {
     generatedAt: string;
 };
 
+//------------------------ Display payslip API helper
 const call = <T,>(path: string): Promise<T> => request<T>('/p_disppayslp' + path);
 
+//------------------------ Formatting helpers
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
 function formatPeriod(period: string | null): string {
     if (!period) {
@@ -75,6 +78,7 @@ function formatAmount(value: number): string {
     });
 }
 
+//------------------------ Generate payslip PDF
 // Use the same grouped amounts for the preview and paginated A4 PDF.
 function printPaySlipPdf(data: PaySlipData): void {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
@@ -117,6 +121,7 @@ function printPaySlipPdf(data: PaySlipData): void {
     doc.save(`Pay_Slip_${data.employee?.empeno ?? ''}_${data.period?.slice(0, 7) ?? ''}.pdf`);
 }
 
+//------------------------ Display Pay Slip page component
 // Render Display Pay Slip page
 export default function PDisppayslp() {
     const alive = useAlive();
@@ -137,9 +142,11 @@ export default function PDisppayslp() {
     // Displayed pay slip data
     const [paySlip, setPaySlip] = useState<PaySlipData | null>(null);
 
+    //------------------------ Load initial options
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch payslip options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -159,12 +166,14 @@ export default function PDisppayslp() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employees for selected department
     async function reloadEmployees(selectedDepsno: string): Promise<void> {
         const revision = ++employeeRequest.current;
         setEmployees([]);
         setLoadingEmployees(true);
         try {
             const qs = selectedDepsno ? `?depsno=${encodeURIComponent(selectedDepsno)}` : '';
+            //------------------------ Fetch filtered employees
             const data = await call<{ employees: EmployeeOption[] }>(`/employees${qs}`);
             if (!alive() || revision !== employeeRequest.current) {
                 return;
@@ -182,6 +191,7 @@ export default function PDisppayslp() {
         }
     }
 
+    //------------------------ Validate filter selection
     function validate(): boolean {
         if (!can('p_disppayslp')) {
             setError('You do not have permission to view this pay slip');
@@ -198,6 +208,7 @@ export default function PDisppayslp() {
         return true;
     }
 
+    //------------------------ Fetch employee payslip data
     async function fetchPaySlip(print = false): Promise<PaySlipData | null> {
         if (!validate()) {
             return null;
@@ -209,6 +220,7 @@ export default function PDisppayslp() {
         return call<PaySlipData>(`/${print ? 'print' : 'display'}?${params.toString()}`);
     }
 
+    //------------------------ Handle display payslip submission
     async function handleDisplay(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -236,6 +248,7 @@ export default function PDisppayslp() {
         }
     }
 
+    //------------------------ Handle print payslip action
     async function handlePrint(): Promise<void> {
         setError('');
         if (!validate()) {
@@ -267,6 +280,7 @@ export default function PDisppayslp() {
         }
     }
 
+    //------------------------ Handle filter reset
     function handleReload(): void {
         employeeRequest.current++;
         setLoadingEmployees(false);
@@ -280,6 +294,7 @@ export default function PDisppayslp() {
         }
     }
 
+    //------------------------ Render loading and page view
     if (loadingOptions) {
         return <Loading />;
     }
@@ -466,6 +481,7 @@ export default function PDisppayslp() {
     );
 }
 
+//------------------------ Payslip section rows component
 function SectionRows({ section }: { section: PaySlipSection }) {
     return (
         <>

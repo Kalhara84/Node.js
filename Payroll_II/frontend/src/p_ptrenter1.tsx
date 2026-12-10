@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Transfer Permanent Transactions
 type EmployeeOption = {
     empeno: number;
     empepfno: number | null;
@@ -32,6 +33,7 @@ type OptionsData = {
     period: string | null;
 };
 
+//------------------------ API call helper for Transfer Permanent Transactions
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_ptrenter1' + path, {
         method,
@@ -39,6 +41,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     });
 };
 
+//------------------------ Format payroll period label
 function formatPeriod(period: string | null): string {
     if (!period) {
         return '';
@@ -51,7 +54,9 @@ function formatPeriod(period: string | null): string {
 }
 
 // Render Transfer Permanent Transactions (p_ptrenter1) page
+//------------------------ Transfer Permanent Transactions (p_ptrenter1) page
 export default function PPtrenter1() {
+    //------------------------ Component and filter states
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
     const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -73,9 +78,11 @@ export default function PPtrenter1() {
     const [ptrtyp1, setPtrtyp1] = useState('');
     const [ptrtyp2, setPtrtyp2] = useState('');
 
+    //------------------------ Load initial options and employees
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch initial transfer options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -99,6 +106,7 @@ export default function PPtrenter1() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employee list when filters change
     useEffect(() => {
         if (!options) {
             return;
@@ -117,6 +125,7 @@ export default function PPtrenter1() {
                     params.set('secsno', secsno);
                 }
                 const qs = params.toString();
+                //------------------------ Fetch filtered employees
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
                 if (!alive()) {
                     return;
@@ -139,6 +148,7 @@ export default function PPtrenter1() {
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Handle permanent transaction transfer submission
     async function handleTransfer(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -175,6 +185,7 @@ export default function PPtrenter1() {
 
         setUpdating(true);
         try {
+            //------------------------ Submit permanent transaction transfer request
             const res = await call<{ count: number; found: boolean; message: string }>('/transfer', 'POST', {
                 ptrempsno1,
                 ptrempsno2,
@@ -204,6 +215,7 @@ export default function PPtrenter1() {
         }
     }
 
+    //------------------------ Handle filter reset and reload
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -224,6 +236,7 @@ export default function PPtrenter1() {
 
     const canTransfer = can('p_ptrenter1', 'add') || can('p_ptrenter1', 'amend');
 
+    //------------------------ Render Transfer Permanent Transactions page
     if (loadingOptions) {
         return <Loading />;
     }

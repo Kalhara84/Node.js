@@ -7,12 +7,14 @@ import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Types and constants
 type Row = Record<string, string | number | boolean | null>;
 type Lookups = { modules: Row[]; submodules: Row[]; locations: Row[] };
 
 const flags = ['usryn', 'usraddyn', 'usrameyn', 'usrdelyn'];
 const flagLabels = ['View', 'Add', 'Amend', 'Delete'];
 
+//------------------------ Program API helper
 // API helper for program endpoints
 const call = <T,>(path: string, method = 'GET', body?: unknown) =>
     request<T>('/program' + path, {
@@ -35,6 +37,7 @@ const userFields: [string, string, number][] = [
     ['usddes', 'Designation', 25]
 ];
 
+//------------------------ Form and table helpers
 // Cell text (empty for null)
 const t = (v: unknown): string => String(v ?? '');
 
@@ -81,6 +84,7 @@ function Input({ name, label, value, max, required = false, type = 'text', readO
     );
 }
 
+//------------------------ Add/edit record editor component
 // Open add/edit record form
 function Editor({ row, users, mode, lookups, onLookups, onSaved, onCancel, notice }: {
     row: Row | null;
@@ -103,6 +107,7 @@ function Editor({ row, users, mode, lookups, onLookups, onSaved, onCancel, notic
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Handle record save submission
     async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
         const form = e.currentTarget;
@@ -110,6 +115,7 @@ function Editor({ row, users, mode, lookups, onLookups, onSaved, onCancel, notic
         setSaving(true);
 
         try {
+            //------------------------ Save record and refresh list
             await call(`/${mode}${row ? '/' + row[users ? 'usdsno' : 'prgsno'] : ''}`, row ? 'PUT' : 'POST', body);
             const fresh = await call<Row[]>('/' + mode);
             if (!alive()) {
@@ -125,12 +131,14 @@ function Editor({ row, users, mode, lookups, onLookups, onSaved, onCancel, notic
         }
     }
 
+    //------------------------ Handle lookup add submission
     async function onLookupSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
         const form = e.currentTarget;
         setLookupBusy(true);
 
         try {
+            //------------------------ Create lookup and refresh lookups
             await call('/lookups', 'POST', Object.fromEntries(new FormData(form)));
             const fresh = await call<Lookups>('/lookups');
             if (!alive()) {
@@ -231,6 +239,7 @@ function Editor({ row, users, mode, lookups, onLookups, onSaved, onCancel, notic
     );
 }
 
+//------------------------ Program management page component
 // Render program page (Programs, Users, Rights)
 export default function Program() {
     const alive = useAlive();
@@ -254,11 +263,13 @@ export default function Program() {
     const version = useRef(0);
     const selectedUserRef = useRef('');
 
+    //------------------------ Load initial lookups and records
     useEffect(() => {
         let cancelled = false;
 
         void (async () => {
             try {
+                //------------------------ Fetch lookups and initial records
                 const result = await Promise.all([
                     call<Lookups>('/lookups'),
                     call<Row[]>(users || rights ? '/users' : '/programs')
@@ -296,6 +307,7 @@ export default function Program() {
         return <AlertBox message={loadError} />;
     }
 
+    //------------------------ Row filtering and permission helpers
     // Filter visible rows based on search and selected modules
     function visible(): Row[] {
         const needle = search.toLowerCase();
@@ -321,6 +333,7 @@ export default function Program() {
         setRows((prev) => prev.map((r) => (target.includes(r) ? change(r) : r)));
     }
 
+    //------------------------ Handle column permission toggle
     // Checkbox column header (select all shown)
     function onColumn(column: string, checked: boolean): void {
         setRowFlags(shown.filter((r) => (column === 'usryn' ? r.prglvl === 'S' || r.prglvl === 'M' : r.prglvl === 'M')), (r) => ({
@@ -329,11 +342,13 @@ export default function Program() {
         }));
     }
 
+    //------------------------ Handle single permission toggle
     // Single permission checkbox
     function onFlag(id: unknown, flag: string, checked: boolean): void {
         setRows((prev) => prev.map((r) => (String(r.prgsno) === String(id) ? { ...r, [flag]: checked ? 'y' : 'n' } : r)));
     }
 
+    //------------------------ Handle bulk permission toggle
     // Select all shown / Clear shown
     function onBulk(value: string): void {
         setRowFlags(shown, (r) => {
@@ -347,6 +362,7 @@ export default function Program() {
         });
     }
 
+    //------------------------ Handle user selection and load rights
     // Rights: choose a user and load the program rights
     async function onUser(value: string): Promise<void> {
         const current = ++version.current;
@@ -358,6 +374,7 @@ export default function Program() {
         }
 
         try {
+            //------------------------ Fetch user rights
             const data = await call<Row[]>('/rights/' + value);
             if (alive() && current === version.current) {
                 setRows(data);
@@ -369,6 +386,7 @@ export default function Program() {
         }
     }
 
+    //------------------------ Handle program deletion
     // Delete a program
     async function onDelete(id: unknown): Promise<void> {
         const key = 'delete-' + t(id);
@@ -382,6 +400,7 @@ export default function Program() {
             }
             setPending(key);
 
+            //------------------------ Delete program and refresh list
             await call('/programs/' + id, 'DELETE');
             const fresh = await call<Row[]>('/programs');
             if (alive()) {
@@ -397,6 +416,7 @@ export default function Program() {
         }
     }
 
+    //------------------------ Handle save or clear user rights
     // Save or delete the shown rights
     async function onSaveRights(clear: boolean): Promise<void> {
         const key = clear ? 'delete-rights' : 'save-rights';
@@ -418,6 +438,7 @@ export default function Program() {
             }
 
             setPending(key);
+            //------------------------ Update user rights and reload
             await call('/rights/' + user, 'PUT', { rows: selected, clear });
             if (alive() && selectedUserRef.current === user) {
                 const fresh = await call<Row[]>('/rights/' + user);
@@ -433,6 +454,7 @@ export default function Program() {
         }
     }
 
+    //------------------------ Table headers and page render
     const headers = users
         ? ['Code', 'Name', 'Location', 'Telephone', 'Email', 'Role', 'Status', 'Actions']
         : rights

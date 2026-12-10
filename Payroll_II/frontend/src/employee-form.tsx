@@ -297,6 +297,7 @@ function FieldInput({ fd, value, lookups, onChange }: {
     return <div className={size}><label className="form-label">{label}</label>{input}</div>;
 }
 
+//------------------------ Build API payload from form values
 // Extract form values into EmployeeBody API payload
 function toPayload(values: Values): EmployeeBody {
     const body: Record<string, string | number | null> = {};
@@ -322,6 +323,7 @@ function toPayload(values: Values): EmployeeBody {
     return body as EmployeeBody;
 }
 
+//------------------------ Employee form view
 // The form itself (shown after the data has loaded)
 function EmployeeFormView({ id, initial, lookups }: { id: number | null; initial: Values; lookups: Lookups | null }) {
     const navigate = useNavigate();
@@ -336,6 +338,7 @@ function EmployeeFormView({ id, initial, lookups }: { id: number | null; initial
         setValues((prev) => ({ ...prev, [key]: value }));
     };
 
+    //------------------------ Handle employee form submit
     // Handle form submit (create or update employee)
     async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();

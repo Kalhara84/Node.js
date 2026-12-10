@@ -6,6 +6,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types and constants for Bulk Permanent Transactions
 type Options = {
     locations: Array<{ locsno: number; locnam: string }>;
     departments: Array<{ depsno: number; depdes: string }>;
@@ -20,11 +21,14 @@ type Grid = {
 type Filters = { locsno: string; depsno: string; secsno: string };
 const emptyFilters: Filters = { locsno: '', depsno: '', secsno: '' };
 const key = (employee: number, type: string) => `${employee}:${type}`;
+//------------------------ API call helper for Bulk Permanent Transactions
 const call = <T,>(path: string, body?: unknown) => request<T>('/p_ptrenterall' + path,
     body ? { method: 'POST', body: JSON.stringify(body) } : {});
 
 // Edit all active employees against the configured permanent transaction columns.
+//------------------------ Bulk Permanent Transactions (p_ptrenterall) page
 export default function PPtrenterall() {
+    //------------------------ Component state and refs
     const alive = useAlive();
     const [options, setOptions] = useState<Options | null>(null);
     const [filters, setFilters] = useState<Filters>(emptyFilters);
@@ -42,7 +46,9 @@ export default function PPtrenterall() {
     const saveButton = useRef<HTMLButtonElement>(null);
     const editable = can('p_ptrenterall', 'add') || can('p_ptrenterall', 'amend') || can('p_ptrenterall', 'delete');
 
+    //------------------------ Load initial filter and transaction type options
     useEffect(() => {
+        //------------------------ Fetch initial options
         call<Options>('/options').then(data => {
             if (alive()) {
                 setOptions(data);
@@ -54,6 +60,7 @@ export default function PPtrenterall() {
         });
     }, [alive]);
 
+    //------------------------ Invalidate stale grid data on filter change
     function invalidate() {
         revision.current++;
         setGrid(null);
@@ -62,6 +69,7 @@ export default function PPtrenterall() {
         setError('');
         setNotice('');
     }
+    //------------------------ Handle filter check and load grid
     async function check(): Promise<void> {
         if (typeMode && !selectedType) {
             setError('Please select a permanent transaction type');
@@ -77,6 +85,7 @@ export default function PPtrenterall() {
         setGrid(null);
         setNotice('');
         try {
+            //------------------------ Fetch employee and transaction matrix
             const data = await call<Grid>('/display?' + new URLSearchParams(filters));
             if (!alive() || current !== revision.current) {
                 return;
@@ -94,6 +103,7 @@ export default function PPtrenterall() {
         }
     }
 
+    //------------------------ Compute original values and pending cell changes
     const originals = new Map((grid?.values ?? []).map(row => [key(row.ptrempsno, row.ptrtyp), Number(row.ptramt)]));
     const visibleTypes = (grid?.types ?? []).filter(type => !selectedType || type.sysrno === selectedType);
     const cells = (grid?.employees ?? []).flatMap(employee => (grid?.types ?? []).flatMap(type => {
@@ -105,6 +115,7 @@ export default function PPtrenterall() {
         return changed ? [{ empsno: employee.empsno, ptrtyp: type.sysrno, ptramt: raw, original }] : [];
     }));
 
+    //------------------------ Handle bulk permanent transaction save
     async function save(): Promise<void> {
         setError('');
         setNotice('');
@@ -128,6 +139,7 @@ export default function PPtrenterall() {
         }
         setSaving(true);
         try {
+            //------------------------ Submit changed permanent transaction cells
             const result = await call<{ message: string }>('/save', { ...filters, cells });
             if (!alive()) {
                 return;
@@ -147,6 +159,7 @@ export default function PPtrenterall() {
         }
     }
 
+    //------------------------ Handle Enter key navigation across grid inputs
     function enter(event: KeyboardEvent<HTMLInputElement>) {
         if (event.key !== 'Enter') {
             return;
@@ -158,6 +171,7 @@ export default function PPtrenterall() {
         next?.select();
     }
 
+    //------------------------ Render Bulk Permanent Transactions page
     if (!options && !error) {
         return <Loading />;
     }

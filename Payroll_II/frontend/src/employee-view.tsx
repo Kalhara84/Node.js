@@ -206,6 +206,7 @@ export default function EmployeeView({ params }: PageProps) {
     );
 }
 
+//------------------------ Employee view API requests
 // Requests used by this page.
 const api = {
     get: (id: number) => {

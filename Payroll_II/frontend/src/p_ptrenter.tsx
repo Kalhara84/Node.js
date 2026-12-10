@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Permanent Transactions
 type OptionsData = {
     locations: Array<{ locsno: number; locnam: string | null }>;
     departments: Array<{ depsno: number; depdes: string | null }>;
@@ -27,6 +28,7 @@ type GridRow = {
     ptramt: number | null;
 };
 
+//------------------------ API call helper for Permanent Transactions
 const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     return request<T>('/p_ptrenter' + path, {
         method,
@@ -35,7 +37,9 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
 };
 
 // Render Permanent Transactions (p_ptrmast) page
+//------------------------ Permanent Transactions (p_ptrmast) page
 export default function PPtrenter() {
+    //------------------------ Component, filter, and grid states
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
     const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -62,9 +66,11 @@ export default function PPtrenter() {
     const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
     const saveBtnRef = useRef<HTMLButtonElement | null>(null);
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
+                //------------------------ Fetch initial filter options
                 const data = await call<OptionsData>('/options');
                 if (!alive()) {
                     return;
@@ -83,6 +89,7 @@ export default function PPtrenter() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employee list when filters change
     useEffect(() => {
         if (!options) {
             return;
@@ -101,6 +108,7 @@ export default function PPtrenter() {
                     params.set('secsno', secsno);
                 }
                 const qs = params.toString();
+                //------------------------ Fetch filtered employees
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
                 if (!alive()) {
                     return;
@@ -119,12 +127,14 @@ export default function PPtrenter() {
         })();
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
+    //------------------------ Clear displayed transaction grid
     function clearGrid(): void {
         setRows(null);
         setDisplayedEmp(null);
         setAmounts({});
     }
 
+    //------------------------ Handle employee lookup and grid display
     async function handleCheck(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -149,6 +159,7 @@ export default function PPtrenter() {
 
         setLoadingGrid(true);
         try {
+            //------------------------ Fetch employee permanent transaction grid
             const data = await call<{ ptrempsno: number; rows: GridRow[] }>(
                 `/display?ptrempsno=${encodeURIComponent(ptrempsno)}`
             );
@@ -175,6 +186,7 @@ export default function PPtrenter() {
         }
     }
 
+    //------------------------ Handle Enter key navigation across amount inputs
     function handleAmountKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>): void {
         if (e.key !== 'Enter') {
             return;
@@ -187,6 +199,7 @@ export default function PPtrenter() {
         }
     }
 
+    //------------------------ Handle permanent transaction save
     async function handleSave(): Promise<void> {
         if (!rows || displayedEmp === null) {
             return;
@@ -208,6 +221,7 @@ export default function PPtrenter() {
 
         setSaving(true);
         try {
+            //------------------------ Submit permanent transaction updates
             const res = await call<{ count: number; message: string }>('/save', 'POST', {
                 ptrempsno: displayedEmp,
                 rows: rows.map((r) => ({
@@ -234,6 +248,7 @@ export default function PPtrenter() {
         }
     }
 
+    //------------------------ Handle grid amount reset
     function handleReset(): void {
         if (!rows) {
             return;
@@ -245,6 +260,7 @@ export default function PPtrenter() {
         setAmounts(resetMap);
     }
 
+    //------------------------ Handle page filter and grid reload
     function handleReload(): void {
         setLocMode('all');
         setLocsno('');
@@ -260,6 +276,7 @@ export default function PPtrenter() {
 
     const canSave = can('p_ptrenter', 'add') || can('p_ptrenter', 'amend') || can('p_ptrenter', 'delete');
 
+    //------------------------ Render Permanent Transactions page
     if (loadingOptions) {
         return <Loading />;
     }

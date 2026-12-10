@@ -155,6 +155,7 @@ export default function Depm() {
     const [activeRow, setActiveRow] = useState<DepartmentRow | null>(null);
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Load departments list
     async function load(): Promise<void> {
         setLoading(true);
         setError('');
@@ -180,6 +181,7 @@ export default function Depm() {
         void load();
     }, []);
 
+    //------------------------ Open add/edit/view form handlers
     function openAdd(): void {
         if (!can('depm', 'add')) {
             return;
@@ -200,6 +202,7 @@ export default function Depm() {
         setMode(nextMode);
     }
 
+    //------------------------ Handle department save
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
         if (!can('depm', activeRow ? 'amend' : 'add')) {
             return;

@@ -198,6 +198,7 @@ export default function Disppays() {
     // Displayed pay slip data
     const [paySlip, setPaySlip] = useState<PaySlipData | null>(null);
 
+    //------------------------ Load initial filter options
     useEffect(() => {
         void (async () => {
             try {
@@ -220,6 +221,7 @@ export default function Disppays() {
         })();
     }, [alive]);
 
+    //------------------------ Reload employees for selected department
     async function reloadEmployees(selectedDepsno: string): Promise<void> {
         setLoadingEmployees(true);
         try {
@@ -241,6 +243,7 @@ export default function Disppays() {
         }
     }
 
+    //------------------------ Validate filters and fetch pay slip
     function validate(): boolean {
         if (depMode === 'select' && !depsno) {
             setError('Please select a department');

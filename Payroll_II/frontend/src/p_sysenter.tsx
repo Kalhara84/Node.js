@@ -7,6 +7,7 @@ import { AlertBox, Loading, confirmModal } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ System Master data types
 type SysMasterRow = {
     syssno: number;
     sysrtp: number;
@@ -24,6 +25,7 @@ type SysMasterRow = {
     sysametime: string | null;
 };
 
+//------------------------ System record add/edit/view form component
 function Editor({
     row,
     view,
@@ -48,6 +50,7 @@ function Editor({
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    //------------------------ Handle system record form validation and submit
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
         if (view || busy) {
@@ -83,6 +86,7 @@ function Editor({
         onSubmit(body, setFormError);
     }
 
+    //------------------------ Render system record editor card
     return (
         <div className="card-soft p-4 mb-4" ref={cardRef}>
             <h5>{view ? 'View System Record' : row ? 'Edit System Record' : 'Add System Record'}</h5>
@@ -186,7 +190,9 @@ function Editor({
 }
 
 // Render System Master (p_sysmast) page
+//------------------------ System Master (p_sysmast) page
 export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = 'sysenter', operation }: { apiPrefix?: string; permissionScreen?: string; params?: string[]; operation?: 'add' | 'amend' | 'delete' } = {}) {
+    //------------------------ API call helper for System Master
     const call = <T,>(path = '', method = 'GET', body?: unknown): Promise<T> => {
         return request<T>(apiPrefix + path, {
             method,
@@ -194,6 +200,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         });
     };
 
+    //------------------------ Component state
     const alive = useAlive();
     const [rows, setRows] = useState<SysMasterRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -205,10 +212,12 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
     const [activeRow, setActiveRow] = useState<SysMasterRow | null>(null);
     const [busy, setBusy] = useState(false);
 
+    //------------------------ Load all system master records
     async function load(): Promise<void> {
         setLoading(true);
         setError('');
         try {
+            //------------------------ Fetch system master records
             const list = await call<SysMasterRow[]>();
             if (!alive()) {
                 return;
@@ -226,10 +235,12 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         }
     }
 
+    //------------------------ Load records on mount
     useEffect(() => {
         void load();
     }, []);
 
+    //------------------------ Open add record editor
     function openAdd(): void {
         if (!can(permissionScreen, 'add')) {
             return;
@@ -240,6 +251,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         setMode('add');
     }
 
+    //------------------------ Open edit or view record editor
     function openRow(row: SysMasterRow, nextMode: 'edit' | 'view'): void {
         if (!can(permissionScreen, nextMode === 'edit' ? 'amend' : 'view')) {
             return;
@@ -250,6 +262,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         setMode(nextMode);
     }
 
+    //------------------------ Handle system record create or update
     async function handleSave(body: Record<string, FormDataEntryValue>, setFormError: (m: string) => void): Promise<void> {
         if (!can(permissionScreen, activeRow ? 'amend' : 'add')) {
             return;
@@ -258,12 +271,14 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         setNotice('');
         try {
             if (activeRow) {
+                //------------------------ Update existing system record
                 await call(`/${activeRow.syssno}`, 'PUT', body);
                 if (!alive()) {
                     return;
                 }
                 setNotice('System record updated.');
             } else {
+                //------------------------ Insert new system record
                 await call('', 'POST', body);
                 if (!alive()) {
                     return;
@@ -285,6 +300,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         }
     }
 
+    //------------------------ Handle system record deletion
     async function handleDelete(row: SysMasterRow): Promise<void> {
         if (!can(permissionScreen, 'delete')) {
             return;
@@ -302,6 +318,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         setNotice('');
         setError('');
         try {
+            //------------------------ Delete system record
             await call(`/${row.syssno}`, 'DELETE');
             if (!alive()) {
                 return;
@@ -324,6 +341,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
         }
     }
 
+    //------------------------ Derived filter options and permissions
     const recordTypes = Array.from(new Set(rows.map((r) => r.sysrtp))).sort((a, b) => a - b);
     const q = search.trim().toLowerCase();
     const filtered = rows.filter((r) => {
@@ -348,6 +366,7 @@ export default function Sysenter({ apiPrefix = '/sysenter', permissionScreen = '
     const canAmend = can(permissionScreen, 'amend') && (!operation || operation === 'amend');
     const canDelete = can(permissionScreen, 'delete') && (!operation || operation === 'delete');
 
+    //------------------------ Render System Master page
     return (
         <div className="fade-in">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">

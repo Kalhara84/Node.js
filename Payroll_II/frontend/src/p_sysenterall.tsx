@@ -7,6 +7,7 @@ import { AlertBox, Loading } from './ui.tsx';
 import Select from './Select.tsx';
 import { useAlive } from './App.tsx';
 
+//------------------------ Data types for Bulk System Parameters
 type GridRow = {
     key: string;
     syssno: number | null;
@@ -35,7 +36,9 @@ type DisplayResponse = {
 };
 
 // Render All Parameters (p_sysenterall) page
+//------------------------ All Parameters (p_sysenterall) page
 export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionScreen = 'p_sysenterall' }: { apiPrefix?: string; permissionScreen?: string; params?: string[] } = {}) {
+    //------------------------ API call helper for All Parameters
     const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
         return request<T>(apiPrefix + path, {
             method,
@@ -43,6 +46,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         });
     };
 
+    //------------------------ Component, filter, and grid states
     const alive = useAlive();
     const [types, setTypes] = useState<number[]>([]);
     const [loadingOptions, setLoadingOptions] = useState(true);
@@ -59,8 +63,10 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
     const [displayedType, setDisplayedType] = useState<number | null>(null);
     const [rows, setRows] = useState<GridRow[] | null>(null);
 
+    //------------------------ Load parameter record types
     async function loadOptions(): Promise<void> {
         try {
+            //------------------------ Fetch available parameter types
             const data = await call<{ types: number[] }>('/options');
             if (!alive()) {
                 return;
@@ -78,14 +84,17 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         }
     }
 
+    //------------------------ Load parameter types on mount
     useEffect(() => {
         void loadOptions();
     }, [alive]);
 
+    //------------------------ Load parameter grid rows for selected type
     async function loadGrid(targetType: string, linesCount: number): Promise<void> {
         setLoadingGrid(true);
         setError('');
         try {
+            //------------------------ Fetch parameter rows for selected type
             const data = await call<DisplayResponse>(`/display?sysrtp=${encodeURIComponent(targetType)}`);
             if (!alive()) {
                 return;
@@ -131,6 +140,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         }
     }
 
+    //------------------------ Handle filter form submission to display grid
     async function handleDisplay(e: FormEvent): Promise<void> {
         e.preventDefault();
         setNotice('');
@@ -143,6 +153,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         await loadGrid(sysrtp, parsedExtra);
     }
 
+    //------------------------ Update grid cell field value
     function updateField(index: number, field: keyof Pick<GridRow, 'sysrno' | 'sysdes' | 'sysdes1' | 'sysdes2' | 'sysdes3' | 'syssin' | 'systam'>, value: string): void {
         setRows((prev) => {
             if (!prev) {
@@ -154,6 +165,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         });
     }
 
+    //------------------------ Handle bulk parameter save
     async function handleSave(): Promise<void> {
         if (!rows || displayedType === null) {
             return;
@@ -162,6 +174,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         setNotice('');
         setSaving(true);
         try {
+            //------------------------ Submit bulk parameter changes
             const res = await call<{ message: string }>('/save', 'POST', {
                 sysrtp: displayedType,
                 rows: rows.map((r) => ({
@@ -197,6 +210,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         }
     }
 
+    //------------------------ Handle filter and grid reset
     function handleReload(): void {
         setSysrtp('');
         setExtraLines('0');
@@ -206,6 +220,7 @@ export default function PSysenterall({ apiPrefix = '/p_sysenterall', permissionS
         setNotice('');
     }
 
+    //------------------------ Permissions and render
     const canSave = can(permissionScreen, 'add')
         || can(permissionScreen, 'amend')
         || can(permissionScreen, 'delete');
