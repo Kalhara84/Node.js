@@ -56,7 +56,7 @@ function parseAmount(value: unknown): number {
 }
 
 export const PTrnenterController = {
-    // Load filter dropdown options (locations, departments, sections) and current payroll period
+    //------------------------ Load filter dropdown options & current payroll period (sysrtp=7, sysrno='001')
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, period] = await Promise.all([
             pool.query(
@@ -95,7 +95,7 @@ export const PTrnenterController = {
         });
     },
 
-    // Load active employees filtered by optional location, department, and section
+    //------------------------ load_emp() : Active employees filtered by Loc, Dep, Sec
     async employees(req: Request, res: Response): Promise<void> {
         const locsno = optionalId(req.query.locsno, 'location');
         const depsno = optionalId(req.query.depsno, 'department');
@@ -129,7 +129,7 @@ export const PTrnenterController = {
         res.json({ employees: result.rows });
     },
 
-    // Load monthly transaction types (sysrtp=50 -> sysrtp=4) and existing amounts for an employee
+    //------------------------ Display Monthly Transaction Types (sysrtp='50' -> sysrtp='4') & p_trnmast amounts
     async display(req: Request, res: Response): Promise<void> {
         const trnempsno = requiredId(req.query.trnempsno, 'Employee');
 
@@ -152,7 +152,7 @@ export const PTrnenterController = {
         });
     },
 
-    // Save monthly transactions for the selected employee
+    //------------------------ Save Monthly Transactions to p_trnmast (DELETE existing + INSERT non-zero)
     async save(req: Request, res: Response): Promise<void> {
         const body = req.body ?? {};
         const trnempsno = requiredId(body.trnempsno, 'Employee');

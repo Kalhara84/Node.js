@@ -50,7 +50,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     }
 };
 
-// Render Inquire Night Data (a_niginq) page
+//------------------------ Inquire Night Data (a_niginq) page
 export default function ANiginq() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

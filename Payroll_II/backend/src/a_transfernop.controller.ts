@@ -73,7 +73,7 @@ function buildFilterConditions(
 }
 
 export const ATransfernopController = {
-    // Load filter dropdown options and current payroll period
+    //------------------------ Load filter options (Loc, Dep, Sec, Are) & current payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, areas, period] = await Promise.all([
             pool.query(
@@ -122,7 +122,7 @@ export const ATransfernopController = {
         });
     },
 
-    // Check pending no-pay days from a_levtran for the current payroll month
+    //------------------------ CHECK : Pending No-Pay Days from a_levtran (empactflg='Y', empnopflg='Y', leavenp>0, levdelflg!='D', levtrfpay!='y')
     async check(req: Request, res: Response): Promise<void> {
         const teLonlocsno = optionalId(req.query.lonlocsno, 'Location');
         const teDepsno = optionalId(req.query.depsno, 'Department');
@@ -209,7 +209,7 @@ export const ATransfernopController = {
         });
     },
 
-    // Transfer no-pay days to p_trnmast (trntyp='112') and mark a_levtran.levtrfpay='Y'
+    //------------------------ SAVE : Transfer No-Pay Days to p_trnmast (trntyp='112') & mark a_levtran.levtrfpay='Y'
     async save(req: Request, res: Response): Promise<void> {
         const rights = res.locals.access?.a_transfernop;
         if (!rights?.add && !rights?.amend) {

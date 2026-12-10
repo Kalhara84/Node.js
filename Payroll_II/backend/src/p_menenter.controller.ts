@@ -35,7 +35,7 @@ function formatMonthLabel(period: string): string {
 }
 
 export const PMenenterController = {
-    // Load current payroll period (sysrtp=7, sysrno='001') and default Year/Month
+    //------------------------ Load current payroll period (sysrtp='7', sysrno='001') & default Year/Month
     async options(_req: Request, res: Response): Promise<void> {
         const periodRes = await pool.query(
             `SELECT sysdes
@@ -69,7 +69,7 @@ export const PMenenterController = {
         });
     },
 
-    // Run Month End Programme: archive p_trnmast to p_hstmast, update COB & loans, advance month, truncate p_trnmast
+    //------------------------ Month End Programme : Archive p_trnmast -> p_hstmast, Update COB (091) & Loans (050..089), Advance sysmast, Truncate p_trnmast
     async run(req: Request, res: Response): Promise<void> {
         const rights = res.locals.access?.p_menenter;
         if (!rights?.add && !rights?.amend) {

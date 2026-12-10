@@ -70,7 +70,7 @@ function parseDays(value: unknown): number {
 }
 
 export const PIncworkdayController = {
-    // Load location dropdown options and current payroll period (sysrtp=7, sysrno='001')
+    //------------------------ Load Loc dropdown & current payroll period (sysrtp='7', sysrno='001')
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, period] = await Promise.all([
             pool.query(
@@ -108,7 +108,7 @@ export const PIncworkdayController = {
         });
     },
 
-    // Load departments and existing incentive working days for Year, Month, and Location
+    //------------------------ DISPLAY : Load p_depmast departments & existing a_incwormast working days
     async display(req: Request, res: Response): Promise<void> {
         const teIncworyear = requiredIntInRange(req.query.incworyear, 'Year', 2012, 2100);
         const monNum = requiredIntInRange(req.query.incwormon, 'Month', 1, 12);
@@ -135,7 +135,7 @@ export const PIncworkdayController = {
         });
     },
 
-    // Save department-wise attendance incentive working days to a_incwormast
+    //------------------------ SAVE : Update existing or Insert new (>0) working days into a_incwormast
     async save(req: Request, res: Response): Promise<void> {
         const rights = res.locals.access?.p_incworkday;
         if (!rights?.add && !rights?.amend) {

@@ -41,7 +41,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-// Render Pay Calculation (p_pclcmn) page
+//------------------------ Pay Calculation (p_pclcmn) page
 export default function PPclcmn() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

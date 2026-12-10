@@ -43,7 +43,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-// Render Department Wise Attendance Incentive Workingdays (p_incworkday) page
+//------------------------ Department Wise Attendance Incentive Workingdays (p_incworkday) page
 export default function PIncworkday() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

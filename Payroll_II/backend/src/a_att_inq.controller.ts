@@ -62,7 +62,7 @@ function addDays(ymd: string, days: number): string {
 }
 
 export const AAttInqController = {
-    // Load filter dropdown options (locations, departments, sections, areas, active employees)
+    //------------------------ Load filter dropdown options (Com, Dep, Sec, Are, Active Employees)
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, areas, employees] = await Promise.all([
             pool.query(
@@ -116,7 +116,7 @@ export const AAttInqController = {
         });
     },
 
-    // Query raw attendance punches (a_atttran) for matching active employees in the date range
+    //------------------------ CHECK : Query raw attendance punches (a_atttran) by date range & employee filters
     async check(req: Request, res: Response): Promise<void> {
         const teFrddty = requiredDate(req.query.frddt, 'Fr Date');
         const teToddtY = requiredDate(req.query.toddt, 'To Date');

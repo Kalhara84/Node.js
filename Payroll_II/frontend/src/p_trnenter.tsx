@@ -46,7 +46,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-// Render Monthly Transactions (p_trnmast) page
+//------------------------ Monthly Transactions (p_trnmast) page
 export default function PTrnenter() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

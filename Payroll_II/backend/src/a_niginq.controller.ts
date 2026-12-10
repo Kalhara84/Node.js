@@ -55,7 +55,7 @@ function requiredDate(value: unknown, label: string): string {
 }
 
 export const ANiginqController = {
-    // Load area and active employee options along with default date range
+    //------------------------ Load Area, Active Employees & PHP default date range ('2024-10-01'..'2024-10-31')
     async options(_req: Request, res: Response): Promise<void> {
         const [areas, employees] = await Promise.all([
             pool.query(
@@ -81,7 +81,7 @@ export const ANiginqController = {
         });
     },
 
-    // Query night attendance records (a_nigtran)
+    //------------------------ CHECK : Query night attendance records (a_nigtran) for active employees
     async check(req: Request, res: Response): Promise<void> {
         const teFrddty = requiredDate(req.query.frddt, 'From Date');
         const teToddty = requiredDate(req.query.toddt, 'To Date');

@@ -56,7 +56,7 @@ function pad2(val: number | string): string {
     return String(n).padStart(2, '0');
 }
 
-// Render Daily Shift / Working Hours Master (a_dlym) single-page CRUD
+//------------------------ Daily Shift / Working Hours Master (a_dlym) single-page CRUD
 export default function ADlym() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

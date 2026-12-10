@@ -64,7 +64,7 @@ function requiredDate(value: unknown, label: string): string {
 }
 
 export const ADlymController = {
-    // Load dropdown options and all daily shift rows
+    //------------------------ Load Com, Area, Dep dropdowns & all a_dlymast records
     async options(_req: Request, res: Response): Promise<void> {
         const [companies, areas, departments, rows] = await Promise.all([
             pool.query(
@@ -123,7 +123,7 @@ export const ADlymController = {
         });
     },
 
-    // Create a new daily shift record
+    //------------------------ ADD : Insert new Daily Shift record into a_dlymast
     async create(req: Request, res: Response): Promise<void> {
         const body = req.body ?? {};
         const teDlyddtchk = requiredDate(body.dlyddt, 'Date');
@@ -188,7 +188,7 @@ export const ADlymController = {
         res.status(201).json({ message: `Inserted Date : ${teDlyddtchk}` });
     },
 
-    // Update an existing daily shift record by dlysno
+    //------------------------ AMEND : Update Daily Shift working hours in a_dlymast by dlysno
     async update(req: Request, res: Response): Promise<void> {
         const dlysno = requiredId(req.params.id, 'Daily Shift ID');
         const body = req.body ?? {};
@@ -240,7 +240,7 @@ export const ADlymController = {
         res.status(200).json({ message: `Updated Date : ${result.rows[0].dlyddt}` });
     },
 
-    // Delete a daily shift record by dlysno
+    //------------------------ DELETE : Remove Daily Shift record from a_dlymast by dlysno
     async remove(req: Request, res: Response): Promise<void> {
         const dlysno = requiredId(req.params.id, 'Daily Shift ID');
         const result = await pool.query(

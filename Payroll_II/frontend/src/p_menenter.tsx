@@ -45,7 +45,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-// Render Month End Programme (p_menenter) page
+//------------------------ Month End Programme (p_menenter) page
 export default function PMenenter() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

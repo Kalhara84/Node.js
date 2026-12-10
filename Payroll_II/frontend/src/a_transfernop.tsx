@@ -47,7 +47,7 @@ function formatPeriod(period: string | null): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-// Render Transfer Nopay Days Payroll (a_transfernop) page
+//------------------------ Transfer Nopay Days Payroll (a_transfernop) page
 export default function ATransfernop() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);

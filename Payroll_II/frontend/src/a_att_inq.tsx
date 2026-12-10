@@ -48,7 +48,7 @@ const call = <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     }
 };
 
-// Render Attendance Inquiry (a_att_inq) page
+//------------------------ Attendance Inquiry (a_att_inq) page
 export default function AAttInq() {
     const alive = useAlive();
     const [options, setOptions] = useState<OptionsData | null>(null);
