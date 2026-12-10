@@ -44,6 +44,15 @@
                         "title": "Capture Attendance",
                         "sub": "Validate and upload attendance text file",
                         "screen": "a_uploadatts"
+                    },
+                    {
+                        "id": "attendance-daily-shift",
+                        "label": "Daily Shift",
+                        "icon": "bi-clock",
+                        "href": "/a_dlym",
+                        "title": "Daily Shift",
+                        "sub": "Manage daily shift working hours",
+                        "screen": "a_dlym"
                     }
                 ]
             },

@@ -25,6 +25,7 @@ import { PPclcmnController } from './p_pclcmn.controller';
 import { ATransfernopController } from './a_transfernop.controller';
 import { PMenenterController } from './p_menenter.controller';
 import { AAttInqController } from './a_att_inq.controller';
+import { ADlymController } from './a_dlym.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -193,6 +194,14 @@ router.post('/p_menenter/run', requireScreen('p_menenter'), wrap(PMenenterContro
 router.get('/a_att_inq/options', requireScreen('a_att_inq'), wrap(AAttInqController.options));
 router.get('/a_att_inq/check', requireScreen('a_att_inq'), wrap(AAttInqController.check));
 
+// Daily Shift (Working Hours Master)
+router.get('/a_dlym/options', requireScreen('a_dlym'), wrap(ADlymController.options));
+router.get('/a_dlym/companies', requireScreen('a_dlym'), wrap(ADlymController.companies));
+router.get('/a_dlym/areas', requireScreen('a_dlym'), wrap(ADlymController.areas));
+router.get('/a_dlym/departments', requireScreen('a_dlym'), wrap(ADlymController.departments));
+router.get('/a_dlym/check', requireScreen('a_dlym'), wrap(ADlymController.check));
+router.post('/a_dlym/save', requireScreen('a_dlym'), wrap(ADlymController.save));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -287,6 +296,7 @@ router.use('/p_pclcmn', PPclcmnController.handleError);
 router.use('/a_transfernop', ATransfernopController.handleError);
 router.use('/p_menenter', PMenenterController.handleError);
 router.use('/a_att_inq', AAttInqController.handleError);
+router.use('/a_dlym', ADlymController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);

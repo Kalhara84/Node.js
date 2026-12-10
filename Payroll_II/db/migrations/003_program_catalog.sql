@@ -56,6 +56,7 @@ BEGIN
         ('a_transfernop', 'Transfer Nopay Days Payroll', 'M'),
         ('p_menenter', 'Month End Programme', 'M'),
         ('a_att_inq', 'Attendance Inquiry', 'S'),
+        ('a_dlym', 'Daily Shift', 'M'),
         ('a_correctatt', 'Correct Capture In/Out', 'M'),
         ('a_transfnigatt', 'Transfer Night Attendance INC Payroll', 'M'),
         ('a_transferotpay', 'Transfer OT Payroll', 'M'),
