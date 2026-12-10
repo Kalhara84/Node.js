@@ -403,8 +403,8 @@ export default function AAttInq() {
                             <DateInput
                                 id="frddt"
                                 value={frddt}
-                                onChange={(val) => {
-                                    setFrddt(val);
+                                onChange={(e) => {
+                                    setFrddt(e.target.value);
                                     setRows(null);
                                 }}
                             />
@@ -417,8 +417,8 @@ export default function AAttInq() {
                             <DateInput
                                 id="toddt"
                                 value={toddt}
-                                onChange={(val) => {
-                                    setToddt(val);
+                                onChange={(e) => {
+                                    setToddt(e.target.value);
                                     setRows(null);
                                 }}
                             />
