@@ -74,6 +74,7 @@ function values(body: Record<string, unknown>): unknown[] {
 export const AttendanceController = {
     // Load active employees with their locations for attendance entry
     async employees(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch active employees with location names
         const result = await pool.query(
             `SELECT empsno, empmapcode, empepfno, empnam, locnam
              FROM p_empmast
@@ -109,6 +110,7 @@ export const AttendanceController = {
         const data = values(req.body ?? {});
         const employee = number(req.body?.employee, 'Employee', 2147483647, 1);
 
+        //------------------------ SQL: Insert new attendance record for active employee
         const result = await pool.query(
             `INSERT INTO a_denmast (
                 ${fields.join(',')},
@@ -164,6 +166,7 @@ export const AttendanceController = {
     // Delete an attendance record
     async remove(req: Request, res: Response): Promise<void> {
         const id = number(req.params.id, 'Record', 2147483647, 1);
+        //------------------------ SQL: Delete attendance record by ID
         const result = await pool.query('DELETE FROM a_denmast WHERE densno = $1 RETURNING densno', [id]);
 
         if (!result.rowCount) {

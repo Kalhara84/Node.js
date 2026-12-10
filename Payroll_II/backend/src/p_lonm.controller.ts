@@ -100,6 +100,7 @@ export const PLonmController = {
     // Load filter dropdown options (locations, departments, sections, loan types)
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, loanTypes] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -107,6 +108,7 @@ export const PLonmController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -114,12 +116,14 @@ export const PLonmController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch employee sections from system master
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Fetch loan types from system master
             pool.query(
                 `SELECT sysrno, sysdes
                  FROM p_sysmast
@@ -158,6 +162,7 @@ export const PLonmController = {
             conditions.push(`e.empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch active employees matching location, department, and section filters
         const result = await pool.query(
             `SELECT e.empsno, e.empeno, e.empepfno, e.empnam, l.locnam
              FROM p_empmast e
@@ -172,6 +177,7 @@ export const PLonmController = {
 
     // List all loan master records
     async list(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch all loan master records with employee, department, and loan type details
         const result = await pool.query(
             `${SELECT_LIST}
              ORDER BY e.empnam ASC NULLS LAST, l.lontyp ASC`
@@ -192,6 +198,7 @@ export const PLonmController = {
         const lontotinstol = instalmentField(body.lontotinstol, 'Total Instalment');
         const londidinstol = instalmentField(body.londidinstol, 'Deduct Instalment');
 
+        //------------------------ SQL: Check if loan record already exists for employee and loan type
         const existing = await pool.query(
             'SELECT 1 FROM p_lonmast WHERE lonempsno = $1 AND lontyp = $2',
             [lonempsno, lontyp]
@@ -201,6 +208,7 @@ export const PLonmController = {
             return;
         }
 
+        //------------------------ SQL: Insert new loan master record
         const inserted = await pool.query(
             `INSERT INTO p_lonmast (
                 lonempsno, lontyp, lonamt, lonins, lonout, londedamt,
@@ -215,6 +223,7 @@ export const PLonmController = {
             ]
         );
 
+        //------------------------ SQL: Fetch newly created loan record with joined details
         const rowRes = await pool.query(
             `${SELECT_LIST} WHERE l.lonsno = $1`,
             [inserted.rows[0].lonsno]
@@ -234,6 +243,7 @@ export const PLonmController = {
         const lontotinstol = instalmentField(body.lontotinstol, 'Total Instalment');
         const londidinstol = instalmentField(body.londidinstol, 'Deduct Instalment');
 
+        //------------------------ SQL: Update existing loan master record
         const result = await pool.query(
             `UPDATE p_lonmast
              SET lonamt = $1,
@@ -259,6 +269,7 @@ export const PLonmController = {
             return;
         }
 
+        //------------------------ SQL: Fetch updated loan record with joined details
         const rowRes = await pool.query(
             `${SELECT_LIST} WHERE l.lonsno = $1`,
             [lonsno]
@@ -269,6 +280,7 @@ export const PLonmController = {
     // Delete a loan master record
     async remove(req: Request, res: Response): Promise<void> {
         const lonsno = requiredId(req.params.id, 'loan record');
+        //------------------------ SQL: Delete loan master record by ID
         const result = await pool.query(
             'DELETE FROM p_lonmast WHERE lonsno = $1 RETURNING lonsno',
             [lonsno]

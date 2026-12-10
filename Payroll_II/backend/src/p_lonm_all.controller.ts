@@ -32,6 +32,7 @@ function values(input: Record<string, unknown>): Values {
 export const PLonmAllController = {
     list: PLonmController.list,
     handleError: PLonmController.handleError,
+    //------------------------ Bulk update loan master records with optimistic concurrency check
     async save(req: Request, res: Response): Promise<void> {
         const rows = req.body?.rows;
         if (!Array.isArray(rows) || !rows.length || rows.length > 10000) {
@@ -51,8 +52,10 @@ export const PLonmAllController = {
         }).sort((a, b) => a.id - b.id);
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
             for (const row of changes) {
+                //------------------------ SQL: Lock and fetch current loan record for concurrency check
                 const current = await client.query('SELECT * FROM p_lonmast WHERE lonsno = $1 FOR UPDATE', [row.id]);
                 const record = current.rows[0];
                 if (!record || fields.some(field => field === 'londdt'
@@ -60,15 +63,18 @@ export const PLonmAllController = {
                     : Number(record[field] ?? 0) !== row.original[field])) {
                     throw Object.assign(new Error('A loan was changed or deleted by another user. Reload before saving.'), { status: 409 });
                 }
+                //------------------------ SQL: Update loan master record values and audit fields
                 await client.query(`UPDATE p_lonmast SET
                     lonamt=$1, lonins=$2, lonout=$3, londedamt=$4, londdt=$5,
                     lontotinstol=$6, londidinstol=$7, lonucdame=$8,
                     lonameddt=CURRENT_DATE, lonametime=LOCALTIME WHERE lonsno=$9`,
                     [...fields.map(field => row.data[field]), req.user!.usr, row.id]);
             }
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
             res.json({ updated: changes.length });
         } catch (error) {
+            //------------------------ SQL: Rollback transaction on error
             await client.query('ROLLBACK');
             if ((error as { status?: number }).status === 409) {
                 res.status(409).json({ message: (error as Error).message });

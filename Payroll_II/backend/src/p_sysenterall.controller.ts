@@ -56,6 +56,7 @@ function textVal(value: unknown, label: string, maxLen: number): string {
 export const PSysenterallController = {
     // Load distinct Record Types from p_sysmast
     async options(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch distinct system master record types
         const result = await pool.query(
             `SELECT DISTINCT sysrtp
              FROM p_sysmast
@@ -70,6 +71,7 @@ export const PSysenterallController = {
     async display(req: Request, res: Response): Promise<void> {
         const sysrtp = recordType(req.query.sysrtp);
 
+        //------------------------ SQL: Fetch system master rows for record type
         const result = await pool.query(
             `SELECT syssno, sysrno, sysdes, sysdes1, sysdes2, sysdes3, syssin, systam
              FROM p_sysmast
@@ -104,6 +106,7 @@ export const PSysenterallController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
             for (const row of rows) {
@@ -121,10 +124,12 @@ export const PSysenterallController = {
                     if (sysrno !== '') {
                         if (!rights?.amend) {
                             res.status(403).json({ message: 'You do not have permission to amend p_sysenterall' });
+                            //------------------------ SQL: Rollback transaction
                             await client.query('ROLLBACK');
                             return;
                         }
 
+                        //------------------------ SQL: Update system master row by syssno
                         await client.query(
                             `UPDATE p_sysmast
                              SET sysrno = $1,
@@ -144,14 +149,17 @@ export const PSysenterallController = {
                     } else {
                         if (!rights?.delete) {
                             res.status(403).json({ message: 'You do not have permission to delete p_sysenterall' });
+                            //------------------------ SQL: Rollback transaction
                             await client.query('ROLLBACK');
                             return;
                         }
 
+                        //------------------------ SQL: Delete system master row by syssno
                         await client.query('DELETE FROM p_sysmast WHERE syssno = $1', [syssno]);
                         deleted += 1;
                     }
                 } else if (sysrno !== '') {
+                    //------------------------ SQL: Check if system master row exists for record type and number
                     const existing = await client.query(
                         'SELECT 1 FROM p_sysmast WHERE sysrtp = $1 AND sysrno = $2',
                         [sysrtp, sysrno]
@@ -160,10 +168,12 @@ export const PSysenterallController = {
                     if (existing.rowCount) {
                         if (!rights?.amend) {
                             res.status(403).json({ message: 'You do not have permission to amend p_sysenterall' });
+                            //------------------------ SQL: Rollback transaction
                             await client.query('ROLLBACK');
                             return;
                         }
 
+                        //------------------------ SQL: Update existing system master row by record type and number
                         await client.query(
                             `UPDATE p_sysmast
                              SET sysrno = $1,
@@ -183,10 +193,12 @@ export const PSysenterallController = {
                     } else {
                         if (!rights?.add) {
                             res.status(403).json({ message: 'You do not have permission to add p_sysenterall' });
+                            //------------------------ SQL: Rollback transaction
                             await client.query('ROLLBACK');
                             return;
                         }
 
+                        //------------------------ SQL: Insert new system master row
                         await client.query(
                             `INSERT INTO p_sysmast (
                                 sysrtp, sysrno, sysdes, sysdes1, sysdes2, sysdes3, syssin, systam,
@@ -200,8 +212,10 @@ export const PSysenterallController = {
                 }
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

@@ -69,6 +69,7 @@ const SELECT_COLUMNS = `
 export const ASysmController = {
     // List all parameter master records ordered by sysrtp, sysrno
     async list(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch all parameter master records
         const result = await pool.query(
             `SELECT ${SELECT_COLUMNS}
              FROM a_sysmast
@@ -85,6 +86,7 @@ export const ASysmController = {
         const sysdes = textField(body.sysdes, 'Description', 40, true);
         const sysdes1 = textField(body.sysdes1, 'Description 2', 40, false);
 
+        //------------------------ SQL: Check for duplicate parameter record
         const existing = await pool.query(
             'SELECT 1 FROM a_sysmast WHERE sysrtp = $1 AND UPPER(sysrno) = $2',
             [sysrtp, sysrno]
@@ -94,6 +96,7 @@ export const ASysmController = {
             return;
         }
 
+        //------------------------ SQL: Insert new parameter master record
         const result = await pool.query(
             `INSERT INTO a_sysmast (
                 sysrtp, sysrno, sysdes, sysdes1,
@@ -113,6 +116,7 @@ export const ASysmController = {
         const sysdes = textField(body.sysdes, 'Description', 40, true);
         const sysdes1 = textField(body.sysdes1, 'Description 2', 40, false);
 
+        //------------------------ SQL: Update parameter master descriptions and audit fields
         const result = await pool.query(
             `UPDATE a_sysmast
              SET sysdes = $1,
@@ -136,6 +140,7 @@ export const ASysmController = {
     // Delete a parameter master record
     async remove(req: Request, res: Response): Promise<void> {
         const sno = id(req.params.id, 'parameter master record');
+        //------------------------ SQL: Delete parameter master record by ID
         const result = await pool.query(
             'DELETE FROM a_sysmast WHERE syssno = $1 RETURNING syssno',
             [sno]

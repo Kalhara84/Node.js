@@ -49,15 +49,20 @@ export const PDisppayslpAllLangEmpAllController = {
     // Active employee ranges and department choices, using the established master tables.
     async options(_req: Request, res: Response): Promise<void> {
         const [departments, employees, period] = await Promise.all([
+            //------------------------ SQL: Fetch all departments ordered by description
             pool.query('SELECT depsno, depdes FROM p_depmast ORDER BY depdes'),
+            //------------------------ SQL: Fetch active employees ordered by employee number
             pool.query("SELECT empeno, empnam FROM p_empmast WHERE empactflg = 'Y' ORDER BY empeno"),
+            //------------------------ SQL: Fetch current payroll period description
             pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1"),
         ]);
         res.json({ departments: departments.rows, employees: employees.rows, period: period.rows[0]?.sysdes ?? null });
     },
 
+    //------------------------ Load active employees filtered by optional department
     async employees(req: Request, res: Response): Promise<void> {
         const department = optionalId(req.query.depsno, 'department');
+        //------------------------ SQL: Fetch active employees filtered by optional department
         const result = await pool.query(`SELECT empeno, empnam FROM p_empmast WHERE empactflg = 'Y'
             AND ($1::integer IS NULL OR empdepsno = $1) ORDER BY empeno`, [department]);
         res.json({ employees: result.rows });
@@ -72,6 +77,7 @@ export const PDisppayslpAllLangEmpAllController = {
             fail('From EMP # must not exceed To EMP #');
         }
         const [records, period, company] = await Promise.all([
+            //------------------------ SQL: Fetch aggregated pay slip transactions and multilingual descriptions for employee range
             pool.query(`SELECT e.empsno, e.empeno, e.empnam, e.empdesig, e.empmof, d.depdes, l.locnam,
                     e.empbnkacno, e.empbnkcode, e.empbnkbranch, t.trntyp, SUM(t.trnamt::numeric) AS trnamt,
                     s.sysdes, s.syssin, s.systam
@@ -83,7 +89,9 @@ export const PDisppayslpAllLangEmpAllController = {
                 GROUP BY e.empsno, e.empeno, e.empnam, e.empdesig, e.empmof, d.depdes, l.locnam,
                     e.empbnkacno, e.empbnkcode, e.empbnkbranch, t.trntyp, s.sysdes, s.syssin, s.systam
                 ORDER BY e.empeno, e.empsno, t.trntyp`, [from, to, department]),
+            //------------------------ SQL: Fetch current payroll period description
             pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1"),
+            //------------------------ SQL: Fetch company name from location master
             pool.query('SELECT locnam FROM s_locmast ORDER BY locnam LIMIT 1'),
         ]);
         const groups = new Map<number, typeof records.rows>();
@@ -129,6 +137,7 @@ export const PDisppayslpAllLangEmpAllController = {
         res.json({ slips, period: period.rows[0]?.sysdes ?? null });
     },
 
+    //------------------------ Map validation errors to HTTP 400
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
         if (e.status === 400) {

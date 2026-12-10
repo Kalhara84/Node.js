@@ -53,6 +53,7 @@ function depDesc(value: unknown): string {
 export const DepmController = {
     // List all department records
     async list(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch all departments ordered by code
         const result = await pool.query(
             `SELECT depsno, depdep, depdes, depoutbilyn, depscgpcn, depvatpcn, deprsvpcn,
                     depucdnew, to_char(depentddt, 'YYYY-MM-DD') AS depentddt, depenttime,
@@ -69,6 +70,7 @@ export const DepmController = {
         const code = depCode(body.depdep);
         const desc = depDesc(body.depdes);
 
+        //------------------------ SQL: Check for duplicate department code
         const existing = await pool.query(
             'SELECT 1 FROM p_depmast WHERE UPPER(depdep) = $1',
             [code]
@@ -78,6 +80,7 @@ export const DepmController = {
             return;
         }
 
+        //------------------------ SQL: Insert new department record
         const result = await pool.query(
             `INSERT INTO p_depmast (depdep, depdes, depucdnew, depentddt, depenttime)
              VALUES ($1, $2, $3, CURRENT_DATE, LOCALTIME)
@@ -95,6 +98,7 @@ export const DepmController = {
         const body = req.body ?? {};
         const desc = depDesc(body.depdes);
 
+        //------------------------ SQL: Update department description and audit fields
         const result = await pool.query(
             `UPDATE p_depmast
              SET depdes = $1,
@@ -119,6 +123,7 @@ export const DepmController = {
     // Delete a department record
     async remove(req: Request, res: Response): Promise<void> {
         const record = id(req.params.id, 'department record');
+        //------------------------ SQL: Delete department record by ID
         const result = await pool.query(
             'DELETE FROM p_depmast WHERE depsno = $1 RETURNING depsno',
             [record]

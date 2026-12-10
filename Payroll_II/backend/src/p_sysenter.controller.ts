@@ -69,6 +69,7 @@ const SELECT_COLUMNS = `
 export const SysenterController = {
     // List all system master records ordered by sysrtp, sysrno
     async list(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch all system master records
         const result = await pool.query(
             `SELECT ${SELECT_COLUMNS}
              FROM p_sysmast
@@ -88,6 +89,7 @@ export const SysenterController = {
         const syssin = textField(body.syssin, 'Sinhala Description', 50, false);
         const systam = textField(body.systam, 'Tamil Description', 50, false);
 
+        //------------------------ SQL: Check if system master record already exists
         const existing = await pool.query(
             'SELECT 1 FROM p_sysmast WHERE sysrtp = $1 AND UPPER(sysrno) = $2',
             [sysrtp, sysrno]
@@ -97,6 +99,7 @@ export const SysenterController = {
             return;
         }
 
+        //------------------------ SQL: Insert new system master record
         const result = await pool.query(
             `INSERT INTO p_sysmast (
                 sysrtp, sysrno, sysdes, sysdes1, sysdes2, syssin, systam,
@@ -119,6 +122,7 @@ export const SysenterController = {
         const syssin = textField(body.syssin, 'Sinhala Description', 50, false);
         const systam = textField(body.systam, 'Tamil Description', 50, false);
 
+        //------------------------ SQL: Update system master record descriptions and audit fields
         const result = await pool.query(
             `UPDATE p_sysmast
              SET sysdes = $1,
@@ -145,6 +149,7 @@ export const SysenterController = {
     // Delete a system master record
     async remove(req: Request, res: Response): Promise<void> {
         const sno = id(req.params.id, 'system master record');
+        //------------------------ SQL: Delete system master record by ID
         const result = await pool.query(
             'DELETE FROM p_sysmast WHERE syssno = $1 RETURNING syssno',
             [sno]

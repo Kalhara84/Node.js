@@ -40,6 +40,7 @@ export const PPtrenter1Controller = {
     // Load filter options, employee defaults, permanent transaction type defaults, and payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, employees, ptrTypes, period] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -47,6 +48,7 @@ export const PPtrenter1Controller = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -54,12 +56,14 @@ export const PPtrenter1Controller = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch section options
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Fetch active employees with location names
             pool.query(
                 `SELECT e.empeno, e.empepfno, e.empnam, l.locnam
                  FROM p_empmast e
@@ -67,6 +71,7 @@ export const PPtrenter1Controller = {
                  WHERE e.empactflg = 'Y'
                  ORDER BY e.empeno ASC`
             ),
+            //------------------------ SQL: Fetch permanent transaction types
             pool.query(
                 `SELECT typ4.sysrno, typ4.sysdes
                  FROM p_sysmast typ51
@@ -76,6 +81,7 @@ export const PPtrenter1Controller = {
                    AND typ4.sysrno IS NOT NULL
                  ORDER BY typ51.sysrno ASC`
             ),
+            //------------------------ SQL: Fetch current payroll period
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -123,6 +129,7 @@ export const PPtrenter1Controller = {
             conditions.push(`e.empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch filtered active employees with location names
         const result = await pool.query(
             `SELECT e.empeno, e.empepfno, e.empnam, l.locnam
              FROM p_empmast e
@@ -174,8 +181,10 @@ export const PPtrenter1Controller = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
+            //------------------------ SQL: Clear existing transactions in employee and type range
             await client.query(
                 `DELETE FROM p_trnmast
                  WHERE trntyp >= $1 AND trntyp <= $2
@@ -186,6 +195,7 @@ export const PPtrenter1Controller = {
                 [ptrtyp1, ptrtyp2, ptrempsno1, ptrempsno2, ...empFilterParams]
             );
 
+            //------------------------ SQL: Fetch permanent transactions matching range and filters
             const seekRes = await client.query(
                 `SELECT p.ptrempsno, p.ptrtyp, p.ptramt
                  FROM p_ptrmast p
@@ -202,11 +212,13 @@ export const PPtrenter1Controller = {
                 const ptrtyp = String(row.ptrtyp);
                 const ptramt = Number(row.ptramt ?? 0);
 
+                //------------------------ SQL: Delete existing transaction for employee and type
                 await client.query(
                     'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                     [ptrempsno, ptrtyp]
                 );
 
+                //------------------------ SQL: Insert transferred permanent transaction record
                 await client.query(
                     `INSERT INTO p_trnmast (
                         trnempsno, trntyp, trnamt,
@@ -219,8 +231,10 @@ export const PPtrenter1Controller = {
                 count += 1;
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

@@ -55,16 +55,23 @@ function employeeFilters(input: Record<string, unknown>, params: unknown[]): str
 
 // Independent implementation of the workflow in p_noptrn.php.
 export const PNoptrnController = {
+    //------------------------ Load filter options and current payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [types, locations, departments, sections, areas, period] = await Promise.all([
+            //------------------------ SQL: Fetch configured direct transaction types
             pool.query(`SELECT sysrno, sysdes FROM p_sysmast
                 WHERE sysrtp = 4 AND sysrno = ANY($1::text[]) ORDER BY sysdes`, [TRANSACTION_TYPES]),
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(`SELECT DISTINCT l.locsno, l.locnam FROM p_empmast e
                 JOIN s_locmast l ON e.emplocsno = l.locsno ORDER BY l.locnam`),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(`SELECT DISTINCT d.depsno, d.depdes FROM p_empmast e
                 JOIN p_depmast d ON e.empdepsno = d.depsno ORDER BY d.depdes`),
+            //------------------------ SQL: Fetch section options
             pool.query('SELECT syssno, sysdes FROM p_sysmast WHERE sysrtp = 261 ORDER BY sysrno'),
+            //------------------------ SQL: Fetch area options
             pool.query('SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp = 202 ORDER BY sysrno'),
+            //------------------------ SQL: Fetch current payroll period
             pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1"),
         ]);
         res.json({
@@ -77,14 +84,17 @@ export const PNoptrnController = {
         });
     },
 
+    //------------------------ Load active employees and existing direct transactions
     async display(req: Request, res: Response): Promise<void> {
         const type = transactionType(req.query.sysrno);
         const params: unknown[] = [type];
         const where = employeeFilters(req.query, params);
+        //------------------------ SQL: Verify transaction type is configured
         const configured = await pool.query('SELECT 1 FROM p_sysmast WHERE sysrtp = 4 AND sysrno = $1', [type]);
         if (!configured.rowCount) {
             fail('Transaction type is not configured');
         }
+        //------------------------ SQL: Fetch active employees with existing direct transaction amounts
         const result = await pool.query(`SELECT e.empsno, e.empeno, e.empepfno, e.empnam, t.trnamt,
                 (t.trnsno IS NOT NULL) AS existing,
                 EXISTS (SELECT 1 FROM p_trnmast g WHERE g.trnempsno = e.empsno AND g.trntyp = '045') AS ero_existing
@@ -96,6 +106,7 @@ export const PNoptrnController = {
         res.json(result.rows);
     },
 
+    //------------------------ Save direct transactions for selected employees
     async save(req: Request, res: Response): Promise<void> {
         const rights = res.locals.access?.p_noptrn;
         if (!rights?.add && !rights?.amend) {
@@ -125,19 +136,24 @@ export const PNoptrnController = {
         const client = await pool.connect();
         let count = 0;
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
+            //------------------------ SQL: Verify transaction type is configured with row lock
             const configured = await client.query('SELECT 1 FROM p_sysmast WHERE sysrtp = 4 AND sysrno = $1 FOR SHARE', [type]);
             if (!configured.rowCount) {
                 fail('Transaction type is not configured');
             }
+            //------------------------ SQL: Fetch and lock matching active employees and salaries
             const employees = await client.query(`SELECT e.empsno, e.empsal FROM p_empmast e
                 WHERE e.empsno = ANY($1::integer[]) AND ${where} ORDER BY e.empsno FOR SHARE`, params);
             if (employees.rowCount !== rows.length) {
                 fail('An employee is missing, inactive or outside the selected filters. Display the employees again.');
             }
             const salaries = new Map(employees.rows.map(row => [Number(row.empsno), Number(row.empsal ?? 0)]));
+            //------------------------ SQL: Lock transaction table for safe upsert
             await client.query('LOCK TABLE p_trnmast IN SHARE ROW EXCLUSIVE MODE');
             const affectedTypes = type === '444' ? ['444', '045'] : [type];
+            //------------------------ SQL: Fetch existing transactions for permission check
             const existing = await client.query(`SELECT trnempsno, trntyp FROM p_trnmast
                 WHERE trnempsno = ANY($1::integer[]) AND trntyp = ANY($2::text[])`, [params[0], affectedTypes]);
             const existingKeys = new Set(existing.rows.map(row => `${row.trnempsno}:${row.trntyp}`));
@@ -150,8 +166,10 @@ export const PNoptrnController = {
                 }
             }
             for (const row of rows) {
+                //------------------------ SQL: Delete existing employee transactions for affected types
                 await client.query('DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = ANY($2::text[])', [row.empsno, affectedTypes]);
                 if (type === '444') {
+                    //------------------------ SQL: Sum permanent allowances for ERO calculation
                     const allowances = await client.query(`SELECT COALESCE(SUM(ptramt), 0) AS total FROM p_ptrmast
                         WHERE ptrempsno = $1 AND ptrtyp IN ('016', '002')`, [row.empsno]);
                     const salary = (salaries.get(row.empsno) ?? 0) + Number(allowances.rows[0]?.total ?? 0);
@@ -159,17 +177,21 @@ export const PNoptrnController = {
                     if (!Number.isFinite(eroAmount) || eroAmount < 0 || eroAmount > 9999999999.99) {
                         fail('Calculated ERO amount is outside the allowed range');
                     }
+                    //------------------------ SQL: Insert calculated ERO (045) transaction
                     await client.query(`INSERT INTO p_trnmast (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
                         VALUES ($1, '045', $2, $3, CURRENT_DATE, LOCALTIME)`, [row.empsno, eroAmount, req.user!.usr]);
                     count++;
                 }
+                //------------------------ SQL: Insert direct transaction record
                 await client.query(`INSERT INTO p_trnmast (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
                     VALUES ($1, $2, $3, $4, CURRENT_DATE, LOCALTIME)`, [row.empsno, type, row.amount, req.user!.usr]);
                 count++;
             }
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
             res.json({ count, message: `${count} Records Inserted` });
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {
@@ -177,6 +199,7 @@ export const PNoptrnController = {
         }
     },
 
+    //------------------------ Map validation and permission errors
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const problem = error as { status?: number; message?: string };
         if (problem.status === 400 || problem.status === 403) {

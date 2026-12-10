@@ -44,6 +44,7 @@ async function details(body: Record<string, unknown>): Promise<[number, number]>
         fail('OT rate must be between 0 and 9999.99');
     }
 
+    //------------------------ SQL: Verify holiday type exists in system master
     const lookup = await pool.query('SELECT 1 FROM a_sysmast WHERE syssno = $1 AND sysrtp = 3', [type]);
     if (!lookup.rowCount) {
         fail('Choose a valid holiday type');
@@ -55,6 +56,7 @@ async function details(body: Record<string, unknown>): Promise<[number, number]>
 export const HolidayController = {
     // Load available holiday types from system master
     async types(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch holiday types from system master
         const result = await pool.query(
             'SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp = 3 ORDER BY syssno DESC'
         );
@@ -63,6 +65,7 @@ export const HolidayController = {
 
     // List all holiday records with their type descriptions
     async list(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: List all holidays with type descriptions
         const result = await pool.query(
             `SELECT h.*, s.sysdes
              FROM a_holmast h
@@ -81,6 +84,7 @@ export const HolidayController = {
             fail('To date must be on or after From date');
         }
 
+        //------------------------ SQL: Fetch holidays within the selected date range
         const result = await pool.query(
             `SELECT h.holsno, to_char(h.holddt, 'YYYY-MM-DD') AS holddt, h.holtypsno, h.holotrate, s.sysdes
              FROM a_holmast h
@@ -112,15 +116,18 @@ export const HolidayController = {
         let updated = 0;
 
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
             for (const row of parsed) {
+                //------------------------ SQL: Check if holiday exists for the date
                 const existing = await client.query(
                     'SELECT holsno FROM a_holmast WHERE holddt = $1 ORDER BY holsno ASC LIMIT 1',
                     [row.holddt]
                 );
 
                 if (existing.rowCount) {
+                    //------------------------ SQL: Update existing holiday record
                     await client.query(
                         `UPDATE a_holmast
                          SET holtypsno = $1,
@@ -133,6 +140,7 @@ export const HolidayController = {
                     );
                     updated += 1;
                 } else {
+                    //------------------------ SQL: Insert new holiday record
                     await client.query(
                         `INSERT INTO a_holmast (holddt, holtypsno, holotrate, holucdnew, holentddt, holenttime)
                          VALUES ($1, $2, $3, $4, CURRENT_DATE, LOCALTIME)`,
@@ -142,8 +150,10 @@ export const HolidayController = {
                 }
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Roll back transaction on error
             await client.query('ROLLBACK');
             throw error;
         } finally {
@@ -204,6 +214,7 @@ export const HolidayController = {
     // Delete a holiday record
     async remove(req: Request, res: Response): Promise<void> {
         const record = id(req.params.id, 'holiday record');
+        //------------------------ SQL: Delete holiday record by ID
         const result = await pool.query('DELETE FROM a_holmast WHERE holsno = $1 RETURNING holsno', [record]);
 
         if (!result.rowCount) {

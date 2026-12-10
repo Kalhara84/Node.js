@@ -53,6 +53,7 @@ export const NoptrnController = {
     // Load dropdown options for Type, Location, Department, Section, Area and Payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [types, locations, departments, sections, areas, period] = await Promise.all([
+            //------------------------ SQL: Load allowed transaction types
             pool.query(
                 `SELECT sysrno, sysdes
                  FROM p_sysmast
@@ -60,6 +61,7 @@ export const NoptrnController = {
                  ORDER BY sysdes`,
                 [ALLOWED_TYPES]
             ),
+            //------------------------ SQL: Load distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -67,6 +69,7 @@ export const NoptrnController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Load distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -74,18 +77,21 @@ export const NoptrnController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Load sections
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Load areas
             pool.query(
                 `SELECT syssno, sysdes
                  FROM a_sysmast
                  WHERE sysrtp = 202
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Load current payroll period
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -132,6 +138,7 @@ export const NoptrnController = {
             conditions.push(`e.emparesno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch active employees and existing transaction amounts
         const result = await pool.query(
             `SELECT e.empsno, e.empeno, e.empnam, e.empepfno, t.trnamt,
                     (t.trnsno IS NULL OR ($1 = '444' AND NOT EXISTS (
@@ -186,11 +193,13 @@ export const NoptrnController = {
         let count = 0;
 
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
             // Keep existence checks and replacement writes atomic, including missing rows.
             await client.query('LOCK TABLE p_trnmast IN SHARE ROW EXCLUSIVE MODE');
             const types = sysrno === '444' ? [sysrno, '045'] : [sysrno];
+            //------------------------ SQL: Check existing transactions for submitted employees
             const existing = await client.query(
                 'SELECT trnempsno, trntyp FROM p_trnmast WHERE trnempsno = ANY($1::int[]) AND trntyp = ANY($2::text[])',
                 [parsed.map(row => row.empsno), types]
@@ -201,6 +210,7 @@ export const NoptrnController = {
                 for (const type of types) {
                     const action = keys.has(`${row.empsno}:${type}`) ? 'amend' : 'add';
                     if (!rights[action]) {
+                        //------------------------ SQL: Roll back transaction on permission failure
                         await client.query('ROLLBACK');
                         res.status(403).json({ message: `You do not have permission to ${action} direct transactions` });
                         return;
@@ -209,20 +219,25 @@ export const NoptrnController = {
             }
 
             for (const row of parsed) {
+                //------------------------ SQL: Delete existing transaction for employee and type
                 await client.query(
                     'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                     [row.empsno, sysrno]
                 );
 
                 if (sysrno === '444') {
+                    //------------------------ SQL: Delete existing OT amount transaction (045)
                     await client.query(
                         "DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = '045'",
                         [row.empsno]
                     );
 
                     const [salRes, incRes, budRes] = await Promise.all([
+                        //------------------------ SQL: Fetch employee basic salary
                         client.query('SELECT empsal FROM p_empmast WHERE empsno = $1', [row.empsno]),
+                        //------------------------ SQL: Fetch employee fixed increment (016)
                         client.query("SELECT ptramt FROM p_ptrmast WHERE ptrtyp = '016' AND ptrempsno = $1", [row.empsno]),
+                        //------------------------ SQL: Fetch employee fixed allowance (002)
                         client.query("SELECT ptramt FROM p_ptrmast WHERE ptrtyp = '002' AND ptrempsno = $1", [row.empsno]),
                     ]);
 
@@ -232,6 +247,7 @@ export const NoptrnController = {
                     const salsal = empsal + inc016 + bud002;
                     const trnamtg = ((salsal / 25) / 8) * row.trnamt;
 
+                    //------------------------ SQL: Insert calculated OT amount transaction (045)
                     await client.query(
                         `INSERT INTO p_trnmast (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
                          VALUES ($1, '045', $2, $3, CURRENT_DATE, LOCALTIME)`,
@@ -240,6 +256,7 @@ export const NoptrnController = {
                     count += 1;
                 }
 
+                //------------------------ SQL: Insert direct transaction record
                 await client.query(
                     `INSERT INTO p_trnmast (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
                      VALUES ($1, $2, $3, $4, CURRENT_DATE, LOCALTIME)`,
@@ -248,8 +265,10 @@ export const NoptrnController = {
                 count += 1;
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Roll back transaction on error
             await client.query('ROLLBACK');
             throw error;
         } finally {

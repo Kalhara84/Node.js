@@ -8,6 +8,7 @@ const publicUserColumns = 'usdsno, usdcomsno, usdusd, usduno, usdnam, usdad1, us
 
 // Check the stored administrator flag before allowing account changes.
 async function isAdministrator(id: number): Promise<boolean> {
+    //------------------------ SQL: Check whether user is an administrator
     const result = await pool.query(
         'SELECT 1 FROM usdmast WHERE usdsno=$1 AND usdadmin=true',
         [id]
@@ -17,6 +18,7 @@ async function isAdministrator(id: number): Promise<boolean> {
 
 // Confirm a selected location exists before assigning it to an account.
 async function locationExists(id: unknown): Promise<boolean> {
+    //------------------------ SQL: Check whether location exists
     const result = await pool.query(
         'SELECT 1 FROM s_locmast WHERE locsno=$1',
         [id]
@@ -180,6 +182,7 @@ function programValues(body: Record<string, unknown>): { module: number; submodu
 
 // Confirm both selected IDs exist in the correct module/submodule categories.
 async function checkProgramScope(module: number, submodule: number): Promise<void> {
+    //------------------------ SQL: Verify module and submodule exist in system master
     const result = await pool.query(
         'SELECT syssno FROM a_sysmast WHERE (syssno=$1 AND sysrtp=32) OR (syssno=$2 AND sysrtp=33)',
         [module, submodule]
@@ -214,12 +217,15 @@ export const ProgramController = {
     async lookups(_req: Request, res: Response): Promise<void> {
         // Load dropdowns together; User Master also uses this existing endpoint.
         const [modules, submodules, locations] = await Promise.all([
+            //------------------------ SQL: Load program modules
             pool.query(
                 'SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp=32 ORDER BY sysdes'
             ),
+            //------------------------ SQL: Load program submodules
             pool.query(
                 'SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp=33 ORDER BY sysdes'
             ),
+            //------------------------ SQL: Load locations
             pool.query(
                 'SELECT locsno, locnam FROM s_locmast ORDER BY locnam'
             )
@@ -303,6 +309,7 @@ export const ProgramController = {
         try {
             // Delete assigned rights and the program together, under the same lock.
             await client.query('BEGIN');
+            //------------------------ SQL: Lock program master table
             await client.query(
                 'LOCK TABLE prgmast IN SHARE ROW EXCLUSIVE MODE'
             );
@@ -312,15 +319,18 @@ export const ProgramController = {
                 [id]
             );
             if (program.rowCount) {
+                //------------------------ SQL: Delete user rights for the program
                 await client.query(
                     'DELETE FROM usrmast WHERE usrprgsno=$1',
                     [id]
                 );
+                //------------------------ SQL: Delete the program record
                 await client.query(
                     "DELETE FROM prgmast WHERE prgsno=$1 AND prgapp='payroll-web'",
                     [id]
                 );
             }
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
             deleted = !!program.rowCount;
         } catch (error) {
@@ -340,6 +350,7 @@ export const ProgramController = {
 
     // List application users
     async users(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch all user profiles
         const result = await pool.query(
             `SELECT ${publicUserColumns} FROM usdmast ORDER BY usdusd`
         );
@@ -361,6 +372,7 @@ export const ProgramController = {
 
         // Column names come only from validated fields; values are SQL parameters.
         const keys = Object.keys(data);
+        //------------------------ SQL: Insert new user record
         const result = await pool.query(`
             INSERT INTO usdmast(${keys.join(',')}, usducdnew, usdentddt, usdenttime)
             VALUES(${keys.map((_, i) => `$${i + 1}`).join(',')}, $${keys.length + 1}, CURRENT_DATE, LOCALTIME)
@@ -395,6 +407,7 @@ export const ProgramController = {
         // Update the URL account ID and record the signed-in user making the change.
         const keys = Object.keys(data);
 
+        //------------------------ SQL: Update user profile by ID
         const result = await pool.query(`
             UPDATE usdmast
             SET ${keys.map((key, i) => `${key}=$${i + 1}`).join(',')}, usducdame=$${keys.length + 1}, usdameddt=CURRENT_DATE, usdametime=LOCALTIME
@@ -439,10 +452,12 @@ export const ProgramController = {
             // Keep the selected user and program list stable while saving all rights.
             await client.query('BEGIN');
 
+            //------------------------ SQL: Lock program master table in share mode
             await client.query(
                 'LOCK TABLE prgmast IN SHARE MODE'
             );
 
+            //------------------------ SQL: Lock target user row and check admin status
             const target = await client.query(
                 'SELECT usdadmin FROM usdmast WHERE usdsno=$1 FOR UPDATE',
                 [id]
@@ -452,6 +467,7 @@ export const ProgramController = {
                 fail('User not found');
             }
 
+            //------------------------ SQL: Fetch submitted programs and their levels
             const programs = await client.query(
                 "SELECT prgsno, prglvl FROM prgmast WHERE prgsno=ANY($1::int[]) AND prgapp='payroll-web'",
                 [ids]
@@ -479,6 +495,7 @@ export const ProgramController = {
                 // Explicit No flags keep restrictions effective even when the account is an admin.
                 const values = rightFlags.map((flag, i) => !clear && (level === 'M' || (level === 'S' && i === 0)) ? row[flag] : 'n');
 
+                //------------------------ SQL: Upsert user program rights
                 await client.query(`
                     INSERT INTO usrmast(usrusdsno, usrprgsno, usryn, usraddyn, usrameyn, usrdelyn, usrucdnew, usrentddt, usrenttime)
                     VALUES($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, LOCALTIME)
@@ -486,6 +503,7 @@ export const ProgramController = {
                     DO UPDATE SET usryn=$3, usraddyn=$4, usrameyn=$5, usrdelyn=$6, usrucdame=$7, usrameddt=CURRENT_DATE, usrametime=LOCALTIME
                 `, [id, row.prgsno, ...values, req.user!.usr]);
             }
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
 
         } catch (error) {

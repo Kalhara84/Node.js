@@ -85,11 +85,13 @@ const programQuery = `SELECT p.*,m.sysdes AS module,s.sysdes AS submodule,
 
 const UsrEnterModel = {
     async findUser(id: number) {
+        //------------------------ SQL: Fetch user profile by ID
         const r = await pool.query('SELECT usdsno,usdusd,usdnam,usdadmin FROM usdmast WHERE usdsno=$1', [id]);
         return r.rows[0] ?? null;
     },
 
     async programs(scope: UsrScope) {
+        //------------------------ SQL: Fetch programs and user rights for selected scope
         const r = await pool.query(programQuery, [scope.usrusdsno, scope.modsno, scope.submodsno]);
         return r.rows;
     },
@@ -98,9 +100,12 @@ const UsrEnterModel = {
     async apply(scope: UsrScope, rows: { prgsno: number; values: string[] }[], action: 'save' | 'delete', by: string) {
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
+            //------------------------ SQL: Lock program master table in share mode
             await client.query('LOCK TABLE prgmast IN SHARE MODE');
 
+            //------------------------ SQL: Lock and fetch target user admin flag
             const target = await client.query('SELECT usdadmin FROM usdmast WHERE usdsno=$1 FOR UPDATE', [scope.usrusdsno]);
             if (!target.rowCount) {
                 fail('User not found');
@@ -114,6 +119,7 @@ const UsrEnterModel = {
             }
 
             if (action === 'delete' && !target.rows[0].usdadmin) {
+                //------------------------ SQL: Delete user program rights for selected scope
                 await client.query(`DELETE FROM usrmast r WHERE r.usrusdsno=$1 AND EXISTS
                     (SELECT 1 FROM prgmast p WHERE p.prgsno=r.usrprgsno
                     AND p.prgapp='payroll-web' AND ($2::int IS NULL OR p.prgmodsno=$2) AND ($3::int IS NULL OR p.prgsmdsno=$3))`,
@@ -124,6 +130,7 @@ const UsrEnterModel = {
                     const level = catalog.get(row.prgsno);
                     // Removing admin access must save explicit No flags, not restore default full access.
                     const values = row.values.map((value, index) => action !== 'delete' && (level === 'M' || (level === 'S' && index === 0)) ? value : 'n');
+                    //------------------------ SQL: Upsert user program rights
                     await client.query(`INSERT INTO usrmast(usrusdsno,usrprgsno,usryn,usraddyn,usrameyn,usrdelyn,usrucdnew,usrentddt,usrenttime)
                         VALUES($1,$2,$3,$4,$5,$6,$7,CURRENT_DATE,LOCALTIME)
                         ON CONFLICT(usrusdsno,usrprgsno) DO UPDATE SET usryn=$3,usraddyn=$4,usrameyn=$5,usrdelyn=$6,
@@ -132,8 +139,10 @@ const UsrEnterModel = {
                 }
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {
@@ -145,6 +154,7 @@ const UsrEnterModel = {
 export const UsrEnterController = {
     // The rights screen needs user choices, not access to full User Master profiles.
     async users(_req: Request, res: Response): Promise<void> {
+        //------------------------ SQL: Fetch user list for selection
         const result = await pool.query(
             'SELECT usdsno,usdusd,usdnam FROM usdmast ORDER BY usdusd'
         );

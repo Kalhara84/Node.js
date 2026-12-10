@@ -62,12 +62,14 @@ export const ACorrectattController = {
     // Load available attendance dates and active employees with map codes
     async options(_req: Request, res: Response): Promise<void> {
         const [dates, employees] = await Promise.all([
+            //------------------------ SQL: Fetch distinct attendance dates
             pool.query(
                 `SELECT DISTINCT to_char(attddt, 'YYYY-MM-DD') AS attddt
                  FROM a_atttran
                  WHERE attddt IS NOT NULL
                  ORDER BY attddt DESC`
             ),
+            //------------------------ SQL: Fetch active employees with map codes
             pool.query(
                 `SELECT empsno, empeno, empmapcode, empnam, empinital, empepfno
                  FROM p_empmast
@@ -88,6 +90,7 @@ export const ACorrectattController = {
         const empmapcode = requiredInt(req.query.empmapcode, 'Emp MapCode');
 
         const [empRes, chkRes] = await Promise.all([
+            //------------------------ SQL: Fetch active employee by map code
             pool.query(
                 `SELECT empsno, empeno, empmapcode, empnam, empinital
                  FROM p_empmast
@@ -96,6 +99,7 @@ export const ACorrectattController = {
                  LIMIT 1`,
                 [empmapcode]
             ),
+            //------------------------ SQL: Fetch non-deleted attendance punches for date and card
             pool.query(
                 `SELECT attsno, attcrdno, attmacsno,
                         to_char(atttime, 'HH24:MI:SS') AS atttime
@@ -236,9 +240,11 @@ export const ACorrectattController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
             if (oldAttsnos.length > 0) {
+                //------------------------ SQL: Soft-delete previous attendance punches
                 await client.query(
                     `UPDATE a_atttran
                      SET attdelflg = 'D'
@@ -248,6 +254,7 @@ export const ACorrectattController = {
             }
 
             for (const entry of parsedEntries) {
+                //------------------------ SQL: Insert corrected IN attendance punch
                 await client.query(
                     `INSERT INTO a_atttran (
                         attddt, attmacsno, attcrdno, atttime,
@@ -256,6 +263,7 @@ export const ACorrectattController = {
                      VALUES ($1, $2, $3, $4::interval, $5, CURRENT_DATE, LOCALTIME)`,
                     [attddt, entry.mac, empmapcode, entry.inTime, username]
                 );
+                //------------------------ SQL: Insert corrected OUT attendance punch
                 await client.query(
                     `INSERT INTO a_atttran (
                         attddt, attmacsno, attcrdno, atttime,
@@ -267,8 +275,10 @@ export const ACorrectattController = {
                 inserted += 2;
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

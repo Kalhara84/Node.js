@@ -59,6 +59,7 @@ export const PPtrenterController = {
     // Load filter dropdown options (locations, departments, sections)
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -66,6 +67,7 @@ export const PPtrenterController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -73,6 +75,7 @@ export const PPtrenterController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch section options
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
@@ -110,6 +113,7 @@ export const PPtrenterController = {
             conditions.push(`e.empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch filtered active employees with location names
         const result = await pool.query(
             `SELECT e.empsno, e.empeno, e.empepfno, e.empnam, l.locnam
              FROM p_empmast e
@@ -126,6 +130,7 @@ export const PPtrenterController = {
     async display(req: Request, res: Response): Promise<void> {
         const ptrempsno = requiredId(req.query.ptrempsno, 'Employee');
 
+        //------------------------ SQL: Fetch permanent transaction types and employee amounts
         const result = await pool.query(
             `SELECT typ4.sysrno, typ4.sysdes, p.ptramt
              FROM p_sysmast typ51
@@ -165,9 +170,11 @@ export const PPtrenterController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
             for (const row of parsed) {
+                //------------------------ SQL: Check existing permanent transaction for employee and type
                 const existing = await client.query(
                     'SELECT ptramt FROM p_ptrmast WHERE ptrempsno = $1 AND ptrtyp = $2',
                     [ptrempsno, row.ptrtyp]
@@ -177,26 +184,31 @@ export const PPtrenterController = {
                     if (row.ptramt === 0) {
                         if (!rights?.delete && !rights?.amend) {
                             res.status(403).json({ message: 'You do not have permission to delete p_ptrenter' });
+                            //------------------------ SQL: Rollback transaction on missing delete permission
                             await client.query('ROLLBACK');
                             return;
                         }
                     } else if (!rights?.amend) {
                         res.status(403).json({ message: 'You do not have permission to amend p_ptrenter' });
+                        //------------------------ SQL: Rollback transaction on missing amend permission
                         await client.query('ROLLBACK');
                         return;
                     }
 
+                    //------------------------ SQL: Delete existing permanent transaction record
                     await client.query(
                         'DELETE FROM p_ptrmast WHERE ptrempsno = $1 AND ptrtyp = $2',
                         [ptrempsno, row.ptrtyp]
                     );
                 } else if (row.ptramt !== 0 && !rights?.add) {
                     res.status(403).json({ message: 'You do not have permission to add p_ptrenter' });
+                    //------------------------ SQL: Rollback transaction on missing add permission
                     await client.query('ROLLBACK');
                     return;
                 }
 
                 if (row.ptramt !== 0) {
+                    //------------------------ SQL: Insert permanent transaction record
                     await client.query(
                         `INSERT INTO p_ptrmast (
                             ptrempsno, ptrtyp, ptramt,
@@ -209,8 +221,10 @@ export const PPtrenterController = {
                 }
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

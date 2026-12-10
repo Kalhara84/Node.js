@@ -30,7 +30,9 @@ const allRights: Rights = {
     delete: true
 };
 
+//------------------------ Load account status and per-screen permissions
 export async function accountAccess(id: number): Promise<Access | null> {
+    //------------------------ SQL: Load user active and admin flags
     const user = (await pool.query(
         'SELECT usdactive,usdadmin FROM usdmast WHERE usdsno=$1',
         [id])).rows[0];
@@ -73,6 +75,7 @@ export async function accountAccess(id: number): Promise<Access | null> {
     return access;
 }
 
+//------------------------ Require active user account middleware
 export const requireActiveAccount: RequestHandler = wrap(async (req, res, next) => {
 
     const access = await accountAccess(req.user!.sub);
@@ -89,6 +92,7 @@ export const requireActiveAccount: RequestHandler = wrap(async (req, res, next) 
 
 });
 
+//------------------------ Require employee permission middleware
 export function requireEmployee(action: keyof EmployeePermissions): RequestHandler {
     return (_req, res, next) => {
         if (!res.locals.access?.employees?.[action]) {

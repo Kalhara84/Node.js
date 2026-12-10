@@ -88,6 +88,7 @@ export const PPayslipnewController = {
     // Load filter options, active employee range, and payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, employees, period] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -95,6 +96,7 @@ export const PPayslipnewController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -102,18 +104,21 @@ export const PPayslipnewController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch section options
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Fetch active employees
             pool.query(
                 `SELECT empeno, empepfno, empnam
                  FROM p_empmast
                  WHERE empactflg = 'Y'
                  ORDER BY empeno ASC`
             ),
+            //------------------------ SQL: Fetch current payroll period
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -156,6 +161,7 @@ export const PPayslipnewController = {
             conditions.push(`empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch filtered active employees
         const result = await pool.query(
             `SELECT empeno, empepfno, empnam
              FROM p_empmast
@@ -176,6 +182,7 @@ export const PPayslipnewController = {
         const depsno = optionalInt(req.query.depsno, 'department');
         const secsno = optionalInt(req.query.secsno, 'section');
 
+        //------------------------ SQL: Fetch current payroll period
         const periodRes = await pool.query(
             `SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1`
         );
@@ -200,6 +207,7 @@ export const PPayslipnewController = {
             conditions.push(`e.empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch employees in range with department and location details
         const empRes = await pool.query(
             `SELECT e.empsno, e.empeno, e.empnam, d.depdes, e.empinital, l.locnam,
                     e.empidno, e.empepfno, e.emplocsno, e.empdepsno,
@@ -220,6 +228,7 @@ export const PPayslipnewController = {
             const empsno = Number(emp.empsno);
 
             const [trnRes, ptrRes, worRes] = await Promise.all([
+                //------------------------ SQL: Fetch employee payroll transactions with descriptions
                 pool.query(
                     `SELECT t.trntyp, t.trnamt, s.sysdes
                      FROM p_trnmast t
@@ -229,7 +238,9 @@ export const PPayslipnewController = {
                     [empsno]
                 ),
                 emp.empbasisno === 228 || emp.empbasisno === 229
-                    ? pool.query(
+                    ?
+                    //------------------------ SQL: Sum permanent allowances for gratuity calculation
+                    pool.query(
                         `SELECT COALESCE(SUM(ptramt), 0) AS totallow
                            FROM p_ptrmast
                            WHERE ptrempsno = $1 AND ptrtyp IN ('002', '016')`,
@@ -237,7 +248,9 @@ export const PPayslipnewController = {
                     )
                     : Promise.resolve({ rows: [{ totallow: 0 }] }),
                 worYear && worMon
-                    ? pool.query(
+                    ?
+                    //------------------------ SQL: Fetch working days for payroll month, location, and department
+                    pool.query(
                         `SELECT workdays
                            FROM a_wormast
                            WHERE woryear = $1 AND wormon = $2 AND worlocsno = $3 AND wordepsno = $4

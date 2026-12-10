@@ -53,6 +53,7 @@ export const PTrfenterController = {
     // Load filter options, employee defaults, transaction types, and payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, employees, trnTypes, period] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -60,6 +61,7 @@ export const PTrfenterController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -67,18 +69,21 @@ export const PTrfenterController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch employee sections
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Fetch active employees
             pool.query(
                 `SELECT empeno, empnam
                  FROM p_empmast
                  WHERE empactflg = 'Y'
                  ORDER BY empeno ASC`
             ),
+            //------------------------ SQL: Fetch transferable transaction types
             pool.query(
                 `SELECT sysrno, sysdes
                  FROM p_sysmast
@@ -86,6 +91,7 @@ export const PTrfenterController = {
                    AND ((sysrno >= '001' AND sysrno <= '089') OR sysrno = '092')
                  ORDER BY sysrno ASC`
             ),
+            //------------------------ SQL: Fetch current payroll period
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -130,6 +136,7 @@ export const PTrfenterController = {
             conditions.push(`empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch filtered active employees
         const result = await pool.query(
             `SELECT empeno, empnam
              FROM p_empmast
@@ -183,8 +190,10 @@ export const PTrfenterController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
+            //------------------------ SQL: Fetch active employee IDs within selected range and filters
             const empRes = await client.query(
                 `SELECT empsno
                  FROM p_empmast
@@ -199,6 +208,7 @@ export const PTrfenterController = {
                 const empsno = Number(row.empsno);
                 let totamt = 0;
 
+                //------------------------ SQL: Fetch existing transaction amount for employee and type
                 const trnRes = await client.query(
                     'SELECT trnamt FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                     [empsno, systyp]
@@ -206,6 +216,7 @@ export const PTrfenterController = {
 
                 if (trnRes.rowCount) {
                     const trnamt = Number(trnRes.rows[0].trnamt ?? 0);
+                    //------------------------ SQL: Delete existing transaction for employee and type
                     await client.query(
                         'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                         [empsno, systyp]
@@ -223,6 +234,7 @@ export const PTrfenterController = {
                 }
 
                 if (totamt > 0) {
+                    //------------------------ SQL: Insert transferred transaction amount
                     await client.query(
                         `INSERT INTO p_trnmast (
                             trnempsno, trntyp, trnamt,
@@ -235,8 +247,10 @@ export const PTrfenterController = {
                 }
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

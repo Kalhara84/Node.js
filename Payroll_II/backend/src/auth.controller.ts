@@ -20,7 +20,9 @@ export interface UserRow {
 }
 
 export const UserModel = {
+    //------------------------ Find User by Username
     async findByUsername(username: string): Promise<UserRow | null> {
+        //------------------------ SQL: Fetch user account by username
         const r = await pool.query<UserRow>(
             `SELECT usdsno, usdusd, usdpwd, usdnam, usddes, usdactive FROM usdmast WHERE usdusd = $1`,
             [username]
@@ -55,6 +57,7 @@ export const AuthController = {
 
         // Upgrade legacy crypt/plain password hashes to scrypt upon successful login
         if (!user.usdpwd.startsWith('scrypt$')) {
+            //------------------------ SQL: Upgrade legacy password hash to scrypt
             await pool.query(
                 'UPDATE usdmast SET usdpwd=$1 WHERE usdsno=$2 AND usdpwd=$3',
                 [hashPassword(password), user.usdsno, user.usdpwd]
@@ -98,6 +101,7 @@ export const AuthController = {
             return;
         }
 
+        //------------------------ SQL: Fetch current password hash for user
         const row = (await pool.query(
             'SELECT usdpwd FROM usdmast WHERE usdsno=$1',
             [req.user!.sub])
@@ -110,6 +114,7 @@ export const AuthController = {
             return;
         }
 
+        //------------------------ SQL: Update user password hash and audit fields
         const r = await pool.query(
             `UPDATE usdmast SET usdpwd=$1, usducdame=$2, usdameddt=CURRENT_DATE, usdametime=LOCALTIME
              WHERE usdsno=$3 AND usdpwd=$4`,

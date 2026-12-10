@@ -26,6 +26,7 @@ function filters(input: Record<string, unknown>): Array<number | null> {
 }
 
 async function period(db: Pick<PoolClient, 'query'>): Promise<string> {
+    //------------------------ SQL: Fetch configured payroll period start date
     const result = await db.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1");
     const value = String(result.rows[0]?.sysdes ?? '').trim();
     const date = new Date(`${value}T00:00:00Z`);
@@ -36,6 +37,7 @@ async function period(db: Pick<PoolClient, 'query'>): Promise<string> {
 }
 
 async function preview(db: Pick<PoolClient, 'query'>, start: string, selected: Array<number | null>) {
+    //------------------------ SQL: Aggregate untransferred overtime totals per employee
     const result = await db.query(`
         SELECT e.empsno, e.empepfno, e.empnam, l.locnam, d.depdes,
                SUM(a.denot1) AS denot1, SUM(a.denot2) AS denot2
@@ -58,24 +60,31 @@ async function preview(db: Pick<PoolClient, 'query'>, start: string, selected: A
 }
 
 export const ATransferotpayController = {
+    //------------------------ Load Transfer Options
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, areas, start] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(`SELECT DISTINCT l.locsno, l.locnam FROM p_empmast e
                         JOIN s_locmast l ON l.locsno = e.emplocsno ORDER BY l.locnam`),
+            //------------------------ SQL: Fetch all departments
             pool.query('SELECT depsno, depdes FROM p_depmast ORDER BY depdes'),
+            //------------------------ SQL: Fetch all sections
             pool.query('SELECT syssno, sysdes FROM p_sysmast WHERE sysrtp = 261 ORDER BY sysrno'),
+            //------------------------ SQL: Fetch all areas
             pool.query('SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp = 202 ORDER BY sysrno'),
             period(pool),
         ]);
         res.json({ locations: locations.rows, departments: departments.rows, sections: sections.rows, areas: areas.rows, period: start });
     },
 
+    //------------------------ Preview Untransferred Overtime
     async check(req: Request, res: Response): Promise<void> {
         const selected = filters(req.query);
         const start = await period(pool);
         res.json({ period: start, rows: await preview(pool, start, selected) });
     },
 
+    //------------------------ Transfer Overtime to Payroll
     async save(req: Request, res: Response): Promise<void> {
         const rights = res.locals.access?.a_transferotpay;
         if (!rights?.add && !rights?.amend) {
@@ -85,6 +94,7 @@ export const ATransferotpayController = {
         const selected = filters(req.body ?? {});
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
             // Serialize transfers and attendance edits so the preview and flags stay consistent.
             await client.query('LOCK TABLE a_denmast IN SHARE ROW EXCLUSIVE MODE');
@@ -95,6 +105,7 @@ export const ATransferotpayController = {
             const rows = await preview(client, start, selected);
             for (let index = 0; index < rows.length; index += 1) {
                 const row = rows[index];
+                //------------------------ SQL: Remove existing payroll OT transactions for employee
                 await client.query(
                     "DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp IN ('110', '111')",
                     [row.empsno]
@@ -102,6 +113,7 @@ export const ATransferotpayController = {
 
                 // Payroll transaction types 110/111 store minutes, matching the PHP program.
                 if (Number(row.denot1) > 0) {
+                    //------------------------ SQL: Insert OT1 payroll transaction
                     await client.query(
                         `INSERT INTO p_trnmast
                          (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
@@ -110,6 +122,7 @@ export const ATransferotpayController = {
                     );
                 }
                 if (Number(row.denot2) > 0) {
+                    //------------------------ SQL: Insert OT2 payroll transaction
                     await client.query(
                         `INSERT INTO p_trnmast
                          (trnempsno, trntyp, trnamt, trnucdnew, trnentddt, trnenttime)
@@ -126,6 +139,7 @@ export const ATransferotpayController = {
                     [row.empsno, start]
                 );
             }
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
             let message = 'No untransferred records found';
             if (rows.length > 0) {
@@ -134,6 +148,7 @@ export const ATransferotpayController = {
             res.json({ transferred: rows.length, message: message });
         }
         catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         }
@@ -142,6 +157,7 @@ export const ATransferotpayController = {
         }
     },
 
+    //------------------------ Map Validation Errors
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
         if (e.status === 400) {

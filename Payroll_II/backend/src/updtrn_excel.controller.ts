@@ -85,12 +85,14 @@ export const UpdtrnExcelController = {
     // Load transaction types (sysrtp = 4) and current payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [types, period] = await Promise.all([
+            //------------------------ SQL: Fetch configured transaction types
             pool.query(
                 `SELECT sysrno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 4
                  ORDER BY sysrno ASC`
             ),
+            //------------------------ SQL: Fetch current payroll period
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -112,6 +114,7 @@ export const UpdtrnExcelController = {
         const headerType = typeof body.headerType === 'string' ? body.headerType.trim() : String(body.headerType ?? '').trim();
         const rows = validatedRows(body.rows);
 
+        //------------------------ SQL: Fetch configured transaction types
         const typeRes = await pool.query(
             `SELECT sysrno, sysdes
              FROM p_sysmast
@@ -125,6 +128,7 @@ export const UpdtrnExcelController = {
         const sysdes = String(type.sysdes ?? '').trim();
         const warning = null;
 
+        //------------------------ SQL: Fetch employees matching uploaded employee numbers
         const empRes = await pool.query(
             `SELECT empsno, empeno, empnam, empactflg
              FROM p_empmast WHERE empeno = ANY($1::integer[])`,
@@ -202,6 +206,7 @@ export const UpdtrnExcelController = {
         const sysrno = requiredType(body.sysrno);
         const rows = validatedRows(body.rows);
 
+        //------------------------ SQL: Fetch current payroll period
         const periodRes = await pool.query(
             `SELECT sysdes
              FROM p_sysmast
@@ -219,8 +224,10 @@ export const UpdtrnExcelController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
+            //------------------------ SQL: Lock and fetch configured transaction types
             const typeRes = await client.query('SELECT sysrno, sysdes FROM p_sysmast WHERE sysrtp = 4 FOR SHARE');
             matchingType(body.headerType, sysrno, typeRes.rows);
 
@@ -233,6 +240,7 @@ export const UpdtrnExcelController = {
                     fail(`Invalid employee number ${rawEmp}`);
                 }
 
+                //------------------------ SQL: Lock and fetch employee master record
                 const empRes = await client.query(
                     `SELECT empsno, empeno, empactflg
                      FROM p_empmast
@@ -250,6 +258,7 @@ export const UpdtrnExcelController = {
 
                 const empsno = Number(empRes.rows[0].empsno);
 
+                //------------------------ SQL: Check existing transaction in p_trnmast
                 const trnRes = await client.query(
                     'SELECT trnsno FROM p_trnmast WHERE trntyp = $1 AND trnempsno = $2',
                     [sysrno, empsno]
@@ -259,6 +268,7 @@ export const UpdtrnExcelController = {
                     if (!rights.amend) {
                         throw Object.assign(new Error('You do not have permission to amend existing transactions'), { status: 403 });
                     }
+                    //------------------------ SQL: Update existing transaction amount and audit fields
                     await client.query(
                         `UPDATE p_trnmast
                          SET trnamt = $1,
@@ -272,6 +282,7 @@ export const UpdtrnExcelController = {
                     if (!rights.add) {
                         throw Object.assign(new Error('You do not have permission to add transactions'), { status: 403 });
                     }
+                    //------------------------ SQL: Insert new transaction into p_trnmast
                     await client.query(
                         `INSERT INTO p_trnmast (
                             trntyp, trnempsno, trnamt,
@@ -282,12 +293,14 @@ export const UpdtrnExcelController = {
                     );
                 }
 
+                //------------------------ SQL: Delete existing history record for period
                 await client.query(
                     `DELETE FROM p_hstmast
                      WHERE hstempsno = $1 AND hsttyp = $2 AND hstyer = $3 AND hstmon = $4`,
                     [empsno, sysrno, hstyer, hstmon]
                 );
 
+                //------------------------ SQL: Insert transaction history record into p_hstmast
                 await client.query(
                     `INSERT INTO p_hstmast (
                         hstempsno, hsttyp, hstyer, hstmon, hstamt, hstempeno,
@@ -300,8 +313,10 @@ export const UpdtrnExcelController = {
                 updatedCount += 1;
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {

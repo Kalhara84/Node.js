@@ -188,6 +188,7 @@ async function parseAndValidate(content: string): Promise<{
 
     // Check existing punches in a_atttran (attcrdno stores empmapcode in this database)
     if (candidateDates.size > 0) {
+        //------------------------ SQL: Fetch existing punches for candidate dates
         const dbRes = await pool.query(
             `SELECT attcrdno, to_char(attddt, 'YYYY-MM-DD') AS attddt, to_char(atttime, 'HH24:MI:SS') AS atttime
              FROM a_atttran
@@ -288,9 +289,11 @@ export const AUploadattsController = {
         if (validRows.length > 0) {
             const client = await pool.connect();
             try {
+                //------------------------ SQL: Start attendance upload transaction
                 await client.query('BEGIN');
 
                 for (const row of validRows) {
+                    //------------------------ SQL: Insert attendance punch record
                     await client.query(
                         `INSERT INTO a_atttran (
                             attmacsno, attcrdno, attddt, atttime,
@@ -302,8 +305,10 @@ export const AUploadattsController = {
                     insertedCount += 1;
                 }
 
+                //------------------------ SQL: Commit attendance upload transaction
                 await client.query('COMMIT');
             } catch (error) {
+                //------------------------ SQL: Rollback attendance upload transaction
                 await client.query('ROLLBACK');
                 throw error;
             } finally {

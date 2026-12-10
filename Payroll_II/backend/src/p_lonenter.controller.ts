@@ -40,6 +40,7 @@ export const PLonenterController = {
     // Load filter options, employee range defaults, loan type range defaults, and payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, employees, loanTypes, period] = await Promise.all([
+            //------------------------ SQL: Fetch distinct employee locations
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -47,6 +48,7 @@ export const PLonenterController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            //------------------------ SQL: Fetch distinct employee departments
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -54,24 +56,28 @@ export const PLonenterController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            //------------------------ SQL: Fetch employee sections from system master
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Fetch active employees ordered by employee number
             pool.query(
                 `SELECT empeno, empepfno, empnam
                  FROM p_empmast
                  WHERE empactflg = 'Y'
                  ORDER BY empeno ASC`
             ),
+            //------------------------ SQL: Fetch loan transaction types from system master
             pool.query(
                 `SELECT sysrno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 2
                  ORDER BY sysrno ASC`
             ),
+            //------------------------ SQL: Fetch current payroll period description
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -119,6 +125,7 @@ export const PLonenterController = {
             conditions.push(`empsecsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch active employees matching location, department, and section filters
         const result = await pool.query(
             `SELECT empeno, empepfno, empnam
              FROM p_empmast
@@ -168,8 +175,10 @@ export const PLonenterController = {
 
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Begin transaction
             await client.query('BEGIN');
 
+            //------------------------ SQL: Delete existing loan transactions in selected range before re-transferring
             await client.query(
                 `DELETE FROM p_trnmast
                  WHERE trntyp >= $1 AND trntyp <= $2
@@ -180,6 +189,7 @@ export const PLonenterController = {
                 [lontyp1, lontyp2, lonempsno1, lonempsno2, ...empFilterParams]
             );
 
+            //------------------------ SQL: Fetch matching loan master records for selected employee and loan type ranges
             const seekRes = await client.query(
                 `SELECT l.lonempsno, l.lontyp, l.lonins, l.lonout, l.londedamt
                  FROM p_lonmast l
@@ -205,11 +215,13 @@ export const PLonenterController = {
                     amt = londedamt;
                 }
 
+                //------------------------ SQL: Remove any existing transaction for employee and loan type
                 await client.query(
                     'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                     [lonempsno, lontyp]
                 );
 
+                //------------------------ SQL: Insert transferred loan deduction transaction into p_trnmast
                 await client.query(
                     `INSERT INTO p_trnmast (
                         trnempsno, trntyp, trnamt,
@@ -222,8 +234,10 @@ export const PLonenterController = {
                 count += 1;
             }
 
+            //------------------------ SQL: Commit transaction
             await client.query('COMMIT');
         } catch (error) {
+            //------------------------ SQL: Rollback transaction on error
             await client.query('ROLLBACK');
             throw error;
         } finally {

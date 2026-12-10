@@ -104,7 +104,9 @@ const SELECT_JOINED = `
   LEFT JOIN s_locmast l ON l.locsno = e.emplocsno`;
 
 export const EmployeeModel = {
+    //------------------------ nextNumber
     async nextNumber(): Promise<number> {
+        //------------------------ SQL: Compute next sequential employee number
         const r = await pool.query<{ empeno: number }>(
             'SELECT GREATEST(COALESCE(MAX(empeno), 0), 0) + 1 AS empeno FROM p_empmast',
         );
@@ -126,12 +128,14 @@ export const EmployeeModel = {
                 : `e.empactflg IS DISTINCT FROM $${params.length}`;
             where += `${where ? ' AND' : 'WHERE'} ${condition}`;
         }
+        //------------------------ SQL: Count matching employees for pagination
         const count = await pool.query<{ count: string }>(
             `SELECT COUNT(*) FROM p_empmast e ${where}`,
             params
         );
 
         const total = Number(count.rows[0].count);
+        //------------------------ SQL: Fetch paginated employee list with department and location
         const rows = await pool.query<Employee>(
             `${SELECT_JOINED} ${where} ORDER BY CASE WHEN e.empactflg = 'Y' THEN 0 ELSE 1 END, e.empeno ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
             [...params, limit, (page - 1) * limit]
@@ -148,21 +152,28 @@ export const EmployeeModel = {
 
     /** Fetch all employees for export and print */
     async all(): Promise<Employee[]> {
+        //------------------------ SQL: Fetch all employees ordered by employee number
         const rows = await pool.query<Employee>(`${SELECT_JOINED} ORDER BY e.empeno ASC`);
         return rows.rows;
     },
 
+    //------------------------ findById
     async findById(id: number): Promise<Employee | null> {
+        //------------------------ SQL: Fetch single employee by primary key
         const r = await pool.query<Employee>(`${SELECT_JOINED} WHERE e.empsno = $1`, [id]);
         return r.rows[0] ?? null;
     },
 
+    //------------------------ findByEmpNo
     async findByEmpNo(empeno: number): Promise<{ empsno: number } | null> {
+        //------------------------ SQL: Find employee ID by employee number
         const r = await pool.query<{ empsno: number }>('SELECT empsno FROM p_empmast WHERE empeno = $1', [empeno]);
         return r.rows[0] ?? null;
     },
 
+    //------------------------ findByMapCode
     async findByMapCode(code: number): Promise<{ empsno: number } | null> {
+        //------------------------ SQL: Find employee ID by map code
         const r = await pool.query<{ empsno: number }>('SELECT empsno FROM p_empmast WHERE empmapcode = $1', [code]);
         return r.rows[0] ?? null;
     },
@@ -171,9 +182,11 @@ export const EmployeeModel = {
     async create(data: EmployeeInput): Promise<number> {
         const client = await pool.connect();
         try {
+            //------------------------ SQL: Start employee creation transaction
             await client.query('BEGIN');
             // Allocate and insert under the same lock so simultaneous saves get different numbers.
             await client.query('LOCK TABLE p_empmast IN SHARE ROW EXCLUSIVE MODE');
+            //------------------------ SQL: Compute next employee number under lock
             const next = await client.query<{ empeno: number }>(
                 'SELECT GREATEST(COALESCE(MAX(empeno), 0), 0) + 1 AS empeno FROM p_empmast',
             );
@@ -181,14 +194,17 @@ export const EmployeeModel = {
             const generated = { ...data, empeno: next.rows[0].empeno };
             const cols = Object.keys(generated);
             const marks = cols.map((_, i) => `$${i + 1}`);
+            //------------------------ SQL: Insert new employee record and return ID
             const r = await client.query<{ empsno: number }>(
                 `INSERT INTO p_empmast (${cols.join(', ')}) VALUES (${marks.join(', ')}) RETURNING empsno`,
                 Object.values(generated),
             );
 
+            //------------------------ SQL: Commit employee creation transaction
             await client.query('COMMIT');
             return r.rows[0].empsno;
         } catch (error) {
+            //------------------------ SQL: Rollback employee creation transaction
             await client.query('ROLLBACK');
             throw error;
         } finally {
@@ -196,6 +212,7 @@ export const EmployeeModel = {
         }
     },
 
+    //------------------------ update
     async update(id: number, data: EmployeeInput): Promise<void> {
         data = { ...data };
         delete data.empeno;
@@ -206,13 +223,16 @@ export const EmployeeModel = {
         }
 
         const sets = cols.map((c, i) => `${c} = $${i + 1}`);
+        //------------------------ SQL: Update employee fields by ID
         await pool.query(
             `UPDATE p_empmast SET ${sets.join(', ')} WHERE empsno = $${cols.length + 1}`,
             [...Object.values(data), id]
         );
     },
 
+    //------------------------ remove
     async remove(id: number): Promise<void> {
+        //------------------------ SQL: Delete employee record by ID
         await pool.query('DELETE FROM p_empmast WHERE empsno = $1', [id]);
     },
 };
@@ -220,11 +240,17 @@ export const EmployeeModel = {
 const LookupModel = {
     async all(): Promise<Lookups> {
         const [locations, departments, sections, costCenters, basis, areas] = await Promise.all([
+            //------------------------ SQL: Fetch all locations
             pool.query<Location>('SELECT locsno, locloc, locnam FROM s_locmast ORDER BY locnam'),
+            //------------------------ SQL: Fetch all departments
             pool.query<Department>('SELECT depsno, depdep, depdes FROM p_depmast ORDER BY depdes'),
+            //------------------------ SQL: Fetch employee sections lookup
             pool.query<SysItem>('SELECT syssno, sysrtp, sysrno, sysdes FROM p_sysmast WHERE sysrtp = 261 ORDER BY sysdes'),
+            //------------------------ SQL: Fetch cost centers lookup
             pool.query<SysItem>('SELECT syssno, sysrtp, sysrno, sysdes FROM p_sysmast WHERE sysrtp = 260 ORDER BY sysrno'),
+            //------------------------ SQL: Fetch employee basis lookup
             pool.query<SysItem>('SELECT syssno, sysrtp, sysrno, sysdes FROM p_sysmast WHERE sysrtp = 200 ORDER BY sysdes'),
+            //------------------------ SQL: Fetch employee areas lookup
             pool.query<SysItem>('SELECT syssno, sysrtp, sysrno, sysdes FROM a_sysmast WHERE sysrtp = 202 ORDER BY sysrno'),
         ]);
         return {
@@ -298,6 +324,7 @@ const SPEC: Spec[] = [
 const isBlank = (v: unknown): boolean => {
     return v === undefined || v === null || v === '';
 };
+//------------------------ validateEmployee
 export function validateEmployee(body: Record<string, unknown>, partial: boolean): {
     errors: string[];
     data: EmployeeInput;

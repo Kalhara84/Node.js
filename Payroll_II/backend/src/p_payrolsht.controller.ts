@@ -52,14 +52,18 @@ export const PPayrolshtController = {
             }
         }
         const [types, transactions, period, company] = await Promise.all([
+            //------------------------ SQL: Fetch payroll earning and deduction type definitions
             pool.query(`SELECT sysrno, sysdes FROM p_sysmast WHERE sysrtp = 9 AND sysrno BETWEEN '001' AND '089' ORDER BY sysrno`),
+            //------------------------ SQL: Fetch summed employee transactions matching filters
             pool.query(`SELECT e.empsno, e.empeno, e.empepfno, e.empnam, e.empinital, e.empdepsno,
                     t.trntyp, SUM(t.trnamt::numeric) AS trnamt
                 FROM p_trnmast t JOIN p_empmast e ON e.empsno = t.trnempsno
                 WHERE ${conditions.join(' AND ')}
                 GROUP BY e.empsno, e.empeno, e.empepfno, e.empnam, e.empinital, e.empdepsno, t.trntyp
                 ORDER BY e.empeno, e.empsno, t.trntyp`, params),
+            //------------------------ SQL: Fetch current payroll period
             pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1"),
+            //------------------------ SQL: Fetch company location name
             pool.query('SELECT locnam FROM s_locmast ORDER BY locnam LIMIT 1'),
         ]);
         const earnings = types.rows.filter(t => String(t.sysrno) <= '050');
@@ -124,6 +128,7 @@ export const PPayrolshtController = {
         });
     },
 
+    //------------------------ Map validation errors to HTTP 400
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
         if (e.status === 400) {

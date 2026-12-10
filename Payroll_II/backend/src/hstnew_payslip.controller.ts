@@ -81,9 +81,13 @@ export const HstnewPayslipController = {
     // History periods and filter choices; no current-month transaction fallback.
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, periods] = await Promise.all([
+            //------------------------ SQL: Load locations
             pool.query('SELECT locsno, locnam FROM s_locmast ORDER BY locnam'),
+            //------------------------ SQL: Load departments
             pool.query('SELECT depsno, depdes FROM p_depmast ORDER BY depdes'),
+            //------------------------ SQL: Load sections
             pool.query('SELECT syssno, sysdes FROM p_sysmast WHERE sysrtp = 261 ORDER BY sysrno'),
+            //------------------------ SQL: Load distinct historical payroll periods
             pool.query('SELECT DISTINCT hstyer AS year, hstmon AS month FROM p_hstmast WHERE hstyer BETWEEN 1900 AND 9999 AND hstmon BETWEEN 1 AND 12 ORDER BY hstyer DESC, hstmon DESC'),
         ]);
         res.json({ locations: locations.rows, departments: departments.rows, sections: sections.rows, periods: periods.rows });
@@ -95,6 +99,7 @@ export const HstnewPayslipController = {
         const params: unknown[] = [year, month];
         const conditions = employeeConditions(filters(req.query), params);
         conditions.push('EXISTS (SELECT 1 FROM p_hstmast h WHERE h.hstempsno = e.empsno AND h.hstyer = $1 AND h.hstmon = $2)');
+        //------------------------ SQL: Fetch employees with history in selected period
         const result = await pool.query(`SELECT e.empeno, e.empepfno, e.empnam FROM p_empmast e WHERE ${conditions.join(' AND ')} ORDER BY e.empeno`, params);
         res.json({ employees: result.rows });
     },
@@ -111,6 +116,7 @@ export const HstnewPayslipController = {
         const params: unknown[] = [year, month, from, to];
         const conditions = employeeConditions(filters(req.query), params);
         conditions.push('e.empeno BETWEEN $3 AND $4');
+        //------------------------ SQL: Fetch historical payroll transactions and employee details
         const result = await pool.query(`SELECT e.empsno, e.empeno, e.empnam, e.empinital, e.empdesig,
                 e.empepfno, e.empidno, e.empbnkcode, e.empbnkacno, e.empdepsno,
                 l.locnam, d.depdes, h.hsttyp AS trntyp, SUM(h.hstamt) AS trnamt,
@@ -200,6 +206,7 @@ export const HstnewPayslipController = {
         res.json({ period: `${year}-${String(month).padStart(2, '0')}-01`, noslp, slips });
     },
 
+    //------------------------ Map validation errors to HTTP responses
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
         if (e.status === 400) {

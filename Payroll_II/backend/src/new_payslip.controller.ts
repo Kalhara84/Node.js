@@ -67,11 +67,17 @@ export const NewPayslipController = {
     // Current payroll period and all four master filters.
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, areas, employees, period] = await Promise.all([
+            //------------------------ SQL: Load locations
             pool.query('SELECT locsno, locnam FROM s_locmast ORDER BY locnam'),
+            //------------------------ SQL: Load departments
             pool.query('SELECT depsno, depdes FROM p_depmast ORDER BY depdes'),
+            //------------------------ SQL: Load sections
             pool.query('SELECT syssno, sysdes FROM p_sysmast WHERE sysrtp = 261 ORDER BY sysrno'),
+            //------------------------ SQL: Load areas
             pool.query('SELECT syssno, sysdes FROM a_sysmast WHERE sysrtp = 202 ORDER BY sysrno'),
+            //------------------------ SQL: Load active employees
             pool.query("SELECT empeno, empepfno, empnam FROM p_empmast WHERE empactflg = 'Y' ORDER BY empeno"),
+            //------------------------ SQL: Load current payroll period
             pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1"),
         ]);
         res.json({
@@ -85,6 +91,7 @@ export const NewPayslipController = {
     async employees(req: Request, res: Response): Promise<void> {
         const params: unknown[] = [];
         const conditions = employeeConditions(filters(req.query), params);
+        //------------------------ SQL: Fetch filtered active employees
         const result = await pool.query(`SELECT e.empeno, e.empepfno, e.empnam FROM p_empmast e WHERE ${conditions.join(' AND ')} ORDER BY e.empeno`, params);
         res.json({ employees: result.rows });
     },
@@ -98,6 +105,7 @@ export const NewPayslipController = {
         }
         const noslp = slipsPerPage(req.query.noslp ?? '1');
         const selectedFilters = filters(req.query);
+        //------------------------ SQL: Fetch current payroll period
         const periodResult = await pool.query("SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1");
         const payrollPeriod = String(periodResult.rows[0]?.sysdes ?? '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(payrollPeriod)) {
@@ -110,6 +118,7 @@ export const NewPayslipController = {
         const params: unknown[] = [year, month, from, to];
         const conditions = employeeConditions(selectedFilters, params);
         conditions.push('e.empeno BETWEEN $3 AND $4');
+        //------------------------ SQL: Fetch current-month payroll transactions and employee details
         const result = await pool.query(`SELECT e.empsno, e.empeno, e.empnam, e.empinital, e.empdesig,
                 e.empepfno, e.empidno, e.empbnkcode, e.empbnkacno, e.empdepsno,
                 l.locnam, d.depdes, t.trntyp, SUM(t.trnamt::numeric) AS trnamt,
@@ -213,6 +222,7 @@ export const NewPayslipController = {
         res.json({ period: payrollPeriod, noslp, slips });
     },
 
+    //------------------------ Map validation errors to HTTP responses
     handleError(error: unknown, _req: Request, res: Response, next: NextFunction): void {
         const e = error as { status?: number; message?: string };
         if (e.status === 400) {

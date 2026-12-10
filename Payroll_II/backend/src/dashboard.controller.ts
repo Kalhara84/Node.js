@@ -38,8 +38,10 @@ const DashboardModel = {
         const client = await pool.connect();
 
         try {
+            //------------------------ SQL: Start read-only repeatable-read transaction
             await client.query('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
             const [totals, category, gender, department, location, payrollDept, joins, recent] = [
+                //------------------------ SQL: Fetch overall employee and payroll totals
                 await client.query(`
             SELECT COUNT(*)::int AS total,
                    COUNT(*) FILTER (WHERE empactflg = 'Y')::int AS active,
@@ -51,32 +53,40 @@ const DashboardModel = {
                    COUNT(*) FILTER (WHERE empjoin >= date_trunc('year', CURRENT_DATE)::date AND empjoin <= CURRENT_DATE)::int AS joined_this_year
             FROM p_empmast`),
 
+                //------------------------ SQL: Count active employees by category
                 await client.query(`SELECT COALESCE(NULLIF(BTRIM(empcat), ''), 'Not specified') AS label, COUNT(*)::int AS value FROM p_empmast
                       WHERE empactflg = 'Y' GROUP BY 1 ORDER BY 1`),
 
+                //------------------------ SQL: Count active employees by gender
                 await client.query(`SELECT COALESCE(NULLIF(BTRIM(empmof), ''), 'Not specified') AS label, COUNT(*)::int AS value FROM p_empmast
                       WHERE empactflg = 'Y' GROUP BY 1 ORDER BY 1`),
 
+                //------------------------ SQL: Count active employees by department
                 await client.query(`SELECT COALESCE(NULLIF(BTRIM(d.depdes), ''), 'Unassigned') AS label, COUNT(*)::int AS value
                       FROM p_empmast e LEFT JOIN p_depmast d ON d.depsno = e.empdepsno
                       WHERE e.empactflg = 'Y' GROUP BY 1 ORDER BY 2 DESC, 1`),
 
+                //------------------------ SQL: Count active employees by location
                 await client.query(`SELECT COALESCE(NULLIF(BTRIM(l.locnam), ''), 'Unassigned') AS label, COUNT(*)::int AS value
                       FROM p_empmast e LEFT JOIN s_locmast l ON l.locsno = e.emplocsno
                       WHERE e.empactflg = 'Y' GROUP BY 1 ORDER BY 2 DESC, 1`),
 
+                //------------------------ SQL: Sum active employee payroll by department
                 await client.query(`SELECT COALESCE(NULLIF(BTRIM(d.depdes), ''), 'Unassigned') AS label, COALESCE(SUM(e.empsal::numeric), 0) AS value
                       FROM p_empmast e LEFT JOIN p_depmast d ON d.depsno = e.empdepsno
                       WHERE e.empactflg = 'Y' GROUP BY 1 ORDER BY 2 DESC, 1`),
 
+                //------------------------ SQL: Count employee joins by year
                 await client.query(`SELECT EXTRACT(YEAR FROM empjoin)::int AS label, COUNT(*)::int AS value
                       FROM p_empmast WHERE empjoin <= CURRENT_DATE GROUP BY 1 ORDER BY 1`),
 
+                //------------------------ SQL: Fetch 6 most recently entered employees
                 await client.query(`SELECT e.empsno, e.empeno, e.empnam, e.empdesig, COALESCE(NULLIF(BTRIM(d.depdes), ''), 'Unassigned') AS department_name, e.empjoin
                       FROM p_empmast e LEFT JOIN p_depmast d ON d.depsno = e.empdepsno
                       ORDER BY e.empentddt DESC NULLS LAST, e.empenttime DESC NULLS LAST, e.empsno DESC LIMIT 6`),
             ];
 
+            //------------------------ SQL: Commit read-only transaction
             await client.query('COMMIT');
             const t = totals.rows[0];
             return {
@@ -101,6 +111,7 @@ const DashboardModel = {
                 recent: recent.rows,
             };
         } catch (error) {
+            //------------------------ SQL: Rollback transaction on error
             await client.query('ROLLBACK');
             throw error;
         } finally {

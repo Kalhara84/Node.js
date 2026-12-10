@@ -64,23 +64,27 @@ export const DisppaysController = {
     // Load initial departments, active employees, payroll period, and company name
     async options(_req: Request, res: Response): Promise<void> {
         const [departments, employees, period, company] = await Promise.all([
+            //------------------------ SQL: Fetch all departments ordered by description
             pool.query(
                 `SELECT depsno, depdes
                  FROM p_depmast
                  ORDER BY depdes`
             ),
+            //------------------------ SQL: Fetch active employees ordered by employee number
             pool.query(
                 `SELECT empsno, empeno, empnam, empdepsno
                  FROM p_empmast
                  WHERE empactflg = 'Y'
                  ORDER BY empeno`
             ),
+            //------------------------ SQL: Fetch active payroll period description
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 7 AND sysrno = '001'
                  LIMIT 1`
             ),
+            //------------------------ SQL: Fetch company name from location master
             pool.query(
                 `SELECT locnam
                  FROM s_locmast
@@ -108,6 +112,7 @@ export const DisppaysController = {
             conditions.push(`empdepsno = $${params.length}`);
         }
 
+        //------------------------ SQL: Fetch active employees with optional department filter
         const result = await pool.query(
             `SELECT empsno, empeno, empnam, empdepsno
              FROM p_empmast
@@ -133,6 +138,7 @@ export const DisppaysController = {
         }
 
         const [trnRes, empRes, periodRes, companyRes] = await Promise.all([
+            //------------------------ SQL: Fetch employee pay slip transactions and descriptions
             pool.query(
                 `SELECT t.trntyp, t.trnamt, s.sysdes
                  FROM p_trnmast t
@@ -142,6 +148,7 @@ export const DisppaysController = {
                  ORDER BY s.sysrno`,
                 params
             ),
+            //------------------------ SQL: Fetch employee details by ID
             pool.query(
                 `SELECT empsno, empeno, empnam
                  FROM p_empmast
@@ -149,12 +156,14 @@ export const DisppaysController = {
                  LIMIT 1`,
                 [empsno]
             ),
+            //------------------------ SQL: Fetch active payroll period description
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 7 AND sysrno = '001'
                  LIMIT 1`
             ),
+            //------------------------ SQL: Fetch company name from location master
             pool.query(
                 `SELECT locnam
                  FROM s_locmast
