@@ -66,6 +66,12 @@ export default function ADlym() {
     const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
 
+    // Table filter select boxes
+    const [filterDate, setFilterDate] = useState('');
+    const [filterCom, setFilterCom] = useState('');
+    const [filterArea, setFilterArea] = useState('');
+    const [filterDep, setFilterDep] = useState('');
+
     // Form state (null activeRow = Add mode, non-null = Edit mode)
     const [editorOpen, setEditorOpen] = useState(false);
     const [activeRow, setActiveRow] = useState<SummaryRow | null>(null);
@@ -376,6 +382,18 @@ export default function ADlym() {
     const filteredRows: SummaryRow[] = [];
     for (let i = 0; i < allRows.length; i++) {
         const r = allRows[i];
+        if (filterDate !== '' && r.dlyddt !== filterDate) {
+            continue;
+        }
+        if (filterCom !== '' && String(r.dlycomsno) !== filterCom) {
+            continue;
+        }
+        if (filterArea !== '' && String(r.dlyaresno) !== filterArea) {
+            continue;
+        }
+        if (filterDep !== '' && String(r.dlydepsno) !== filterDep) {
+            continue;
+        }
         if (q === '') {
             filteredRows.push(r);
         } else {
@@ -385,6 +403,15 @@ export default function ADlym() {
             }
         }
     }
+
+    const distinctDates: string[] = [];
+    for (let i = 0; i < allRows.length; i++) {
+        const dt = allRows[i].dlyddt;
+        if (dt && !distinctDates.includes(dt)) {
+            distinctDates.push(dt);
+        }
+    }
+    distinctDates.sort();
 
     let addButton = null;
     if (canAdd) {
@@ -708,14 +735,93 @@ export default function ADlym() {
                     <span>
                         <i className="bi bi-table me-2"></i>Daily Shift Records ({filteredRows.length})
                     </span>
-                    <input
-                        type="search"
-                        className="form-control form-control-sm"
-                        style={{ maxWidth: '260px' }}
-                        placeholder="Search date, com, area, dep..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <div className="d-flex flex-wrap align-items-center gap-2">
+                        <input
+                            type="search"
+                            className="form-control form-control-sm"
+                            style={{ width: '200px' }}
+                            placeholder="Search..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                        <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={() => {
+                                setFilterDate('');
+                                setFilterCom('');
+                                setFilterArea('');
+                                setFilterDep('');
+                                setSearch('');
+                            }}
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+                <div className="card-body-pad border-bottom bg-light-subtle">
+                    <div className="row g-2">
+                        <div className="col-md-3">
+                            <label className="form-label small mb-1" htmlFor="filterDate">Date</label>
+                            <Select
+                                id="filterDate"
+                                value={filterDate}
+                                onChange={(e) => setFilterDate(e.target.value)}
+                            >
+                                <option value="">-- All Dates --</option>
+                                {distinctDates.map((dt) => (
+                                    <option key={dt} value={dt}>
+                                        {dt}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                        <div className="col-md-3">
+                            <label className="form-label small mb-1" htmlFor="filterCom">Com</label>
+                            <Select
+                                id="filterCom"
+                                value={filterCom}
+                                onChange={(e) => setFilterCom(e.target.value)}
+                            >
+                                <option value="">-- All Com --</option>
+                                {companyList.map((c) => (
+                                    <option key={c.locsno} value={c.locsno}>
+                                        {c.locnam}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                        <div className="col-md-3">
+                            <label className="form-label small mb-1" htmlFor="filterArea">Area</label>
+                            <Select
+                                id="filterArea"
+                                value={filterArea}
+                                onChange={(e) => setFilterArea(e.target.value)}
+                            >
+                                <option value="">-- All Areas --</option>
+                                {areaList.map((a) => (
+                                    <option key={a.syssno} value={a.syssno}>
+                                        {a.sysdes}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                        <div className="col-md-3">
+                            <label className="form-label small mb-1" htmlFor="filterDep">Dep</label>
+                            <Select
+                                id="filterDep"
+                                value={filterDep}
+                                onChange={(e) => setFilterDep(e.target.value)}
+                            >
+                                <option value="">-- All Departments --</option>
+                                {departmentList.map((d) => (
+                                    <option key={d.depsno} value={d.depsno}>
+                                        {d.depdes}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                    </div>
                 </div>
                 <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
                     <table className="table table-sm table-hover align-middle mb-0">
