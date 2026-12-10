@@ -91,6 +91,7 @@ export default function PPclcmn() {
         if (!options) {
             return;
         }
+        let cancelled = false;
         void (async () => {
             setLoadingEmployees(true);
             try {
@@ -106,7 +107,7 @@ export default function PPclcmn() {
                 }
                 const qs = params.toString();
                 const res = await call<{ employees: EmployeeOption[] }>(`/employees${qs ? `?${qs}` : ''}`);
-                if (!alive()) {
+                if (cancelled || !alive()) {
                     return;
                 }
                 setEmployees(res.employees);
@@ -115,16 +116,17 @@ export default function PPclcmn() {
                     res.employees.length > 0 ? String(res.employees[res.employees.length - 1].empeno) : ''
                 );
             } catch (e) {
-                if (!alive()) {
+                if (cancelled || !alive()) {
                     return;
                 }
                 setError(errMsg(e));
             } finally {
-                if (alive()) {
+                if (!cancelled && alive()) {
                     setLoadingEmployees(false);
                 }
             }
         })();
+        return () => { cancelled = true; };
     }, [alive, options, locMode, locsno, depMode, depsno, secMode, secsno]);
 
     async function handleCalculate(e: FormEvent): Promise<void> {
@@ -132,6 +134,10 @@ export default function PPclcmn() {
         setError('');
         setNotice('');
         setWarnings([]);
+
+        if (updating || loadingEmployees) {
+            return;
+        }
 
         if (locMode === 'select' && !locsno) {
             setError('Please select a Location');
@@ -151,6 +157,10 @@ export default function PPclcmn() {
         }
         if (!empsno2) {
             setError('Please select To EMP #');
+            return;
+        }
+        if (Number(empsno1) > Number(empsno2)) {
+            setError('From EMP # must not be greater than To EMP #');
             return;
         }
 
@@ -397,7 +407,7 @@ export default function PPclcmn() {
 
                     {canCalculate ? (
                         <div className="d-flex justify-content-end mt-4">
-                            <button type="submit" className="btn btn-primary" disabled={updating}>
+                            <button type="submit" className="btn btn-primary" disabled={updating || loadingEmployees}>
                                 <i className="bi bi-calculator me-1"></i>
                                 {updating ? 'Calculating...' : 'UPDATE'}
                             </button>

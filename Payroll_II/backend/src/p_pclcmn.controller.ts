@@ -28,7 +28,9 @@ function optionalInt(value: unknown, label: string): number | null {
 // Round to N decimal places matching PHP round()
 function roundTo(val: number, decimals = 2): number {
     const factor = 10 ** decimals;
-    return Math.round((val + Number.EPSILON) * factor) / factor;
+    const scaled = Math.abs(val) * factor;
+    // PHP's default is half away from zero, including negative deductions.
+    return Math.sign(val) * Math.round(scaled + Number.EPSILON * scaled) / factor;
 }
 
 // Format YYYY-MM-DD as MMM-YYYY (matching PHP substr($te_frddtf, -8))
@@ -40,10 +42,10 @@ function formatMonthLabel(period: string): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
-async function seekTrn(client: PoolClient, empsno: number, typ: string): Promise<number> {
+async function seek_trn(client: PoolClient, te_empsno: number, typ: string): Promise<number> {
     const res = await client.query(
         'SELECT trnamt FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2 LIMIT 1',
-        [empsno, typ]
+        [te_empsno, typ]
     );
     if (!res.rowCount) {
         return 0;
@@ -51,19 +53,22 @@ async function seekTrn(client: PoolClient, empsno: number, typ: string): Promise
     return Number(res.rows[0].trnamt) || 0;
 }
 
-async function mov1(
+async function mov_1(
     client: PoolClient,
-    empsno: number,
+    te_empsno: number,
     typ: string,
     amt: number,
     username: string
 ): Promise<void> {
     await client.query(
         'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
-        [empsno, typ]
+        [te_empsno, typ]
     );
 
-    const safeAmt = Number.isFinite(amt) ? amt : 0;
+    if (!Number.isFinite(amt)) {
+        fail(`Invalid calculated amount for employee ${te_empsno}, type ${typ}`);
+    }
+    const safeAmt = amt;
     if (safeAmt !== 0) {
         await client.query(
             `INSERT INTO p_trnmast (
@@ -71,14 +76,14 @@ async function mov1(
                 trnucdnew, trnentddt, trnenttime
              )
              VALUES ($1, $2, $3, $4, CURRENT_DATE, LOCALTIME)`,
-            [empsno, typ, safeAmt, username]
+            [te_empsno, typ, safeAmt, username]
         );
     }
 }
 
-async function calEqu(
+async function cal_equ(
     client: PoolClient,
-    empsno: number,
+    te_empsno: number,
     expr: string | undefined,
     amt: number
 ): Promise<number> {
@@ -90,7 +95,7 @@ async function calEqu(
         temAmt = Number(expr.slice(2, 10)) || 0;
     } else {
         const typ = expr.slice(1, 9).trim();
-        temAmt = await seekTrn(client, empsno, typ);
+        temAmt = await seek_trn(client, te_empsno, typ);
     }
 
     if (temAmt === 0) {
@@ -208,8 +213,11 @@ export const PPclcmnController = {
         }
 
         const body = req.body ?? {};
-        const empsno1 = requiredInt(body.empsno1, 'From EMP #');
-        const empsno2 = requiredInt(body.empsno2, 'To EMP #');
+        const te_empsno1 = requiredInt(body.empsno1, 'From EMP #');
+        const te_empsno2 = requiredInt(body.empsno2, 'To EMP #');
+        if (te_empsno1 > te_empsno2) {
+            fail('From EMP # must not be greater than To EMP #');
+        }
         const locsno = optionalInt(body.locsno, 'location');
         const depsno = optionalInt(body.depsno, 'department');
         const secsno = optionalInt(body.secsno, 'section');
@@ -226,36 +234,42 @@ export const PPclcmnController = {
             const periodRes = await client.query(
                 `SELECT sysdes FROM p_sysmast WHERE sysrtp = 7 AND sysrno = '001' LIMIT 1`
             );
-            const frddt = String(periodRes.rows[0]?.sysdes ?? '').trim();
-            if (!frddt || !/^\d{4}-\d{2}-\d{2}$/.test(frddt)) {
+            const te_frddt = String(periodRes.rows[0]?.sysdes ?? '').trim();
+            if (!te_frddt || !/^\d{4}-\d{2}-\d{2}$/.test(te_frddt)) {
                 fail('Payroll date (sysrtp=7, sysrno=001) not configured');
             }
-            const [yearStr, monStr] = frddt.split('-');
-            const woryear = Number(yearStr);
-            const wormon = monStr;
-            const monthLabel = formatMonthLabel(frddt);
+            const [yearStr, monStr] = te_frddt.split('-');
+            const te_woryear = Number(yearStr);
+            const te_wormon = monStr;
+            const monthLabel = formatMonthLabel(te_frddt);
 
             // Rounding Amount (sysrtp=10)
             const ramtRes = await client.query('SELECT sysdes FROM p_sysmast WHERE sysrtp = 10 LIMIT 1');
             if (!ramtRes.rowCount) {
                 fail('Rounding Off Amount Not Found ...!');
             }
-            const ramt = Number(ramtRes.rows[0].sysdes) || 0;
+            const te_ramt = Number(ramtRes.rows[0].sysdes) || 0;
 
             // Rounding Method (sysrtp=26)
             const rmtdRes = await client.query('SELECT sysdes FROM p_sysmast WHERE sysrtp = 26 LIMIT 1');
             if (!rmtdRes.rowCount) {
                 fail('Rounding Method Not Found ...!');
             }
-            const rndmtd = String(rmtdRes.rows[0].sysdes ?? '').slice(0, 1);
+            const te_rndmtd = String(rmtdRes.rows[0].sysdes ?? '').slice(0, 1);
+            if (!['M', 'H', 'L', 'N'].includes(te_rndmtd)) {
+                fail('Invalid Rounding Method');
+            }
+            if (!Number.isFinite(te_ramt) || (te_rndmtd !== 'N' && te_ramt <= 0)) {
+                fail('Rounding Off Amount must be greater than zero');
+            }
 
             // EPF/ETF Rates (sysrtp=6)
             const epfrRes = await client.query(
                 'SELECT sysrno, sysdes FROM p_sysmast WHERE sysrtp = 6 ORDER BY sysrno'
             );
-            let eprRate = 0;
-            let epeRate = 0;
-            let etrRate = 0;
+            let epr_rate = 0;
+            let epe_rate = 0;
+            let etr_rate = 0;
             for (const row of epfrRes.rows) {
                 const rno = String(row.sysrno ?? '').trim();
                 const des = String(row.sysdes ?? '').trim();
@@ -263,17 +277,17 @@ export const PPclcmnController = {
                     if (!des) {
                         fail('Epf Rate(Employer) Not Found ...!');
                     }
-                    eprRate = Number(des);
+                    epr_rate = Number(des);
                 } else if (rno === '002') {
                     if (!des) {
                         fail('Epf Rate(Employee) Not Found ...!');
                     }
-                    epeRate = Number(des);
+                    epe_rate = Number(des);
                 } else if (rno === '003') {
                     if (!des) {
                         fail('Etf Rate Not Found ...!');
                     }
-                    etrRate = Number(des);
+                    etr_rate = Number(des);
                 }
             }
 
@@ -289,14 +303,14 @@ export const PPclcmnController = {
                 return r.rows.map((x) => String(x.sysdes ?? ''));
             };
 
-            const veEpf = await loadEq(11, 'EPF Equation Not Found ...!');
-            const veEtf = veEpf; // 12 -> 11 as in PHP
-            const vePayer = await loadEq(13, 'Tax Regular Equation Not Found ...!');
-            const veOt1w = await loadEq(16, 'OT1(W) Equation Not Found ...!');
-            const veNpw = await loadEq(17, 'No Pay(W) Equation Not Found ...!');
+            const ve_epf = await loadEq(11, 'EPF Equation Not Found ...!');
+            const ve_etf = ve_epf; // 12 -> 11 as in PHP
+            const ve_payer = await loadEq(13, 'Tax Regular Equation Not Found ...!');
+            const ve_ot1w = await loadEq(16, 'OT1(W) Equation Not Found ...!');
+            const ve_npw = await loadEq(17, 'No Pay(W) Equation Not Found ...!');
             await loadEq(18, 'OT1(E) Equation Not Found ...!');
             await loadEq(19, 'No Pay(E) Equation Not Found ...!');
-            const veOt2w = await loadEq(20, 'OT2(W) Equation Not Found ...!');
+            const ve_ot2w = await loadEq(20, 'OT2(W) Equation Not Found ...!');
             await loadEq(21, 'OT2(E) Equation Not Found ...!');
 
             const sdrRes = await client.query(
@@ -308,7 +322,7 @@ export const PPclcmnController = {
 
             // Seek employees
             const conditions = ['empeno >= $1', 'empeno <= $2', "empactflg = 'Y'"];
-            const params: unknown[] = [empsno1, empsno2];
+            const params: unknown[] = [te_empsno1, te_empsno2];
             if (locsno !== null) {
                 params.push(locsno);
                 conditions.push(`emplocsno = $${params.length}`);
@@ -333,22 +347,22 @@ export const PPclcmnController = {
             );
 
             for (const emp of empRes.rows) {
-                const empsno = Number(emp.empsno);
-                let empsal = Number(emp.empsal) || 0;
-                const empsalc = empsal;
-                const empepfyn = String(emp.empepfyn ?? '');
-                const empcob = Number(emp.empcob) || 0;
-                const empprl = Number(emp.empprl) || 0;
-                const emptno = Number(emp.emptno) || 0;
-                const empbnkacno = String(emp.empbnkacno ?? '').trim();
-                const empdepsno = Number(emp.empdepsno) || 0;
-                const emplocsno = Number(emp.emplocsno) || 0;
-                const empepfno = emp.empepfno ?? '';
-                const empbasisno = String(emp.empbasisno ?? '');
-                const empnam = String(emp.empnam ?? '');
+                const te_empsno = Number(emp.empsno);
+                let te_empsal = Number(emp.empsal) || 0;
+                const te_empsalc = te_empsal;
+                const te_empepfyn = String(emp.empepfyn ?? '');
+                const te_empcob = Number(emp.empcob) || 0;
+                const te_empprl = Number(emp.empprl) || 0;
+                const te_emptno = Number(emp.emptno) || 0;
+                const te_empbnkacno = String(emp.empbnkacno ?? '').trim();
+                const te_empdepsno = Number(emp.empdepsno) || 0;
+                const te_emplocsno = Number(emp.emplocsno) || 0;
+                const te_empepfno = emp.empepfno ?? '';
+                const te_empbasisno = String(emp.empbasisno ?? '');
+                const te_empnam = String(emp.empnam ?? '');
 
-                const nopdays = await seekTrn(client, empsno, '112');
-                const salincrc = await seekTrn(client, empsno, '016');
+                const te_nopdays = await seek_trn(client, te_empsno, '112');
+                const te_salincrc = await seek_trn(client, te_empsno, '016');
 
                 // Working days
                 const worRes = await client.query(
@@ -356,94 +370,94 @@ export const PPclcmnController = {
                      FROM a_wormast
                      WHERE woryear = $1 AND wormon = $2 AND worlocsno = $3 AND wordepsno = $4
                      LIMIT 1`,
-                    [woryear, wormon, emplocsno, empdepsno]
+                    [te_woryear, te_wormon, te_emplocsno, te_empdepsno]
                 );
-                let workdays = 0;
+                let te_workdays = 0;
                 if (worRes.rowCount) {
-                    workdays = Number(worRes.rows[0].workdays) || 0;
+                    te_workdays = Number(worRes.rows[0].workdays) || 0;
                 } else {
-                    warnings.push(`EPF - ${empepfno} Working Days For Month Not Found`);
+                    warnings.push(`EPF - ${te_empepfno} Working Days For Month Not Found`);
                 }
 
-                let empsalc1 = 0;
-                let tempflg: 'Y' | 'N' = 'N';
-                if (empdepsno === 3777 || empdepsno === 29) {
-                    const actualday = workdays - nopdays;
-                    const dayincr = salincrc / 25;
-                    empsalc1 = empsalc + dayincr;
-                    empsal = empsalc1 * actualday;
-                    tempflg = 'Y';
+                let te_empsalc1 = 0;
+                let te_tempflg: 'Y' | 'N' = 'N';
+                if (te_empdepsno === 3777 || te_empdepsno === 29) {
+                    const te_actualday = te_workdays - te_nopdays;
+                    const te_dayincr = te_salincrc / 25;
+                    te_empsalc1 = te_empsalc + te_dayincr;
+                    te_empsal = te_empsalc1 * te_actualday;
+                    te_tempflg = 'Y';
                 }
 
                 // Basic Salary (001) & Per-day Rate (301)
-                await mov1(client, empsno, '001', empsal, username);
-                await mov1(client, empsno, '301', empsalc1, username);
+                await mov_1(client, te_empsno, '001', te_empsal, username);
+                await mov_1(client, te_empsno, '301', te_empsalc1, username);
 
                 // OT Normal (005)
                 const ot1Eq =
-                    tempflg === 'N'
-                        ? [veOt1w[0], veOt1w[1], veOt1w[2], `/C${workdays}`, veOt1w[3], veOt1w[4], veOt1w[5]]
-                        : ['+301', veOt1w[3], veOt1w[4], veOt1w[5]];
-                let ot1Amt = 0;
+                    te_tempflg === 'N'
+                        ? [ve_ot1w[0], ve_ot1w[1], ve_ot1w[2], `/C${te_workdays}`, ve_ot1w[3], ve_ot1w[4], ve_ot1w[5]]
+                        : ['+301', ve_ot1w[3], ve_ot1w[4], ve_ot1w[5]];
+                let te_ot1amt = 0;
                 for (const eq of ot1Eq) {
-                    ot1Amt = await calEqu(client, empsno, eq, ot1Amt);
+                    te_ot1amt = await cal_equ(client, te_empsno, eq, te_ot1amt);
                 }
-                const oth1 = await seekTrn(client, empsno, '110');
-                ot1Amt = roundTo(ot1Amt * oth1, 2);
-                await mov1(client, empsno, '005', ot1Amt, username);
+                const te_oth1 = await seek_trn(client, te_empsno, '110');
+                te_ot1amt = roundTo(te_ot1amt * te_oth1, 2);
+                await mov_1(client, te_empsno, '005', te_ot1amt, username);
 
                 // OT Double (006)
                 const ot2Eq =
-                    tempflg === 'N'
-                        ? [veOt2w[0], veOt2w[1], veOt2w[2], `/C${workdays}`, veOt2w[3], veOt2w[4], veOt2w[5]]
-                        : ['+301', veOt2w[3], veOt2w[4], veOt2w[5]];
-                let ot2Amt = 0;
+                    te_tempflg === 'N'
+                        ? [ve_ot2w[0], ve_ot2w[1], ve_ot2w[2], `/C${te_workdays}`, ve_ot2w[3], ve_ot2w[4], ve_ot2w[5]]
+                        : ['+301', ve_ot2w[3], ve_ot2w[4], ve_ot2w[5]];
+                let te_ot2amt = 0;
                 for (const eq of ot2Eq) {
-                    ot2Amt = await calEqu(client, empsno, eq, ot2Amt);
+                    te_ot2amt = await cal_equ(client, te_empsno, eq, te_ot2amt);
                 }
-                const oth2 = await seekTrn(client, empsno, '111');
-                ot2Amt = roundTo(ot2Amt * oth2, 2);
-                await mov1(client, empsno, '006', ot2Amt, username);
+                const te_oth2 = await seek_trn(client, te_empsno, '111');
+                te_ot2amt = roundTo(te_ot2amt * te_oth2, 2);
+                await mov_1(client, te_empsno, '006', te_ot2amt, username);
 
                 // No Pay (054)
-                const npEq = [veNpw[0], veNpw[1], veNpw[2], `/C${workdays}`];
-                let npAmt = 0;
+                const npEq = [ve_npw[0], ve_npw[1], ve_npw[2], `/C${te_workdays}`];
+                let te_nopamt = 0;
                 for (const eq of npEq) {
-                    npAmt = await calEqu(client, empsno, eq, npAmt);
+                    te_nopamt = await cal_equ(client, te_empsno, eq, te_nopamt);
                 }
-                npAmt = tempflg === 'Y' ? 0 : roundTo(npAmt * nopdays, 2);
-                await mov1(client, empsno, '054', npAmt, username);
+                te_nopamt = te_tempflg === 'Y' ? 0 : roundTo(te_nopamt * te_nopdays, 2);
+                await mov_1(client, te_empsno, '054', te_nopamt, username);
 
                 // PAYE Regular (061, 102, 105)
-                if (empprl !== 0 && emptno !== 1) {
+                if (te_empprl !== 0 && te_emptno !== 1) {
                     fail('If Tax Direction Exists --- Table Number Should Be One ...!');
                 }
-                let totErn = 0;
-                for (const eq of vePayer) {
-                    totErn = await calEqu(client, empsno, eq, totErn);
+                let tot_ern = 0;
+                for (const eq of ve_payer) {
+                    tot_ern = await cal_equ(client, te_empsno, eq, tot_ern);
                 }
-                const temErn = totErn - empprl;
-                let taxAmt = 0;
+                const tem_ern = tot_ern - te_empprl;
+                let te_taxamt = 0;
 
-                if (emptno === 1) {
-                    if (temErn <= 150000) {
-                        taxAmt = 0;
-                    } else if (temErn > 150000 && temErn <= 233333) {
-                        taxAmt = Math.round((temErn * 6) / 100) - 9000;
-                    } else if (temErn > 233333 && temErn <= 275000) {
-                        taxAmt = Math.round((temErn * 18) / 100) - 37000;
-                    } else if (temErn > 275000 && temErn <= 316667) {
-                        taxAmt = Math.round((temErn * 24) / 100) - 53500;
-                    } else if (temErn > 316667 && temErn <= 358333) {
-                        taxAmt = Math.round((temErn * 30) / 100) - 72500;
-                    } else if (temErn > 358333) {
-                        taxAmt = Math.round((temErn * 36) / 100) - 94000;
+                if (te_emptno === 1) {
+                    if (tem_ern <= 150000) {
+                        te_taxamt = 0;
+                    } else if (tem_ern > 150000 && tem_ern <= 233333) {
+                        te_taxamt = roundTo((tem_ern * 6) / 100, 0) - 9000;
+                    } else if (tem_ern > 233333 && tem_ern <= 275000) {
+                        te_taxamt = roundTo((tem_ern * 18) / 100, 0) - 37000;
+                    } else if (tem_ern > 275000 && tem_ern <= 316667) {
+                        te_taxamt = roundTo((tem_ern * 24) / 100, 0) - 53500;
+                    } else if (tem_ern > 316667 && tem_ern <= 358333) {
+                        te_taxamt = roundTo((tem_ern * 30) / 100, 0) - 72500;
+                    } else if (tem_ern > 358333) {
+                        te_taxamt = roundTo((tem_ern * 36) / 100, 0) - 94000;
                     }
-                } else if (emptno === 5) {
-                    const curYer = woryear;
-                    const curMon = Number(wormon);
-                    const curYerMon = curYer * 100 + curMon;
-                    const aprYerMon = curYerMon >= curYer * 100 + 4 ? curYer * 100 + 4 : (curYer - 1) * 100 + 4;
+                } else if (te_emptno === 5) {
+                    const te_curyer = te_woryear;
+                    const te_curmon = Number(te_wormon);
+                    const te_curyermon = te_curyer * 100 + te_curmon;
+                    const te_apryermon = te_curyermon >= te_curyer * 100 + 4 ? te_curyer * 100 + 4 : (te_curyer - 1) * 100 + 4;
 
                     const hstRes = await client.query(
                         `SELECT
@@ -454,54 +468,54 @@ export const PPclcmnController = {
                            AND hsttyp IN ('102', '061')
                            AND (hstyer * 100 + hstmon) >= $2
                            AND (hstyer * 100 + hstmon) < $3`,
-                        [empsno, aprYerMon, curYerMon]
+                        [te_empsno, te_apryermon, te_curyermon]
                     );
-                    const hstGrsAmt = Number(hstRes.rows[0]?.grsamt) || 0;
-                    const hstTaxAmt = Number(hstRes.rows[0]?.taxamt) || 0;
-                    const totGrsAmt = Math.round(hstGrsAmt + totErn);
+                    const te_hstgrsamt = Number(hstRes.rows[0]?.grsamt) || 0;
+                    const te_hsttaxamt = Number(hstRes.rows[0]?.taxamt) || 0;
+                    const te_totgrsamt = roundTo(te_hstgrsamt + tot_ern, 0);
 
                     const taxRes = await client.query(
                         `SELECT taxamt
                          FROM p_taxmast
                          WHERE taxtable = 5 AND taxframt <= $1 AND taxtoamt >= $1
                          LIMIT 1`,
-                        [totGrsAmt]
+                        [te_totgrsamt]
                     );
                     if (taxRes.rowCount) {
-                        taxAmt = (Number(taxRes.rows[0].taxamt) || 0) - hstTaxAmt;
+                        te_taxamt = (Number(taxRes.rows[0].taxamt) || 0) - te_hsttaxamt;
                     }
                 }
 
-                await mov1(client, empsno, '061', Math.trunc(taxAmt), username);
-                await mov1(client, empsno, '102', totErn, username);
-                await mov1(client, empsno, '105', empprl, username);
+                await mov_1(client, te_empsno, '061', Math.trunc(te_taxamt), username);
+                await mov_1(client, te_empsno, '102', tot_ern, username);
+                await mov_1(client, te_empsno, '105', te_empprl, username);
 
                 // Late Deduction (063)
-                const latemin = await seekTrn(client, empsno, '115');
-                let lateAmt = 0;
-                if (latemin > 15 && empsal > 0 && workdays > 0) {
-                    lateAmt = roundTo(((empsal / workdays) / 8 / 60) * latemin, 2);
+                const te_latemin = await seek_trn(client, te_empsno, '115');
+                let te_lateamt = 0;
+                if (te_latemin > 15 && te_empsal > 0 && te_workdays > 0) {
+                    te_lateamt = roundTo(((te_empsal / te_workdays) / 8 / 60) * te_latemin, 2);
                 }
-                await mov1(client, empsno, '063', lateAmt, username);
+                await mov_1(client, te_empsno, '063', te_lateamt, username);
 
                 // EPF & ETF
-                if (empepfyn === 'Y') {
+                if (te_empepfyn === 'Y') {
                     let epfBase = 0;
-                    for (const eq of veEpf) {
-                        epfBase = await calEqu(client, empsno, eq, epfBase);
+                    for (const eq of ve_epf) {
+                        epfBase = await cal_equ(client, te_empsno, eq, epfBase);
                     }
-                    const totEpf = roundTo(epfBase, 2);
-                    await mov1(client, empsno, '051', roundTo((totEpf * epeRate) / 100, 2), username);
-                    await mov1(client, empsno, '094', roundTo((totEpf * eprRate) / 100, 2), username);
-                    await mov1(client, empsno, '101', totEpf, username);
+                    const tot_epf = roundTo(epfBase, 2);
+                    await mov_1(client, te_empsno, '051', roundTo((tot_epf * epe_rate) / 100, 2), username);
+                    await mov_1(client, te_empsno, '094', roundTo((tot_epf * epr_rate) / 100, 2), username);
+                    await mov_1(client, te_empsno, '101', tot_epf, username);
 
                     let etfBase = 0;
-                    for (const eq of veEtf) {
-                        etfBase = await calEqu(client, empsno, eq, etfBase);
+                    for (const eq of ve_etf) {
+                        etfBase = await cal_equ(client, te_empsno, eq, etfBase);
                     }
-                    const totEtf = roundTo(etfBase, 2);
-                    const etfAmt = empbasisno === '660' ? 0 : roundTo((totEtf * etrRate) / 100, 2);
-                    await mov1(client, empsno, '093', etfAmt, username);
+                    const tot_etf = roundTo(etfBase, 2);
+                    const etfAmt = te_empbasisno === '660' ? 0 : roundTo((tot_etf * etr_rate) / 100, 2);
+                    await mov_1(client, te_empsno, '093', etfAmt, username);
                 }
 
                 // Net Pay (090, 091, 092)
@@ -511,55 +525,55 @@ export const PPclcmnController = {
                      WHERE trnempsno = $1
                        AND trntyp >= '001' AND trntyp <= '089' AND trntyp != '045'
                      ORDER BY trntyp`,
-                    [empsno]
+                    [te_empsno]
                 );
-                let netPay = 0;
-                let mCcb = 0;
+                let te_net = 0;
+                let m_ccb = 0;
                 if (netRes.rowCount) {
                     for (const tr of netRes.rows) {
                         const t = String(tr.trntyp);
                         const a = Number(tr.trnamt) || 0;
                         if (t >= '001' && t <= '050') {
-                            if (!(tempflg === 'Y' && t === '016')) {
-                                netPay += a;
+                            if (!(te_tempflg === 'Y' && t === '016')) {
+                                te_net += a;
                             }
                         } else if (t >= '051' && t <= '089') {
-                            netPay -= a;
+                            te_net -= a;
                         }
                     }
 
-                    netPay += empcob;
+                    te_net += te_empcob;
 
-                    if (netPay < 0) {
-                        warnings.push(`Warning Negative Pay ......... ${empepfno} - ${empnam}`);
-                        netPay = 0;
+                    if (te_net < 0) {
+                        warnings.push(`Warning Negative Pay ......... ${te_empepfno} - ${te_empnam}`);
+                        te_net = 0;
                     }
 
-                    if (!empbnkacno && ramt > 0) {
-                        mCcb = netPay - Math.trunc(netPay / ramt) * ramt;
-                        if (rndmtd === 'M') {
-                            if (mCcb >= ramt / 2) {
-                                mCcb = ramt - mCcb;
-                                netPay += mCcb;
+                    if (!te_empbnkacno && te_ramt > 0) {
+                        m_ccb = te_net - Math.trunc(te_net / te_ramt) * te_ramt;
+                        if (te_rndmtd === 'M') {
+                            if (m_ccb >= te_ramt / 2) {
+                                m_ccb = te_ramt - m_ccb;
+                                te_net += m_ccb;
                             } else {
-                                mCcb = mCcb * -1;
-                                netPay += mCcb;
+                                m_ccb = m_ccb * -1;
+                                te_net += m_ccb;
                             }
-                        } else if (rndmtd === 'H') {
-                            mCcb = ramt - mCcb;
-                            netPay += mCcb;
-                        } else if (rndmtd === 'L') {
-                            mCcb = mCcb * -1;
-                            netPay += mCcb;
-                        } else if (rndmtd === 'N') {
-                            mCcb = 0;
+                        } else if (te_rndmtd === 'H') {
+                            m_ccb = te_ramt - m_ccb;
+                            te_net += m_ccb;
+                        } else if (te_rndmtd === 'L') {
+                            m_ccb = m_ccb * -1;
+                            te_net += m_ccb;
+                        } else if (te_rndmtd === 'N') {
+                            m_ccb = 0;
                         }
                     }
                 }
 
-                await mov1(client, empsno, '090', empcob, username);
-                await mov1(client, empsno, '091', mCcb, username);
-                await mov1(client, empsno, '092', netPay, username);
+                await mov_1(client, te_empsno, '090', te_empcob, username);
+                await mov_1(client, te_empsno, '091', m_ccb, username);
+                await mov_1(client, te_empsno, '092', te_net, username);
 
                 count += 1;
             }
