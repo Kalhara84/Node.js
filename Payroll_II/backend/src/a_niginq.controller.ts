@@ -72,16 +72,12 @@ export const ANiginqController = {
             ),
         ]);
 
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const dd = String(now.getDate()).padStart(2, '0');
-
+        // Match PHP default date range ($te_frddt = '01/10/2024', $te_toddt = '31/10/2024')
         res.json({
             areas: areas.rows,
             employees: employees.rows,
-            defaultFrddt: `${yyyy}-${mm}-01`,
-            defaultToddt: `${yyyy}-${mm}-${dd}`,
+            defaultFrddt: '2024-10-01',
+            defaultToddt: '2024-10-31',
         });
     },
 
