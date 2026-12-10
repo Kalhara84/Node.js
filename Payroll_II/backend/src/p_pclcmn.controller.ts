@@ -42,6 +42,7 @@ function formatMonthLabel(period: string): string {
     return `${d.toLocaleDateString('en-US', { month: 'short' })}-${d.getFullYear()}`;
 }
 
+//------------------------ seek_trn() : Lookup transaction amount in p_trnmast by employee & type
 async function seek_trn(client: PoolClient, te_empsno: number, typ: string): Promise<number> {
     const res = await client.query(
         'SELECT trnamt FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2 LIMIT 1',
@@ -53,6 +54,7 @@ async function seek_trn(client: PoolClient, te_empsno: number, typ: string): Pro
     return Number(res.rows[0].trnamt) || 0;
 }
 
+//------------------------ mov_1() : Replace calculated transaction amount in p_trnmast
 async function mov_1(
     client: PoolClient,
     te_empsno: number,
@@ -60,6 +62,7 @@ async function mov_1(
     amt: number,
     username: string
 ): Promise<void> {
+    // Delete existing p_trnmast row for employee & type
     await client.query(
         'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
         [te_empsno, typ]
@@ -70,6 +73,7 @@ async function mov_1(
     }
     const safeAmt = amt;
     if (safeAmt !== 0) {
+        // Insert non-zero calculated amount into p_trnmast
         await client.query(
             `INSERT INTO p_trnmast (
                 trnempsno, trntyp, trnamt,
@@ -81,6 +85,7 @@ async function mov_1(
     }
 }
 
+//------------------------ cal_equ() : Evaluate equation step (+/-/ * / or constant /C)
 async function cal_equ(
     client: PoolClient,
     te_empsno: number,
@@ -119,9 +124,10 @@ async function cal_equ(
 }
 
 export const PPclcmnController = {
-    // Load filter dropdown options, active employee range defaults, and payroll period
+    //------------------------ Load filter dropdown options, active employee range defaults, and payroll period
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, employees, period] = await Promise.all([
+            // SQL: Distinct locations from p_empmast + s_locmast
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -129,6 +135,7 @@ export const PPclcmnController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            // SQL: Distinct departments from p_empmast + p_depmast
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -136,12 +143,14 @@ export const PPclcmnController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            // SQL: Sections from p_sysmast (sysrtp=261)
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            // SQL: Active employees (empactflg='Y') for From/To EMP # defaults
             pool.query(
                 `SELECT e.empeno, e.empepfno, e.empnam, l.locnam
                  FROM p_empmast e
@@ -149,6 +158,7 @@ export const PPclcmnController = {
                  WHERE e.empactflg = 'Y'
                  ORDER BY e.empeno ASC`
             ),
+            // SQL: Current payroll date from p_sysmast (sysrtp=7, sysrno='001')
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast

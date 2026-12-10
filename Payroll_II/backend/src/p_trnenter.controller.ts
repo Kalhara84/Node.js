@@ -59,6 +59,7 @@ export const PTrnenterController = {
     //------------------------ Load filter dropdown options & current payroll period (sysrtp=7, sysrno='001')
     async options(_req: Request, res: Response): Promise<void> {
         const [locations, departments, sections, period] = await Promise.all([
+            // SQL: Distinct locations from p_empmast + s_locmast
             pool.query(
                 `SELECT DISTINCT l.locsno, l.locnam
                  FROM p_empmast e
@@ -66,6 +67,7 @@ export const PTrnenterController = {
                  WHERE l.locsno IS NOT NULL
                  ORDER BY l.locnam`
             ),
+            // SQL: Distinct departments from p_empmast + p_depmast
             pool.query(
                 `SELECT DISTINCT d.depsno, d.depdes
                  FROM p_empmast e
@@ -73,12 +75,14 @@ export const PTrnenterController = {
                  WHERE d.depsno IS NOT NULL
                  ORDER BY d.depdes`
             ),
+            // SQL: Sections from p_sysmast (sysrtp=261)
             pool.query(
                 `SELECT syssno, sysdes
                  FROM p_sysmast
                  WHERE sysrtp = 261
                  ORDER BY sysrno`
             ),
+            // SQL: Current payroll date from p_sysmast (sysrtp=7, sysrno='001')
             pool.query(
                 `SELECT sysdes
                  FROM p_sysmast
@@ -117,6 +121,7 @@ export const PTrnenterController = {
             conditions.push(`e.empsecsno = $${params.length}`);
         }
 
+        // SQL: Join monthly transaction types (sysrtp=50 -> sysrtp=4) with existing p_trnmast amounts
         const result = await pool.query(
             `SELECT e.empsno, e.empeno, e.empepfno, e.empnam, l.locnam
              FROM p_empmast e
@@ -133,6 +138,7 @@ export const PTrnenterController = {
     async display(req: Request, res: Response): Promise<void> {
         const trnempsno = requiredId(req.query.trnempsno, 'Employee');
 
+        // SQL: Join monthly transaction types (sysrtp=50 -> sysrtp=4) with existing p_trnmast amounts
         const result = await pool.query(
             `SELECT typ4.sysrno, typ4.sysdes, t.trnamt
              FROM p_sysmast typ50
@@ -175,6 +181,7 @@ export const PTrnenterController = {
             await client.query('BEGIN');
 
             for (const row of parsed) {
+                // SQL: Check if record already exists in p_trnmast
                 const existing = await client.query(
                     'SELECT trnamt FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                     [trnempsno, row.trntyp]
@@ -193,6 +200,7 @@ export const PTrnenterController = {
                         return;
                     }
 
+                    // SQL: Delete existing p_trnmast record before re-insert
                     await client.query(
                         'DELETE FROM p_trnmast WHERE trnempsno = $1 AND trntyp = $2',
                         [trnempsno, row.trntyp]
@@ -204,6 +212,7 @@ export const PTrnenterController = {
                 }
 
                 if (row.trnamt !== 0) {
+                    // SQL: Insert new non-zero transaction into p_trnmast
                     await client.query(
                         `INSERT INTO p_trnmast (
                             trnempsno, trntyp, trnamt,

@@ -125,6 +125,7 @@ export const ANiginqController = {
             ORDER BY e.empepfno, n.nigddt
         `;
 
+        //------------------------ SQL: Query night records from a_nigtran joined with p_empmast
         const resultNig = await pool.query(sqlNig, params);
 
         res.json({

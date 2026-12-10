@@ -115,6 +115,7 @@ export const PIncworkdayController = {
         const teIncwormon = String(monNum).padStart(2, '0');
         const teLonlocsno = requiredId(req.query.lonlocsno, 'Loc');
 
+        //------------------------ SQL: Load all departments with saved a_incwormast working days
         const result = await pool.query(
             `SELECT d.depsno, d.depdes, w.incworkdays
              FROM p_depmast d
@@ -174,6 +175,7 @@ export const PIncworkdayController = {
                 const teIncwordepsno = parsed[i].depsno;
                 const teIncworkdays = parsed[i].incworkdays;
 
+                //------------------------ SQL: Check if (year, mon, loc, dep) exists in a_incwormast
                 const resultCheck = await client.query(
                     `SELECT incworkdays
                      FROM a_incwormast
@@ -185,6 +187,7 @@ export const PIncworkdayController = {
                 );
 
                 if (resultCheck.rows.length > 0) {
+                    //------------------------ SQL: Update existing incworkdays in a_incwormast
                     await client.query(
                         `UPDATE a_incwormast
                          SET incworkdays = $1,
@@ -206,6 +209,7 @@ export const PIncworkdayController = {
                     );
                 } else {
                     if (teIncworkdays > 0) {
+                        //------------------------ SQL: Insert new non-zero incworkdays into a_incwormast
                         await client.query(
                             `INSERT INTO a_incwormast (
                                 incworyear, incwormon, incworlocsno, incwordepsno,

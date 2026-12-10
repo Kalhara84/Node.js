@@ -310,12 +310,14 @@ export const ATransfernopController = {
                 const teLeavenp = Number(fldEmpseek.leavenp);
                 const teTrntyp = '112';
 
+                //------------------------ Delete existing No-Pay Days (trntyp='112') in p_trnmast
                 await client.query(
                     `DELETE FROM p_trnmast
                      WHERE trnempsno = $1 AND trntyp = $2`,
                     [teEmpsno, teTrntyp]
                 );
 
+                //------------------------ Insert summed No-Pay Days into p_trnmast
                 await client.query(
                     `INSERT INTO p_trnmast (
                         trnempsno, trntyp, trnamt,
@@ -325,6 +327,7 @@ export const ATransfernopController = {
                     [teEmpsno, teTrntyp, teLeavenp, teUcdnew]
                 );
 
+                //------------------------ Mark a_levtran rows as transferred (levtrfpay='Y')
                 await client.query(
                     `UPDATE a_levtran
                      SET levtrfpay = 'Y'

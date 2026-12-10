@@ -142,6 +142,7 @@ export const PMenenterController = {
                     const teTrnamt = Number(fieldsEmpseek.trnamt) || 0;
                     const teEmpeno = String(fieldsEmpseek.empeno ?? '');
 
+                    //------------------------ Check if record already exists in p_hstmast
                     const resultHstseek = await client.query(
                         `SELECT hstamt
                          FROM p_hstmast
@@ -157,7 +158,7 @@ export const PMenenterController = {
                             `Type : ${teSysdes} , Already Inserted to History File for Emp : ${teEmpnam}`
                         );
                     } else {
-                        // Insert into p_hstmast
+                        //---------------- Insert p_hstmast ----------------------------------------//
                         await client.query(
                             `INSERT INTO p_hstmast (
                                 hstempsno, hsttyp, hstyer, hstmon, hstamt,
@@ -167,7 +168,7 @@ export const PMenenterController = {
                             [teTrnempsno, teTrntyp, teHstyer, teHstmon, teTrnamt, teEmpeno, teUcdnew]
                         );
 
-                        // Update p_empmast coin opening balance for 091 (THIS MONTH COIN)
+                        //---------------- Update empmast (091 - THIS MONTH COIN) ----------------//
                         if (teTrntyp === '091') {
                             await client.query(
                                 `UPDATE p_empmast
@@ -180,7 +181,7 @@ export const PMenenterController = {
                             );
                         }
 
-                        // Update p_lonmast for deduction types 050..089
+                        //---------------- Update p_lonmast (050..089 Deductions) ----------------//
                         if (teTrntyp >= '050' && teTrntyp <= '089') {
                             const resultLon = await client.query(
                                 `SELECT lonout, londedamt, londidinstol
@@ -236,7 +237,7 @@ export const PMenenterController = {
                     idx += 1;
                 }
 
-                // Update p_sysmast - advance Month of Pay Cal by 1 month
+                //---------------- Update p_sysmast - Month of Pay Cal ----------------//
                 const nextDateRes = await client.query(
                     `SELECT ($1::date + interval '1 month')::date::text AS nextddt`,
                     [teFrddt]
@@ -253,10 +254,10 @@ export const PMenenterController = {
                     [nextPeriod, teUcdnew]
                 );
 
-                // Truncate p_trnmast
+                //---------------- Delete p_trnmast -----------------------------------//
                 await client.query('TRUNCATE TABLE p_trnmast');
 
-                // Log month-end run
+                //---------------- Log month-end run (p_logmast) ----------------------//
                 const teMonth = formatMonthLabel(teFrddt);
                 await client.query(
                     `INSERT INTO p_logmast (logucd, logddt, logtime, logprgnam, logaction, logdes)

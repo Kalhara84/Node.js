@@ -166,11 +166,13 @@ export const AAttInqController = {
             ORDER BY empmapcode
         `;
 
+        //------------------------ Seek active employees matching filters (p_empmast)
         const resultEmp = await pool.query(sqlEmp, params);
 
         const diffMs = new Date(`${teToddtY}T00:00:00Z`).getTime() - new Date(`${teFrddty}T00:00:00Z`).getTime();
         const teDifdate = Math.floor(diffMs / 86400000);
 
+        //------------------------ Fetch raw attendance punches in date range (a_atttran)
         const tranRes = await pool.query(
             `SELECT
                 attsno,

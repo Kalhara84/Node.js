@@ -67,22 +67,26 @@ export const ADlymController = {
     //------------------------ Load Com, Area, Dep dropdowns & all a_dlymast records
     async options(_req: Request, res: Response): Promise<void> {
         const [companies, areas, departments, rows] = await Promise.all([
+            //------------------------ SQL: Load companies from s_locmast
             pool.query(
                 `SELECT locsno, locnam
                  FROM s_locmast
                  ORDER BY locnam`
             ),
+            //------------------------ SQL: Load areas from a_sysmast (sysrtp=202)
             pool.query(
                 `SELECT syssno, sysrno, sysdes
                  FROM a_sysmast
                  WHERE sysrtp = 202
                  ORDER BY sysrno`
             ),
+            //------------------------ SQL: Load departments from p_depmast
             pool.query(
                 `SELECT depsno, depdes
                  FROM p_depmast
                  ORDER BY depdes`
             ),
+            //------------------------ SQL: Load all daily shift rows from a_dlymast
             pool.query(
                 `SELECT
                     d.dlysno,
@@ -141,6 +145,7 @@ export const ADlymController = {
         const teDlyholfnmm = requiredIntInRange(body.dlyholfnmm, 'Hol Finish MM', 0, 59);
         const teDlyucdnew = req.user!.usr;
 
+        //------------------------ SQL: Check duplicate key (Date, Com, Dep, Area) in a_dlymast
         const existing = await pool.query(
             `SELECT dlysno
              FROM a_dlymast
@@ -155,6 +160,7 @@ export const ADlymController = {
             fail(`Records already found for Date : ${teDlyddtchk}`);
         }
 
+        //------------------------ SQL: Insert new shift hours into a_dlymast
         await pool.query(
             `INSERT INTO a_dlymast (
                 dlyddt, dlycomsno, dlyaresno, dlydepsno,
