@@ -103,6 +103,15 @@
                         "title": "Attendance Correction",
                         "sub": "Employee attendance, overtime and late minutes",
                         "screen": "a_inqempatt"
+                    },
+                    {
+                        "id": "attendance-inquiry",
+                        "label": "Attendance Inquiry",
+                        "icon": "bi-clock-history",
+                        "href": "/a_att_inq",
+                        "title": "Attendance Inquiry",
+                        "sub": "View raw attendance punches by date range",
+                        "screen": "a_att_inq"
                     }
                 ]
             }

@@ -24,6 +24,7 @@ import { PTrnenterController } from './p_trnenter.controller';
 import { PPclcmnController } from './p_pclcmn.controller';
 import { ATransfernopController } from './a_transfernop.controller';
 import { PMenenterController } from './p_menenter.controller';
+import { AAttInqController } from './a_att_inq.controller';
 import { ACorrectattController } from './a_correctatt.controller';
 import { ATransfnigattController } from './a_transfnigatt.controller';
 import { ATransferotpayController } from './a_transferotpay.controller';
@@ -188,6 +189,10 @@ router.post('/a_transfernop/save', requireScreen('a_transfernop'), wrap(ATransfe
 router.get('/p_menenter/options', requireScreen('p_menenter'), wrap(PMenenterController.options));
 router.post('/p_menenter/run', requireScreen('p_menenter'), wrap(PMenenterController.run));
 
+// Attendance Inquiry
+router.get('/a_att_inq/options', requireScreen('a_att_inq'), wrap(AAttInqController.options));
+router.get('/a_att_inq/check', requireScreen('a_att_inq'), wrap(AAttInqController.check));
+
 // Attendance corrections
 router.get('/a_transfnigatt/options', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.options));
 router.get('/a_transfnigatt/check', requireScreen('a_transfnigatt'), wrap(ATransfnigattController.check));
@@ -281,6 +286,7 @@ router.use('/p_trnenter', PTrnenterController.handleError);
 router.use('/p_pclcmn', PPclcmnController.handleError);
 router.use('/a_transfernop', ATransfernopController.handleError);
 router.use('/p_menenter', PMenenterController.handleError);
+router.use('/a_att_inq', AAttInqController.handleError);
 router.use('/a_correctatt', ACorrectattController.handleError);
 router.use('/a_transfnigatt', ATransfnigattController.handleError);
 router.use('/a_transferotpay', ATransferotpayController.handleError);
