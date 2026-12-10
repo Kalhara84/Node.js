@@ -238,6 +238,7 @@ export default function Depm() {
         }
     }
 
+    //------------------------ Handle department delete
     async function handleDelete(row: DepartmentRow): Promise<void> {
         if (!can('depm', 'delete')) {
             return;
@@ -277,6 +278,7 @@ export default function Depm() {
         }
     }
 
+    //------------------------ Filter departments by search query
     const q = search.trim().toLowerCase();
     const filtered = q
         ? rows.filter(

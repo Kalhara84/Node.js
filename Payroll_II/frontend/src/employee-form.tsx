@@ -413,12 +413,14 @@ function EmployeeFormView({ id, initial, lookups }: { id: number | null; initial
 
 type Loaded = { values: Values; lookups: Lookups | null };
 
+//------------------------ EmployeeForm component
 // Render Add/Edit employee form page
 export default function EmployeeForm({ params }: PageProps) {
     const id = params[0] ? Number(params[0]) : null;
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [loadError, setLoadError] = useState('');
 
+    //------------------------ Load lookups and employee data
     useEffect(() => {
         let cancelled = false;
 
@@ -474,6 +476,7 @@ export default function EmployeeForm({ params }: PageProps) {
     return <EmployeeFormView id={id} initial={loaded.values} lookups={loaded.lookups} />;
 }
 
+//------------------------ Employee form API requests
 // Requests used by this page.
 const api = {
     update: (id: number, body: EmployeeBody) => {

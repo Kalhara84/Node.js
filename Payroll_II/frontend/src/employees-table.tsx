@@ -344,6 +344,7 @@ export default function EmployeesTable() {
         }
     }
 
+    //------------------------ Pagination handler
     // Go to another page of employees
     function goTo(page: number): void {
         if (busyRef.current) {
@@ -443,6 +444,7 @@ export default function EmployeesTable() {
     );
 }
 
+//------------------------ Employees table API requests
 // Requests used by this page.
 const api = {
     list: (search: string, page: number, limit = 10) => {

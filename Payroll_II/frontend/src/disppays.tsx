@@ -267,6 +267,7 @@ export default function Disppays() {
         return call<PaySlipData>(`/display?${params.toString()}`);
     }
 
+    //------------------------ Handle display pay slip
     async function handleDisplay(e: FormEvent): Promise<void> {
         e.preventDefault();
         setError('');
@@ -293,6 +294,7 @@ export default function Disppays() {
         }
     }
 
+    //------------------------ Handle print pay slip PDF
     async function handlePrint(): Promise<void> {
         setError('');
         if (!validate()) {
@@ -323,6 +325,7 @@ export default function Disppays() {
         }
     }
 
+    //------------------------ Handle reload filters
     function handleReload(): void {
         setDepMode('all');
         setDepsno('');
